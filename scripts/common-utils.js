@@ -520,12 +520,79 @@ const PebblousUI = {
     },
 
     /**
+     * Mobile reading (≤767px, 2026-11-29)
+     * - 3열 이상 표에 m-stack 클래스와 칸마다 data-label(머리 칸 글자)을 붙인다 → CSS 가 휴대폰에서 카드로 편다.
+     *   rowspan·colspan 이 있는 표, 머리 줄을 알 수 없는 표는 그대로 둔다(가로 스크롤).
+     * - 내려 읽을 때 body.m-scroll-down — CSS 가 휴대폰에서 머리띠·목차 버튼을 숨긴다.
+     * - 목차 버튼 아이콘을 메뉴(☰)와 다른 목록 모양으로, 목차 맨 위에 '맨 위로' 항목.
+     */
+    initMobileReading() {
+        document.querySelectorAll('main table').forEach(t => {
+            if (t.classList.contains('m-stack') || t.querySelector('[rowspan],[colspan]')) return;
+            const headRow = (t.tHead && t.tHead.rows[0]) || t.rows[0];
+            if (!headRow) return;
+            const inThead = !!(t.tHead && t.tHead.rows[0]);
+            if (!inThead && !headRow.querySelector('th')) return;
+            const labels = Array.from(headRow.cells).map(c => c.textContent.trim());
+            if (labels.length < 3) return;
+            const rows = Array.from(t.rows).filter(r => r !== headRow && !(t.tHead && t.tHead.contains(r)));
+            rows.forEach(r => Array.from(r.cells).forEach((c, i) => {
+                if (i > 0 && labels[i]) c.setAttribute('data-label', labels[i]);
+            }));
+            if (!inThead) headRow.classList.add('m-stack-head');
+            t.classList.add('m-stack');
+        });
+
+        let lastY = window.scrollY, ticking = false;
+        window.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+                const y = window.scrollY, dy = y - lastY;
+                if (Math.abs(dy) > 6) {
+                    document.body.classList.toggle('m-scroll-down', dy > 0 && y > 120);
+                    lastY = y;
+                }
+                ticking = false;
+            });
+        }, { passive: true });
+
+        const toggle = document.getElementById('mobile-toc-toggle');
+        const menu = document.getElementById('mobile-toc-menu');
+        if (toggle) {
+            toggle.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path></svg>';
+        }
+        if (toggle && menu) {
+            const isEn = document.documentElement.lang === 'en';
+            toggle.setAttribute('aria-label', isEn ? 'Table of contents' : '목차');
+            new MutationObserver(() => toggle.classList.toggle('m-open', menu.classList.contains('show')))
+                .observe(menu, { attributes: true, attributeFilter: ['class'] });
+            const list = menu.querySelector('ul');
+            if (list && !menu.querySelector('.m-to-top')) {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = '#';
+                a.className = 'block themeable-toc-link mobile-toc-item m-to-top';
+                a.textContent = isEn ? '↑ Back to top' : '↑ 맨 위로';
+                a.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    menu.classList.remove('show');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                li.appendChild(a);
+                list.insertBefore(li, list.firstChild);
+            }
+        }
+    },
+
+    /**
      * Initialize all UI features
      */
     initAll() {
         this.initScrollToTop();
         this.initTOC();
         this.initMobileTOC();
+        this.initMobileReading();
         this.initFadeInCards();
         this.initReadingTime();
     }
@@ -703,6 +770,7 @@ const PebblousPage = {
         PebblousUI.initScrollToTop();
         PebblousUI.initTOC();
         PebblousUI.initMobileTOC();
+        PebblousUI.initMobileReading();
         PebblousUI.initReadingTime();
 
         // Apply page config (hero section, metadata)
