@@ -178,18 +178,18 @@ class ManuscriptExtractor(HTMLParser):
         # 인라인 서식
         if tag in ("strong", "b"):
             self._bold += 1
-            self.inline.append("**")
+            self._sink().append("**")
         elif tag in ("em", "i"):
             self._italic += 1
-            self.inline.append("_")
+            self._sink().append("_")
         elif tag == "code":
             self._code += 1
-            self.inline.append("`")
+            self._sink().append("`")
         elif tag == "a":
             self._href = a.get("href")
-            self._link_text_start = len(self.inline)
+            self._link_text_start = len(self._sink())
         elif tag == "br":
-            self.inline.append("  \n")
+            self._sink().append("  \n")
 
     def handle_startendtag(self, tag, attrs):
         # <img ... /> 자기완결 태그
@@ -227,18 +227,18 @@ class ManuscriptExtractor(HTMLParser):
         # 인라인 서식 닫기
         if tag in ("strong", "b") and self._bold:
             self._bold -= 1
-            self.inline.append("**")
+            self._sink().append("**")
         elif tag in ("em", "i") and self._italic:
             self._italic -= 1
-            self.inline.append("_")
+            self._sink().append("_")
         elif tag == "code" and self._code:
             self._code -= 1
-            self.inline.append("`")
+            self._sink().append("`")
         elif tag == "a" and self._href is not None:
-            text = "".join(self.inline[self._link_text_start:])
-            del self.inline[self._link_text_start:]
+            text = "".join(self._sink()[self._link_text_start:])
+            del self._sink()[self._link_text_start:]
             label = text.strip() or self._href
-            self.inline.append(f"[{label}]({self._href})")
+            self._sink().append(f"[{label}]({self._href})")
             self._href = None
             self._link_text_start = None
 
@@ -373,6 +373,10 @@ class ManuscriptExtractor(HTMLParser):
         self.handle_data(unescape(f"&#{name};"))
 
     # ── 조립 헬퍼 ────────────────────────────────────────────────
+    def _sink(self):
+        """인라인 조각을 받을 버퍼. 표 셀 안이면 셀 버퍼다(글자와 서식·링크가 같은 곳에 모여야 한다)."""
+        return self._cur_cell if self._cur_cell is not None else self.inline
+
     def _emit_pending_img(self):
         if self._pending_img:
             alt, src = self._pending_img
