@@ -741,7 +741,7 @@ const PebblousUI = {
                 node = document.createElement('img');
                 node.src = el.currentSrc || el.src;
                 node.alt = el.alt || '';
-                node.style.width = Math.max(window.innerWidth, el.naturalWidth) + 'px';
+                node.style.width = Math.max(window.innerWidth, Math.min(el.naturalWidth, window.innerWidth * 2)) + 'px'; // 사진은 화면 두 배까지
             } else {
                 node = el.cloneNode(true);
                 node.removeAttribute('class');
@@ -782,7 +782,8 @@ const PebblousUI = {
                 el.dataset.mZoom = '1';
                 el.classList.add('m-zoomable');
                 const box = el.parentElement;
-                if (box && !box.querySelector(':scope > .m-zoom-hint')) {
+                // '눌러서 크게 보기' 막대는 글자가 작아지는 도식(SVG)에만. 사진은 눌러서 열기만 한다(막대가 사진마다 붙으면 어수선하다).
+                if (el.tagName !== 'IMG' && box && !box.querySelector(':scope > .m-zoom-hint')) {
                     const hint = document.createElement('button');
                     hint.type = 'button';
                     hint.className = 'm-zoom-hint';
