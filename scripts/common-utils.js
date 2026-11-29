@@ -251,6 +251,7 @@ const PebblousComponents = {
             copyBtn.addEventListener('click', async function() {
                 try {
                     await navigator.clipboard.writeText(pageUrl);
+                    PebblousUI.toast(document.documentElement.lang === 'en' ? 'Link copied' : '주소를 복사했습니다');
                     const span = this.querySelector('span');
                     if (span) {
                         const originalText = span.textContent;
@@ -270,6 +271,7 @@ const PebblousComponents = {
                     textArea.select();
                     try {
                         document.execCommand('copy');
+                        PebblousUI.toast(document.documentElement.lang === 'en' ? 'Link copied' : '주소를 복사했습니다');
                         const span = this.querySelector('span');
                         if (span) {
                             const originalText = span.textContent;
@@ -285,6 +287,45 @@ const PebblousComponents = {
                     document.body.removeChild(textArea);
                 }
             });
+        }
+
+        // 휴대폰 공유창(카카오톡·문자·메일 등) — 휴대폰 폭에서만. 공유창이 없는 브라우저는 주소 복사로 대신.
+        const container = document.querySelector('.share-container');
+        if (container && !document.getElementById('share-native-btn') &&
+            window.matchMedia('(max-width: 767px)').matches) {
+            const isEn = document.documentElement.lang === 'en';
+            const canonical = document.querySelector('link[rel="canonical"]');
+            const shareUrl = (canonical && canonical.href) || pageUrl;
+            const btn = document.createElement('button');
+            btn.id = 'share-native-btn';
+            btn.type = 'button';
+            btn.className = 'm-share-btn';
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span>' + (isEn ? 'Share' : '공유') + '</span>';
+            btn.addEventListener('click', async () => {
+                if (navigator.share) {
+                    try { await navigator.share({ title: pageTitle, url: shareUrl }); }
+                    catch (e) { /* 사용자가 공유창을 닫은 경우 — 아무것도 하지 않는다 */ }
+                    return;
+                }
+                let ok = false;
+                try {
+                    if (navigator.clipboard) { await navigator.clipboard.writeText(shareUrl); ok = true; }
+                } catch (e) {}
+                if (!ok) { // 클립보드 API 가 없거나 막힌 브라우저(일부 앱 안 브라우저)
+                    const ta = document.createElement('textarea');
+                    ta.value = shareUrl;
+                    ta.setAttribute('readonly', '');
+                    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, shareUrl.length);
+                    try { ok = document.execCommand('copy'); } catch (e) {}
+                    ta.remove();
+                }
+                PebblousUI.toast(ok ? (isEn ? 'Link copied' : '주소를 복사했습니다')
+                    : (isEn ? 'Could not copy. Please copy from the address bar.' : '복사하지 못했습니다. 주소창에서 복사해 주십시오.'));
+            });
+            container.insertBefore(btn, container.firstChild);
         }
 
         // Twitter 공유
@@ -583,6 +624,181 @@ const PebblousUI = {
                 list.insertBefore(li, list.firstChild);
             }
         }
+        this.initMobileExtras();
+    },
+
+    /**
+     * 화면 아래쪽에 잠깐 뜨는 알림 한 줄
+     */
+    toast(msg) {
+        let t = document.getElementById('m-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'm-toast';
+            t.setAttribute('role', 'status');
+            t.setAttribute('aria-live', 'polite');
+            document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    },
+
+    /**
+     * 휴대폰 편의 기능(2026-11-29 M3) — 휴대폰 폭(≤767px)에서만 보인다(CSS).
+     * - 글자 크기 4단계(가−/가+): <html data-m-fs="0~3">, 기기별 저장
+     * - 진행 막대: 본문을 읽은 비율
+     * - 그림 크게 보기: 줄어 보이는 본문 그림을 눌러 화면 가득 펼침
+     */
+    initMobileExtras() {
+        if (this._mExtras) return;
+        this._mExtras = true;
+        const isEn = document.documentElement.lang === 'en';
+        const mobile = window.matchMedia('(max-width: 767px)');
+
+        // 글자 크기
+        const KEY = 'pb-m-font-step';
+        let step = 0;
+        try { step = Math.max(0, Math.min(3, parseInt(localStorage.getItem(KEY) || '0', 10) || 0)); } catch (e) {}
+        const applyStep = () => {
+            if (step > 0) document.documentElement.setAttribute('data-m-fs', String(step));
+            else document.documentElement.removeAttribute('data-m-fs');
+        };
+        applyStep();
+        const menu = document.getElementById('mobile-toc-menu');
+        if (menu && !menu.querySelector('.m-font-row')) {
+            const row = document.createElement('div');
+            row.className = 'm-font-row';
+            row.innerHTML = '<span class="m-font-label">' + (isEn ? 'Text size' : '글자 크기') + '</span>' +
+                '<button type="button" class="m-font-btn" data-d="-1" aria-label="' + (isEn ? 'Smaller text' : '글자 작게') + '">' + (isEn ? 'A−' : '가−') + '</button>' +
+                '<span class="m-font-dots" aria-hidden="true"></span>' +
+                '<button type="button" class="m-font-btn" data-d="1" aria-label="' + (isEn ? 'Larger text' : '글자 크게') + '">' + (isEn ? 'A+' : '가+') + '</button>';
+            const dots = row.querySelector('.m-font-dots');
+            const paint = () => {
+                dots.innerHTML = [0, 1, 2, 3].map(i => '<i class="' + (i <= step ? 'on' : '') + '"></i>').join('');
+                row.querySelector('[data-d="-1"]').disabled = step === 0;
+                row.querySelector('[data-d="1"]').disabled = step === 3;
+            };
+            paint();
+            row.addEventListener('click', (e) => {
+                const b = e.target.closest('.m-font-btn');
+                if (!b) return;
+                e.stopPropagation();
+                step = Math.max(0, Math.min(3, step + parseInt(b.dataset.d, 10)));
+                try { localStorage.setItem(KEY, String(step)); } catch (err) {}
+                applyStep();
+                paint();
+            });
+            const h = menu.querySelector('h3');
+            if (h) h.insertAdjacentElement('afterend', row); else menu.insertBefore(row, menu.firstChild);
+        }
+
+        // 진행 막대
+        const mainEl = document.querySelector('main');
+        if (mainEl && !document.getElementById('m-progress')) {
+            const bar = document.createElement('div');
+            bar.id = 'm-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(bar);
+            let pending = false;
+            const update = () => {
+                pending = false;
+                const r = mainEl.getBoundingClientRect();
+                const total = r.height - window.innerHeight;
+                const ratio = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+                bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+            };
+            const req = () => { if (!pending) { pending = true; requestAnimationFrame(update); } };
+            window.addEventListener('scroll', req, { passive: true });
+            window.addEventListener('resize', req);
+            update();
+        }
+
+        // 그림 크게 보기
+        const isSmall = (el) => {
+            const w = el.getBoundingClientRect().width;
+            if (w < 160) return false;
+            if (el.tagName === 'IMG') return el.naturalWidth > w * 1.3;
+            const vb = el.viewBox && el.viewBox.baseVal;
+            return !!(vb && vb.width > w * 1.3 && el.querySelector('text'));
+        };
+        const open = (el) => {
+            const ov = document.createElement('div');
+            ov.id = 'm-lightbox';
+            ov.setAttribute('role', 'dialog');
+            ov.setAttribute('aria-modal', 'true');
+            ov.setAttribute('aria-label', isEn ? 'Enlarged figure' : '크게 본 그림');
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'm-lb-close';
+            close.setAttribute('aria-label', isEn ? 'Close' : '닫기');
+            close.textContent = '✕';
+            const stage = document.createElement('div');
+            stage.className = 'm-lb-stage';
+            let node;
+            if (el.tagName === 'IMG') {
+                node = document.createElement('img');
+                node.src = el.currentSrc || el.src;
+                node.alt = el.alt || '';
+                node.style.width = Math.max(window.innerWidth, Math.min(el.naturalWidth, window.innerWidth * 2)) + 'px'; // 사진은 화면 두 배까지
+            } else {
+                node = el.cloneNode(true);
+                node.removeAttribute('class');
+                node.removeAttribute('style');
+                node.style.width = Math.max(window.innerWidth, el.viewBox.baseVal.width) + 'px';
+                node.style.height = 'auto';
+                node.style.maxWidth = 'none';
+                node.style.background = getComputedStyle(document.body).backgroundColor;
+            }
+            stage.appendChild(node);
+            const hint = document.createElement('p');
+            hint.className = 'm-lb-hint';
+            hint.textContent = isEn ? 'Drag to move · pinch to zoom' : '끌어서 옮기고, 두 손가락으로 확대';
+            ov.append(close, stage, hint);
+            document.body.appendChild(ov);
+            document.documentElement.classList.add('m-lb-open');
+            let closed = false;
+            const shut = () => {
+                if (closed) return;
+                closed = true;
+                ov.remove();
+                document.documentElement.classList.remove('m-lb-open');
+                window.removeEventListener('popstate', onPop);
+                document.removeEventListener('keydown', onKey);
+            };
+            const onPop = () => shut();
+            const onKey = (e) => { if (e.key === 'Escape') history.back(); };
+            history.pushState({ mLightbox: 1 }, '');
+            window.addEventListener('popstate', onPop);
+            document.addEventListener('keydown', onKey);
+            close.addEventListener('click', () => history.back());
+            close.focus();
+        };
+        const mark = () => {
+            if (!mobile.matches) return;
+            document.querySelectorAll('main img, main svg').forEach(el => {
+                if (el.dataset.mZoom || el.closest('a, button, #m-lightbox, header, .share-container') || !isSmall(el)) return;
+                el.dataset.mZoom = '1';
+                el.classList.add('m-zoomable');
+                const box = el.parentElement;
+                // '눌러서 크게 보기' 막대는 글자가 작아지는 도식(SVG)에만. 사진은 눌러서 열기만 한다(막대가 사진마다 붙으면 어수선하다).
+                if (el.tagName !== 'IMG' && box && !box.querySelector(':scope > .m-zoom-hint')) {
+                    const hint = document.createElement('button');
+                    hint.type = 'button';
+                    hint.className = 'm-zoom-hint';
+                    hint.textContent = isEn ? 'Tap to enlarge' : '눌러서 크게 보기';
+                    hint.addEventListener('click', () => open(el));
+                    el.insertAdjacentElement('afterend', hint);
+                }
+                el.addEventListener('click', () => open(el));
+            });
+        };
+        if (document.readyState === 'complete') mark(); else window.addEventListener('load', mark);
+        // 늦게 불러오는 그림(loading=lazy)은 다 받은 뒤에 다시 본다
+        document.querySelectorAll('main img').forEach(img => {
+            if (!img.complete || !img.naturalWidth) img.addEventListener('load', mark, { once: true });
+        });
     },
 
     /**
