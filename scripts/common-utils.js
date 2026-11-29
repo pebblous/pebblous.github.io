@@ -307,12 +307,23 @@ const PebblousComponents = {
                     catch (e) { /* 사용자가 공유창을 닫은 경우 — 아무것도 하지 않는다 */ }
                     return;
                 }
+                let ok = false;
                 try {
-                    await navigator.clipboard.writeText(shareUrl);
-                    PebblousUI.toast(isEn ? 'Link copied' : '주소를 복사했습니다');
-                } catch (e) {
-                    PebblousUI.toast(isEn ? 'Copy failed' : '복사하지 못했습니다');
+                    if (navigator.clipboard) { await navigator.clipboard.writeText(shareUrl); ok = true; }
+                } catch (e) {}
+                if (!ok) { // 클립보드 API 가 없거나 막힌 브라우저(일부 앱 안 브라우저)
+                    const ta = document.createElement('textarea');
+                    ta.value = shareUrl;
+                    ta.setAttribute('readonly', '');
+                    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, shareUrl.length);
+                    try { ok = document.execCommand('copy'); } catch (e) {}
+                    ta.remove();
                 }
+                PebblousUI.toast(ok ? (isEn ? 'Link copied' : '주소를 복사했습니다')
+                    : (isEn ? 'Could not copy. Please copy from the address bar.' : '복사하지 못했습니다. 주소창에서 복사해 주십시오.'));
             });
             container.insertBefore(btn, container.firstChild);
         }
