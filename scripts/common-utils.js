@@ -794,6 +794,10 @@ const PebblousUI = {
             });
         };
         if (document.readyState === 'complete') mark(); else window.addEventListener('load', mark);
+        // 늦게 불러오는 그림(loading=lazy)은 다 받은 뒤에 다시 본다
+        document.querySelectorAll('main img').forEach(img => {
+            if (!img.complete || !img.naturalWidth) img.addEventListener('load', mark, { once: true });
+        });
     },
 
     /**
