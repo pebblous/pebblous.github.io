@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-ko-prose.py — M1·M2·M3·T13·R2 시험 (2026-10-25 · M3 2026-11-12). 실행: python3 tools/check-ko-prose.test.py
+"""check-ko-prose.py — M1·M2·M3·M4·T13·R2 시험 (2026-10-25 · M3 2026-11-12 · M4 2026-12-02). 실행: python3 tools/check-ko-prose.test.py
 
 합성 HTML 조각으로 항목마다 양성(잡혀야)·반례(안 잡혀야)·인용 제외를 본다.
 CI 가 이 파일을 돌리지 않으므로 검사기를 고치면 직접 실행한다.
@@ -34,7 +34,7 @@ def run(html_text, path=""):
     main, _ = ck.extract_main_for_register(p)
     text, detect = ck.extract_body(p)
     out = {"M1": ck.check_meta_reads(main), "M2": ck.check_lead(raw), "R2": ck.check_aux_register(raw),
-           "M3": ck.check_closing(main, path or p),
+           "M3": ck.check_closing(main, path or p), "M4": ck.check_summary_labels(raw),
            "T13": [r for r in ck.run_checks(text, detect) if r["code"] == "T13"][0]}
     os.unlink(p); return out
 
@@ -64,6 +64,18 @@ dense = "<p>" + "이것은 사고가 아니라 설계다. 그것은 우연이 �
 sparse = "<p>" + "이 회사는 데이터를 만들어 판다. 매출은 해마다 늘었다. 고객은 연구소와 기업이다. " * 30 + "</p>"
 check("반복되면 임계를 넘는다", run(page(body=dense))["T13"]["flagged"])
 check("없으면 안 넘는다", not run(page(body=sparse))["T13"]["flagged"])
+
+print("M4 초록 사실·해석 안내")
+r = run(page(es="애플이 건강 연구를 열었다. 1절부터 4절까지는 보도로 확인한 사실이다. 5절은 페블러스의 해석이다."))
+check("'1~4절은 사실, 5절은 페블러스의 해석' 을 잡는다", r["M4"]["count"] == 2)
+r = run(page(es="바이낸스가 털렸다. 여기까지가 보고서가 적은 사실이고, 아래는 이 글의 해석이다."))
+check("'여기까지가 사실, 아래는 이 글의 해석' 을 잡는다", r["M4"]["count"] == 1)
+r = run(page(es="이 글이 옮긴 사실과 수치는 로이터 보도에서 가져왔다. 투자 규모는 공개되지 않았다."))
+check("출처 안내만 잡고 미공개 단서는 안 잡는다", r["M4"]["count"] == 1)
+r = run(page(es="엔비디아는 단가가 연산비만 담았다고 밝혔다. 발표된 2.66달러와의 차이는 발표 자료만으로 설명할 수 없다(3절)."))
+check("요지 문장의 '(3절)' 참조는 안 잡는다", r["M4"]["count"] == 0)
+r = run(page(es="애플이 건강 연구를 열었다.", body="<p>1절부터 4절까지는 보도로 확인한 사실이다. 5절은 페블러스의 해석이다.</p>"))
+check("초록 밖 본문은 재지 않는다", r["M4"]["count"] == 0)
 
 print("M3 맺음 인사·독자 부탁")
 r = run(page(body="<p>분석은 여기서 끝난다. 여기까지 읽어 주셔서 감사하다. 원문은 arXiv에 있다.</p>"))

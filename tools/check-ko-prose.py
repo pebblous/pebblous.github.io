@@ -8,7 +8,7 @@
     python3 tools/check-ko-prose.py <파일…> --light-verbs   # 경동사 정리 (요청 시)
     python3 tools/check-ko-prose.py <파일…> --json          # 기계 판독용
 
-설계 근거: docs/ko-prose-checker-v5.md · 종결체(R1·R2): docs/ko-style-standard.md §4-1 · M1·M2·T13: 같은 표준(2026-10-25) · M3: 같은 표준 §4-5(2026-11-12)
+설계 근거: docs/ko-prose-checker-v5.md · 종결체(R1·R2): docs/ko-style-standard.md §4-1 · M1·M2·T13: 같은 표준(2026-10-25) · M3: 같은 표준 §4-5(2026-11-12) · M4: 같은 표준 §4-3(2026-12-02)
 """
 
 import argparse
@@ -271,6 +271,22 @@ def check_lead(raw):
             "flagged": hit, "has_summary": first is not None, "examples": [first[:120]] if hit else []}
 
 
+# M4 — 초록에 '몇 절은 사실, 몇 절은 해석' 안내 (2026-12-02 형님 확정, 정본 docs/ko-style-standard.md §4-3).
+# 실측: 사본 KO 384편 초록에 770문장(12-02 일괄 정리). 초록 key-insight 만 잰다 — 본문 절 안내는 범위 밖.
+_RX_M4 = re.compile(
+    r"[^.?!]*(?:(?:\d\s*절|여기까지|여기서부터|여기부터|이 글(?:이|에) 옮긴|본문에 옮긴|옮긴 (?:사실|수치|인용))"
+    r"[^.?!]{0,200}(?:해석|사실이다|사실을 정리|따라간다|따라가고|가져왔|적힌 (?:것|내용|사실|수)|보고한 내용|이 글이 세운|읽기다)"
+    r"|(?:이 글의|페블러스의|페블러스가 붙인|우리) 해석)[^.?!]*[.?!]")
+
+
+def check_summary_labels(raw):
+    m = re.search(r'id="executive-summary".*?<div class="key-insight">(.*?)</div>', raw, flags=re.DOTALL)
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))) if m else ""
+    hits = [h.group(0).strip()[-120:] for h in _RX_M4.finditer(text)]
+    return {"code": "M4", "name": "초록 사실·해석 안내", "severity": "S2", "count": len(hits),
+            "in_quote": 0, "flagged": len(hits) > 0, "examples": hits[:3]}
+
+
 # M3 — 글 끝 맺음 인사·독자 부탁 (2026-11-12 형님 확정, 정본 docs/ko-style-standard.md §4-5).
 # 실측: 사본 KO 335편이 "여기까지 읽어 주셔서 감사하다 … 나눠 주시면 좋겠다" 로 끝났다(11-12 일괄 정리).
 # pb 1인칭 스토리(story/*-pb/)는 예외 — 존댓말 한 줄 인사를 둘 수 있다. 약속 문장·끝 서명은 코드로 못 잡는다.
@@ -459,7 +475,8 @@ def main():
         register = check_register(main_text)
         register["had_main"] = had_main
         raw = open(path, encoding="utf-8").read()
-        extra = [check_meta_reads(main_text), check_lead(raw), check_closing(main_text, path), check_aux_register(raw)]
+        extra = [check_meta_reads(main_text), check_lead(raw), check_closing(main_text, path), check_aux_register(raw),
+                 check_summary_labels(raw)]
         if args.json:
             out.append({"path": path, "chars": len(text), "checks": rows + [register] + extra,
                         "endings": endings, "register": register, "light_verbs": lv})
