@@ -18,7 +18,7 @@ _미국 국가안보국이 군·정보기관 암호를 양자컴퓨터도 못 �
 
 > 같은 날 NSA, 사이버보안·인프라보안청(CISA), 국가사이버국장실(ONCD)은 공동성명에서 최근의 발전이 그 암호에 "즉각적이고 광범위한 위협은 아니다"라고 밝혔다. 주요 매체는 앤트로픽이 11월 30일 공개한 격자 암호 논문 4편을 이번 권고의 배경으로 함께 보도했다. 이 논문의 공격은 이론적 결과다. 독립 검토 그룹 CIRG는 가장 작은 표준 파라미터를 깨는 데도 양자 연산 21000회로는 한참 모자란다고 평가했다.
 
-> 확인되지 않은 점이 많다. NSA는 발견한 기업의 이름, 영향을 받는 알고리즘, 발견의 내용을 밝히지 않았다. 앤트로픽 연구와 이번 권고를 잇는 것은 매체의 해석이고, 세 기관의 문서 어디에도 앤트로픽이라는 이름은 없다. 원문의 "SI"가 무엇의 약자인지도 NSA 보도자료는 정의하지 않았다. NSA 웹사이트와 권고문 PDF는 접속이 막혀 직접 열지 못했다. NSA 문서 내용은 여러 매체의 인용을 서로 대조해 확인했다.
+> 확인되지 않은 점이 많다. NSA는 발견한 기업의 이름, 영향을 받는 알고리즘, 발견의 내용을 밝히지 않았다. 앤트로픽 연구와 이번 권고를 잇는 것은 매체의 해석이고, 세 기관의 문서 어디에도 앤트로픽이라는 이름은 없다. 보도자료는 "SI"를 풀어 쓰지 않았고, 함께 낸 권고문은 끝머리에서 NSA의 "super intelligence (SI)" 임무를 적었다.
 
 <!-- stat-card -->
 **0곳** — NSA가 이름을 밝힌 기업·알고리즘 — 보도자료·공동성명·권고문 모두 비공개
@@ -52,7 +52,7 @@ NSA는 함께 낸 권고문 "Immediate Actions to Push Toward Post-Quantum"(7쪽
 
 ## NSA·CISA·ONCD 공동성명, "즉각적이고 광범위한 위협은 아니다"
 
-NSA, CISA, ONCD는 12월 2일 공동성명을 따로 냈다. The Record와 Gizmodo가 인용한 결론은 최근의 발전이 "do not present an immediate and widespread threat to that cryptography"라는 것이다. 성명은 이 판단을 해당 기술 기업들과 협의해 내렸다고 밝혔다. Digital Watch Observatory 정리에 따르면 성명은 발견을 알린 기업을 "American SI companies"로 적었고, SI를 초지능(superintelligence)의 약자로 썼다. NSA 보도자료는 같은 약어를 풀지 않았다.
+NSA, CISA, ONCD는 12월 2일 공동성명을 따로 냈다. The Record와 Gizmodo가 인용한 결론은 최근의 발전이 "do not present an immediate and widespread threat to that cryptography"라는 것이다. 성명은 이 판단을 해당 기술 기업들과 협의해 내렸다고 밝혔다. Digital Watch Observatory 정리에 따르면 성명은 발견을 알린 기업을 "American SI companies"로 적었고, SI를 초지능(superintelligence)의 약자로 썼다. NSA 보도자료는 같은 약어를 풀지 않았다. 권고문은 작성 목적을 밝힌 끝머리에 NSA의 "cybersecurity and super intelligence (SI) missions"를 적었다.
 
 공동성명도 기업이나 알고리즘의 이름을 밝히지 않았다. Gizmodo에 따르면 성명은 이번 대응을 트럼프 대통령이 2026년 6월 서명한 행정명령 14412호에 연결했다. VentureBeat가 정리한 이 행정명령의 기한은 국가안보시스템 밖 연방 고가치 자산·고영향 시스템의 양자내성 키 교환이 2030년 12월 31일, 전자서명이 2031년 12월 31일이다. The Record는 전체 전환 목표를 2035년으로 전했다.
 
