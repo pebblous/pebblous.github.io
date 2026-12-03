@@ -289,41 +289,25 @@ const PebblousComponents = {
             });
         }
 
-        // 휴대폰 공유창(카카오톡·문자·메일 등) — 휴대폰 폭에서만. 공유창이 없는 브라우저는 주소 복사로 대신.
+        // 휴대폰 공유창(카카오톡·문자·메일 등) — 휴대폰 폭이고 공유창이 있는 브라우저에서만.
+        // 다른 공유 단추와 같은 아이콘으로 붙인다. 공유창이 없으면 붙이지 않는다(주소 복사 아이콘과 같은 일이 되므로).
         const container = document.querySelector('.share-container');
-        if (container && !document.getElementById('share-native-btn') &&
+        if (container && navigator.share && !document.getElementById('share-native-btn') &&
             window.matchMedia('(max-width: 767px)').matches) {
             const isEn = document.documentElement.lang === 'en';
             const canonical = document.querySelector('link[rel="canonical"]');
             const shareUrl = (canonical && canonical.href) || pageUrl;
+            const label = isEn ? 'Share' : '공유';
             const btn = document.createElement('button');
             btn.id = 'share-native-btn';
             btn.type = 'button';
-            btn.className = 'm-share-btn';
-            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg><span>' + (isEn ? 'Share' : '공유') + '</span>';
+            btn.className = 'share-btn m-share-btn';
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>';
             btn.addEventListener('click', async () => {
-                if (navigator.share) {
-                    try { await navigator.share({ title: pageTitle, url: shareUrl }); }
-                    catch (e) { /* 사용자가 공유창을 닫은 경우 — 아무것도 하지 않는다 */ }
-                    return;
-                }
-                let ok = false;
-                try {
-                    if (navigator.clipboard) { await navigator.clipboard.writeText(shareUrl); ok = true; }
-                } catch (e) {}
-                if (!ok) { // 클립보드 API 가 없거나 막힌 브라우저(일부 앱 안 브라우저)
-                    const ta = document.createElement('textarea');
-                    ta.value = shareUrl;
-                    ta.setAttribute('readonly', '');
-                    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    ta.setSelectionRange(0, shareUrl.length);
-                    try { ok = document.execCommand('copy'); } catch (e) {}
-                    ta.remove();
-                }
-                PebblousUI.toast(ok ? (isEn ? 'Link copied' : '주소를 복사했습니다')
-                    : (isEn ? 'Could not copy. Please copy from the address bar.' : '복사하지 못했습니다. 주소창에서 복사해 주십시오.'));
+                try { await navigator.share({ title: pageTitle, url: shareUrl }); }
+                catch (e) { /* 사용자가 공유창을 닫은 경우 — 아무것도 하지 않는다 */ }
             });
             container.insertBefore(btn, container.firstChild);
         }
