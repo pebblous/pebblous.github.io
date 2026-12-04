@@ -287,6 +287,17 @@ def check_summary_labels(raw):
             "in_quote": 0, "flagged": len(hits) > 0, "examples": hits[:3]}
 
 
+# S1 — '주요 수치' 상자 (2026-12-04 형님 "주요 수치는 없어도 될 것 같은데", 정본 blog-write §5).
+# 새 글은 0 이어야 한다. 기존 글(12-04 이전 573편)은 남겨 두므로 전수 실행에서는 참고 수치로만 본다.
+_RX_KEYNUM = re.compile(r"<h[2-4][^>]*>\s*(?:주요 수치|Key (?:Numbers|Figures|Metrics))\s*</h[2-4]>", re.I)
+
+
+def check_keynumbers_box(raw):
+    hits = _RX_KEYNUM.findall(raw)
+    return {"code": "S1", "name": "주요 수치 상자", "severity": "S2", "count": len(hits), "in_quote": 0,
+            "flagged": len(hits) > 0, "examples": [re.sub(r"<[^>]+>", "", h).strip() for h in hits[:3]]}
+
+
 # M3 — 글 끝 맺음 인사·독자 부탁 (2026-11-12 형님 확정, 정본 docs/ko-style-standard.md §4-5).
 # 실측: 사본 KO 335편이 "여기까지 읽어 주셔서 감사하다 … 나눠 주시면 좋겠다" 로 끝났다(11-12 일괄 정리).
 # pb 1인칭 스토리(story/*-pb/)는 예외 — 존댓말 한 줄 인사를 둘 수 있다. 약속 문장·끝 서명은 코드로 못 잡는다.
@@ -476,7 +487,7 @@ def main():
         register["had_main"] = had_main
         raw = open(path, encoding="utf-8").read()
         extra = [check_meta_reads(main_text), check_lead(raw), check_closing(main_text, path), check_aux_register(raw),
-                 check_summary_labels(raw)]
+                 check_summary_labels(raw), check_keynumbers_box(raw)]
         if args.json:
             out.append({"path": path, "chars": len(text), "checks": rows + [register] + extra,
                         "endings": endings, "register": register, "light_verbs": lv})

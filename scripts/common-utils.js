@@ -825,8 +825,19 @@ const PebblousPage = {
         if (config.mainTitle && config.subtitle) {
             const h1Element = document.getElementById('page-h1-title');
             if (h1Element) {
+                // 제목 머리표 [위클리 데이터 인사이트] 는 주황, 끝 주차 표시 ('26년 49주)·(2026 Week 49) 는 작게.
+                // 화면 표시만 바꾼다 — 글자(textContent)는 mainTitle 그대로라 공유 제목·검색 제목은 변하지 않는다.
+                let titleHtml = config.mainTitle;
+                const kicker = /^\[([^\]]{1,40})\]\s*/.exec(titleHtml);
+                if (kicker) {
+                    titleHtml = `<span class="hero-title-kicker">[${kicker[1]}]</span> ` + titleHtml.slice(kicker[0].length);
+                }
+                const issue = /\s*(\((?:'\d{2}년 \d{1,2}주|\d{4} Week \d{1,2})\))\s*$/.exec(titleHtml);
+                if (issue) {
+                    titleHtml = titleHtml.slice(0, issue.index) + ` <span class="hero-title-issue">${issue[1]}</span>`;
+                }
                 h1Element.innerHTML = `
-                    <span class="block font-bold themeable-heading hero-main-title">${config.mainTitle}</span>
+                    <span class="block font-bold themeable-heading hero-main-title">${titleHtml}</span>
                     <span class="block font-normal hero-subtitle">${config.subtitle}</span>
                 `;
 
