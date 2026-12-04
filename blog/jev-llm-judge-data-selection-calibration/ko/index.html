@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jev vs LLM 심판 데이터 선별 비교 — 과대평가와 100문항 보정 효과 분석 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="뱅가드 연구진이 Jev식 판정 모델과 대형 LLM 심판에 학습 데이터 고르기를 맡긴 결과, 모든 판정기가 고른 상위 4분의 1의 품질을 실제보다 높게 매겼습니다. 사람 채점 100건으로 보정하자 평균 오차는 0.05 밑으로 내려갔고 판정기 간 차이도 대부분 사라졌습니다.">
+    <meta name="keywords" content="Jev, LLM 심판, LLM judge, 데이터 선별, 판정 모델, typed decision model, 보정, Platt scaling, HelpSteer2, MultiPref, 선택 보정 오차, ISO/IEC 5259-2, 데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="Jev">
+    <meta name="pb-search-keyword-forms" content="Jev|LLM 심판">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="데이터 고르는 AI Jev·LLM 심판, 모두 품질 과대평가">
+    <meta property="og:description" content="학습 데이터를 고르는 판정기 19종 모두가 고른 데이터의 품질을 부풀렸다. 사람 채점 100건으로 보정하자 평균 오차는 0.05 밑으로 내려갔고, 판정기 간 차이도 대부분 사라졌다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Jev식 판정 모델과 LLM 심판의 학습 데이터 선별 시험">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-05">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="데이터 고르는 AI Jev·LLM 심판, 모두 품질 과대평가">
+    <meta name="twitter:description" content="판정기 모두 고른 데이터의 품질을 부풀렸다. 사람 채점 100건으로 보정하자 판정기 간 차이 대부분이 사라졌다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/image/index.png">
+    <meta name="twitter:image:alt" content="Jev식 판정 모델과 LLM 심판의 학습 데이터 선별 시험">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=1d321f5e">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#setup" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 판정기 19종과 두 데이터셋</a></li>
+                    <li><a href="#overvaluation" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 상위 4분의 1 품질 과대평가</a></li>
+                    <li><a href="#calibration" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 사람 채점 100건 보정</a></li>
+                    <li><a href="#cost" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 비용과 한 번에 점수 내기</a></li>
+                    <li><a href="#downstream" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 학습 성능은 측정 범위 밖</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">6. ISO/IEC 5259-2 대응</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">데이터 품질 연재</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            학습 데이터를 골라 주는 자동 판정기는 Jev식 판정 모델이든 대형 LLM 심판이든 자기가 고른 데이터의 품질을 실제보다 높게 매긴다는 시험 결과가 나왔다. 미국 자산운용사 뱅가드(The Vanguard Group)의 Lovedeep Gondara 등 연구진 다섯 명은 12월 1일 arXiv에 낸 논문 「<a href="https://arxiv.org/abs/2612.01182" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">Evaluating Jev-Style Decision Models Against LLM Judges for Data Selection</a>」에서 판정기 19종에 두 공개 데이터셋의 상위 4분의 1을 고르게 하고, 판정기가 붙인 확신을 사람 평가자의 판단과 대조했다. 19종 모두 고른 데이터의 품질을 사람 기준보다 높게 봤다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            차이는 싸게 줄었다. 논문에 따르면 사람이 여러 번 채점한 문항 100건으로 판정기 점수를 Platt 스케일링으로 보정하자 모든 판정기의 평균 선택 보정 오차가 0.05 밑으로 내려갔다. 보정용 묶음 전체로 보정하면 판정기 사이 54개 비교 가운데 통계적으로 유의한 차이는 3개만 남았고, 셋 다 MultiPref에서 나왔다. 저자들은 TypeSafe의 호스팅 Jev가 대형 LLM 심판 MiMo-V2.6-Flash의 약 5분의 1 비용으로 그만큼 데이터를 골랐다고 밝히면서도, 이 절감이 결정용 미세조정보다는 한 번에 점수를 내는 방식에서 나온 것으로 본다. 오픈 모델을 고치지 않고 확률만 읽어도 비슷한 결과가 나왔기 때문이다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            보정 전 성적은 같지 않았다. 고른 데이터의 품질을 가장 덜 부풀린 쪽은 대형 LLM 심판이었다(HelpSteer2 +0.014, MultiPref +0.128). 논문은 고른 데이터로 모델을 다시 학습했을 때 성능이 어떻게 달라지는지 측정하지 않았고, 저자들도 이를 한계로 적었다. 호스팅 Jev의 구조·학습 데이터·보정 절차는 공개되지 않았다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="setup" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Jev식 판정 모델·LLM 심판 19종, HelpSteer2·MultiPref로 선별 시험</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Jev는 TypeSafe가 내놓은 판정 전용 모델이다. 문장을 생성하지 않고 객관식 답이나 등급에 확률을 붙여 한 번에 돌려준다. 논문은 이런 모델을 typed decision model(TDM)이라 부른다. 저자들은 서론에서 TDM이 싸고 보정이 잘 된다는 홍보와 함께 데이터 선별용 LLM 심판의 대체재로 떠오르고 있다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들이 짚은 평가의 빈틈은 세 가지다. TDM을 평가할 때 바탕 모델(백본)을 고치지 않고 확률만 읽는 가장 단순한 비교군이 자주 빠진다. 보정은 전체 항목 기준으로만 재고, 실제로 골라 낸 부분집합이 얼마나 좋은지는 따로 보지 않는다. 정답 라벨을 하나로 정하면 사람 평가자끼리 의견이 갈린 정도가 가려진다. 논문은 이 셋을 메우는 쪽으로 시험을 짰다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        비교 대상은 네 가지 백본(Qwen3.5-9B, Qwen3.5-4B, MiniCPM5-2B, Gemma 4 12B IT)마다 네 방식이다. 결정용으로 미세조정한 공개 TDM(JEV-9B, Kev-4B, MiniCPM-Jev, Jev-Omni), 백본을 그대로 두고 선택지 확률만 읽는 방식(BR), 추론 글을 먼저 쓰게 한 뒤 답 확률을 읽는 생성형 심판(GJ), 같은 추론 뒤 확률을 직접 적게 하는 생성형 심판(GJ-v)이다. 여기에 API로만 쓸 수 있는 호스팅 Jev 1.14와 1.13, 대형 LLM 심판 MiMo-V2.6-Flash(총 3,090억·활성 150억 파라미터)를 더해 19종이 됐다. 논문에 따르면 호스팅 Jev 1.13은 JEV-9B를 가르친 교사 모델이다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 720 310" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, #ffffff)">
+                            <text x="360" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-secondary)">판정기 19종 구성</text>
+                            <text x="475" y="40" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">4 백본 × 4 방식 = 16종</text>
+
+                            <text x="310" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">TDM</text>
+                            <text x="420" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">BR</text>
+                            <text x="530" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">GJ</text>
+                            <text x="640" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">GJ-v</text>
+
+                            <text x="190" y="90" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Qwen3.5-9B</text>
+                            <text x="190" y="130" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Qwen3.5-4B</text>
+                            <text x="190" y="170" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">MiniCPM5-2B</text>
+                            <text x="190" y="210" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Gemma 4 12B IT</text>
+
+                            <rect x="265" y="70" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="110" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="150" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="190" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="170" y="236" width="520" height="30" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.4"/>
+                            <text x="430" y="255" text-anchor="middle" font-size="11" fill="var(--text-secondary)">+ API 전용 3종: 호스팅 Jev 1.14 · 1.13 · MiMo-V2.6-Flash</text>
+
+                            <text x="430" y="288" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary)">= <tspan fill="#F86825">19종 판정기</tspan> → HelpSteer2 · MultiPref 두 데이터셋에서 시험</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식. 4 백본 × 4 방식(16종)에 API 전용 3종을 더해 19종을 구성한 논문 본문의 설명을 구조도로 정리했다
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        시험 데이터는 두 공개 데이터셋이다. HelpSteer2는 AI 비서의 응답 하나를 평가자 2~6명(중앙값 3명)이 0~4점 도움됨으로 매긴 데이터다. MultiPref는 한 질문에 대한 응답 두 개를 크라우드 평가자 2명과 분야 전문가 2명이 5단계 선호로 비교한 데이터다. 저자들은 평가자 의견을 다수결로 하나로 접지 않고, 의견이 갈린 정도를 0과 1 사이 값으로 남겨 품질의 기준으로 삼았다. 논문에 따르면 MultiPref 표본의 18%는 다수 의견이 없는 동률이었고, HelpSteer2 시험 세트는 만장일치 685건, 이견 948건이었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        MultiPref에서는 평가자 전원이 같은 응답을 고른 쌍이 203개였고, 평가자 의견이 중앙값보다 많이 갈리면서 만장일치도 아닌 쌍이 495개였다. 판정기 쪽도 흔들렸다. 논문에 따르면 두 응답의 순서만 바꿔도 판정기가 고르는 응답이 MultiPref 쌍의 14~31%에서 바뀌었다. 사람 평가자는 같은 쌍을 두 번 보지 않았으므로 이 수치는 판정기의 순서 민감도다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="overvaluation" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">HelpSteer2·MultiPref 상위 4분의 1, 19종 모두 품질 과대평가</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 쓴 핵심 지표는 둘이다. Δ25%는 판정기가 점수 상위 25%를 고를 때, 그 집합에 붙인 평균 확신에서 사람 기준 실제 품질을 뺀 값이다. 값이 양수면 판정기가 고른 데이터를 실제보다 좋게 본 것이다. 선택 보정 오차(SCE)는 여러 문턱값에서 고른 집합마다 이 격차의 절댓값을 구해, 고른 집합의 크기로 가중 평균한 값이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        결과는 한 방향이었다. 논문 표 3에서 19종의 Δ25%는 두 데이터셋 모두에서 전부 양수였다. 예를 들어 JEV-9B가 HelpSteer2에서 고른 상위 4분의 1은 사람 기준 품질이 0.839였고, 판정기가 붙인 확신은 그보다 0.146 높았다. 보정 전 HelpSteer2의 SCE는 판정기에 따라 0.015에서 0.261(MiniCPM-Jev)까지 벌어졌다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        아래 표는 백본별 공개 TDM과 백본 확률 판독(BR), API 판정기 셋의 Δ25%를 옮긴 것이다. 같은 백본 안에서 미세조정한 TDM이 BR보다 덜 부풀린 경우와 더 부풀린 경우가 섞여 있다. 가장 작은 값은 대형 LLM 심판 MiMo-V2.6-Flash의 HelpSteer2 +0.014였고, 공개 TDM 가운데는 Kev-4B의 HelpSteer2 +0.043이 가장 작았다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="p-3 text-left">판정기</th>
+                                    <th class="p-3 text-left">방식</th>
+                                    <th class="p-3 text-right">HelpSteer2 Δ25%</th>
+                                    <th class="p-3 text-right">MultiPref Δ25%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border"><td class="p-3">JEV-9B (Qwen3.5-9B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.146</td><td class="p-3 text-right">+0.188</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Qwen3.5-9B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.129</td><td class="p-3 text-right">+0.203</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Kev-4B (Qwen3.5-4B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.043</td><td class="p-3 text-right">+0.150</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Qwen3.5-4B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.071</td><td class="p-3 text-right">+0.219</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">MiniCPM-Jev (MiniCPM5-2B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.183</td><td class="p-3 text-right">+0.183</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">MiniCPM5-2B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.174</td><td class="p-3 text-right">+0.238</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Jev-Omni (Gemma 4 12B IT)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.140</td><td class="p-3 text-right">+0.208</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Gemma 4 12B IT</td><td class="p-3">BR</td><td class="p-3 text-right">+0.156</td><td class="p-3 text-right">+0.219</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">호스팅 Jev 1.14</td><td class="p-3">API</td><td class="p-3 text-right">+0.124</td><td class="p-3 text-right">+0.189</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">호스팅 Jev 1.13</td><td class="p-3">API</td><td class="p-3 text-right">+0.127</td><td class="p-3 text-right">+0.191</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3"><strong>MiMo-V2.6-Flash</strong></td><td class="p-3">API·GJ-v</td><td class="p-3 text-right"><strong>+0.014</strong></td><td class="p-3 text-right"><strong>+0.128</strong></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-6">출처: Gondara 외(2026) 표 3. 보정 전 값. 생성형 심판(GJ·GJ-v) 행은 표에서 뺐다. 이 가운데 가장 큰 값은 MiniCPM5-2B GJ의 MultiPref +0.299다.</p>
+
+                </section>
+
+                <!-- Section 3 -->
+                <section id="calibration" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">사람 채점 100건 Platt 보정, 19종 평균 오차 0.05 미만</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Platt 스케일링은 판정기가 낸 확률을 단조 함수 하나로 다시 매기는 보정법이다. 확률의 로짓에 기울기와 절편을 곱하고 더해 다시 확률로 바꾸는데, 이 두 값은 사람 판단과의 오차가 가장 작아지도록 보정용 문항에서 정한다. 함수가 단조이므로 점수 순위는 그대로다. 상위 25%로 고른 집합은 바뀌지 않고, 그 집합에 붙는 확신의 숫자만 바뀐다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 시험 데이터와 따로 떼어 둔 보정용 묶음에서 문항 100건을 무작위로 뽑아 보정하고, 이를 20번 되풀이해 평균을 냈다. 논문은 "보정 문항 100건이면 20번 추출 평균 SCE가 모든 판정기에서 0.05 밑"이라고 적었다. 보정 전 HelpSteer2에서 0.015~0.261로 벌어졌던 값이 모두 0.05 안쪽으로 들어왔다. 보정용 묶음 전체는 HelpSteer2 800건, MultiPref 298쌍이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        판정기끼리의 차이는 보정용 묶음 전체로 보정한 경우에 견줬다. 논문에 따르면 이때 SCE는 HelpSteer2에서 최대 0.026, MultiPref에서 최대 0.036으로 내려갔고, 판정기 사이 54개 차이 가운데 통계적으로 유의하게 남은 것은 3개였다. 셋 다 MultiPref에서 나왔고 크기는 0.032를 넘지 않았다. 저자들은 결론에서 사람이 여러 번 채점한 문항 약 100건으로 다시 보정하면 이런 차이가 대부분 없어진다고 정리했다. 어느 판정기 쌍이 남았는지는 본문에 나오지 않고, 표 5 설명은 같은 결과를 "SCE 차이 30개 중 3개"로 적어 본문의 54개와 분모가 다르다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 720 250" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, #ffffff)">
+                            <text x="360" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--text-secondary)">판정기 선택 보정 오차(SCE) 분포 — 보정 전후</text>
+
+                            <line x1="301.67" y1="32" x2="301.67" y2="208" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+                            <text x="301.67" y="28" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.05</text>
+
+                            <text x="24" y="64" font-size="10.5" fill="var(--text-secondary)">보정 전 (HelpSteer2 전체)</text>
+                            <rect x="251.5" y="52" width="352.6" height="16" rx="3" fill="var(--text-muted)" stroke="var(--text-muted)" stroke-width="1" opacity="0.3"/>
+                            <text x="612" y="64" font-size="10.5" fill="var(--text-secondary)">0.015–0.261</text>
+
+                            <text x="24" y="104" font-size="10.5" fill="var(--text-secondary)">보정 후 100건 평균(전 판정기)</text>
+                            <rect x="230" y="92" width="71.67" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="310" y="104" font-size="10.5" font-weight="600" fill="#F86825">&lt; 0.05</text>
+
+                            <text x="24" y="144" font-size="10.5" fill="var(--text-secondary)">보정 후 전체 묶음(HelpSteer2)</text>
+                            <rect x="230" y="132" width="37.27" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="276" y="144" font-size="10.5" font-weight="600" fill="#F86825">≤ 0.026</text>
+
+                            <text x="24" y="184" font-size="10.5" fill="var(--text-secondary)">보정 후 전체 묶음(MultiPref)</text>
+                            <rect x="230" y="172" width="51.6" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="291" y="184" font-size="10.5" font-weight="600" fill="#F86825">≤ 0.036</text>
+
+                            <line x1="230" y1="208" x2="660" y2="208" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="230" y1="208" x2="230" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="373.3" y1="208" x2="373.3" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="516.7" y1="208" x2="516.7" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="660" y1="208" x2="660" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <text x="230" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0</text>
+                            <text x="373.3" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.1</text>
+                            <text x="516.7" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.2</text>
+                            <text x="660" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.3</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식. 범위는 본문 수치 그대로다 — 보정 전 HelpSteer2 SCE 0.015~0.261, 100건×20회 평균은 전 판정기 0.05 미만, 전체 보정용 묶음 기준 HelpSteer2 ≤0.026·MultiPref ≤0.036(Gondara 외, 2026)
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        보정이 늘 이득은 아니었다. 논문은 이미 확신이 정확한 판정기는 보정 문항이 적을 때 오히려 나빠진다고 적었다. 보정 문항을 25건만 쓰면 Kev-4B의 HelpSteer2 SCE가 0.015에서 0.067로 올랐고, 어떤 크기로 보정해도 Kev-4B가 원래 내놓은 확률보다 나아지지 않았다. 100건 보정에서도 20번 추출 사이의 편차는 컸다. 저자들은 보정이 싸지만 공짜는 아니며, 원래 확률이 눈에 띄게 어긋날 때만 값을 한다고 정리했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 이 결과를 판정기 교체보다 보정 문항 확보가 먼저라는 실무 신호로 본다. 판정기마다 달랐던 과신이 같은 100건으로 함께 줄었기 때문이다. 같은 결과는 두 가지 조건을 단다. 보정 문항은 사람 여러 명의 채점을 거친 것이어야 하고, 보정하기 전에 판정기의 확신이 실제로 어긋나는지부터 재 봐야 한다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="cost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">호스팅 Jev 비용은 MiMo 심판의 약 5분의 1, 절감은 한 번에 점수 내는 방식에서</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 부록 표 8(2026년 10월 가격)에 따르면 문항 1,000건을 판정하는 API 비용은 호스팅 Jev 1.14와 1.13이 HelpSteer2 0.04달러, MultiPref 0.09달러였다. MiMo-V2.6-Flash는 각각 0.19달러, 0.46달러였다. MiMo는 문항마다 HelpSteer2에서 320토큰, MultiPref에서 753토큰을 생성했다. 저자들은 본문에서 호스팅 Jev가 대형 LLM 심판의 약 5분의 1 비용으로 적어도 그만큼 좋은 데이터를 골랐다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        속도는 GPU 한 장에서 직접 돌린 판정기로 비교했다. 논문에 따르면 한 번에 점수를 내는 판정기(TDM과 BR)는 문항당 49~229ms가 걸렸고 토큰을 생성하지 않았다. 생성형 방식은 최대 1.7초가 걸렸다. API 판정기의 문항당 시간(Jev 1.14 222ms, MiMo 10,714ms)도 부록에 실렸지만, 저자들은 네트워크와 동시 요청이 섞여 있어 비교할 수 없는 값이라고 밝혔다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 Jev식 모델의 효율 이점이 결정용 미세조정보다는 한 번에 점수를 내는 방식과 들어맞는다고 결론지었다. 결론 절의 표현은 "절감(saving)은 결정 미세조정보다 단일 패스 점수 산출과 들어맞는다"이다. 근거는 BR이다. 고치지 않은 오픈 백본에서 확률만 읽는 BR도 한 번의 계산으로 점수를 내고, 논문은 이 방식 역시 데이터를 대형 LLM 심판만큼 골랐다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 비교의 다른 면도 논문에 남아 있다. 호스팅 Jev는 비공개 서비스다. 논문은 그 구조·학습 데이터·보정 절차가 공개되지 않았다고 적었다. 같은 백본에서 결정용 미세조정을 한 TDM과 하지 않은 BR을 나란히 둔 비교는 공개 모델 네 쌍에서만 가능했다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="downstream" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">고른 데이터로 학습한 모델 성능, 뱅가드 논문의 측정 범위 밖</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 고른 데이터의 품질을 사람 라벨과 대조했을 뿐, 그 데이터로 모델을 학습해 성능을 비교하지 않았다. 저자들은 한계 절에 "고른 데이터의 품질을 사람 라벨로 측정했고, 그 데이터로 학습한 모델의 성능은 측정하지 않았다"고 적었다. 판정기를 바꾸거나 보정하면 다운스트림 모델이 얼마나 달라지는지에 대한 수치는 이 논문에 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 안에서 확인되는 것은 선택의 품질 자체다. 상위 25%를 고른 집합의 사람 기준 품질(표 3의 Q25%)은 HelpSteer2에서 JEV-9B 0.839, 같은 백본의 BR 0.831로 가까웠다. Platt 보정은 순위를 바꾸지 않으므로 상위 비율로 자르는 선별에서는 고른 집합이 그대로다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        문턱값으로 거를 때의 격차는 저자들이 실무 시사점 절에 따로 적었다. 확률 0.8을 문턱값으로 두면 남긴 문항의 실제 품질이 판정기가 주장한 품질에 HelpSteer2에서 0.015~0.267, MultiPref에서 0.126~0.332만큼 못 미쳤다. 판정기에 따라 같은 문턱값이 전혀 다른 품질을 뜻한다는 얘기다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 보정의 효과가 선별 방식에 따라 갈린다고 본다. 상위 비율로 자르면 바뀌는 것은 고른 데이터에 대한 기대치뿐이다. "확률 0.8 이상만 쓴다"처럼 확률 문턱값으로 자르면 보정 뒤 문턱값을 넘는 문항 수가 달라지고, 학습 데이터 구성도 함께 바뀐다. 후자의 경우 다운스트림 차이가 생길 수 있지만, 그 크기는 이 논문으로 알 수 없다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">ISO/IEC 5259-2 대응, 데이터 라벨 정확성과 출처 신뢰성</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AI 학습 데이터 품질 국제표준 ISO/IEC 5259-2는 품질 특성마다 측정 항목을 둔다(<a href="/project/ISO5259/5259-2-cheetsheet-01/ko/" class="text-orange-500 hover:text-orange-400 underline">ISO 5259-2 데이터 품질 치트시트</a>). 뱅가드 논문은 이 표준을 언급하지 않는다. 논문의 SCE_iso는 등위회귀(isotonic regression) 보정의 약자이고 표준과 관계없다. 아래 대응은 모두 페블러스의 해석이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 다루는 결함은 데이터 자체의 결함보다 한 단계 바깥에 있다. 데이터에 품질 점수를 붙이는 판정기의 확신이 사람 판단과 어긋나는 결함이다. 페블러스는 판정기가 문항마다 붙이는 점수를 기계가 단 품질 라벨로 보고, 그 점수가 사람 판단과 얼마나 맞는지를 Acc-ML-7 데이터 라벨 정확성에 가장 가까운 물음으로 본다. 점수를 내는 판정기를 하나의 데이터 출처로 보면 Cre-ML-2 출처 신뢰성과도 닿는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 대응 모두 그대로 들어맞지는 않는다. 표준의 라벨 정확성은 정답 라벨이 하나라는 전제에 가깝고, 이 논문은 평가자 의견이 갈린 정도를 정답으로 둔다. 고른 부분집합에서만 확신을 따로 재는 선택 보정 오차에 해당하는 항목도 5259-2에는 없다. 페블러스는 이 공백을 표준 항목보다 측정 도구의 신뢰성 문제로 분류한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        판정기로 학습 데이터를 거르는 팀에게 이 논문이 남기는 점검 항목은 셋으로 좁혀진다. 판정기가 고른 부분집합에 대해 사람 채점과 대조한 기록이 있는가. 그 대조에 쓴 문항이 여러 사람의 채점을 거쳐 의견 차이까지 담고 있는가. 확률 문턱값으로 거른다면 보정 전과 보정 뒤 통과 문항 수를 비교했는가. 이 세 물음은 논문의 결과를 페블러스가 실무 점검 항목으로 옮긴 것이다.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            논문 제목·저자·소속·제출일(2026년 12월 1일, v1)은 arXiv 초록 페이지에서, 표 3의 Δ25%·SCE·Q25%, 100건 보정과 SCE 0.05, 54개 중 3개, 한계 절 문장, 문항당 49~229ms와 1.7초, "약 5분의 1" 문장은 arXiv HTML 본문에서 확인했다. 문항 1,000건당 비용과 API 판정 시간은 같은 본문의 부록 표 8·9에서 옮겼다. 54개 중 3개는 보정용 묶음 전체로 보정한 결과이며(발견 3), 남은 3개가 어느 판정기 쌍인지는 본문에 없다. 표 5 설명은 같은 결과를 SCE 차이 30개 중 3개로 적는다. 호스팅 Jev가 적어도 대형 심판만큼 골랐다는 판단과 절감의 원천에 대한 판단은 저자 주장이다. 3절의 실무 신호, 5절의 문턱값 선별 해석, 6절의 ISO/IEC 5259-2 대응과 세 점검 물음은 페블러스의 해석이다. 논문 저자들의 소속은 AI 연구소가 아닌 자산운용사 뱅가드이며, 논문 머리에 투자 자문 면책 조항이 붙어 있다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">데이터 품질 연재</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 기사는 페블러스 <a href="/series/data-quality/ko/" class="text-orange-500 hover:text-orange-400 underline">데이터 품질 연재</a>의 논문 갈래(DQ-2)다. 같은 갈래의 직전 글 「<a href="/blog/rvl-cdip-document-classification-audit/ko/" class="text-orange-500 hover:text-orange-400 underline">문서 분류 시험 RVL-CDIP 감사… 라벨 열에 하나 오류</a>」는 사람 일곱 명이 문서 40만 장의 라벨을 전수 검토한 감사를 다뤘다. 그 앞의 「<a href="/blog/label-noise-gradient-allocation-audit/ko/" class="text-orange-500 hover:text-orange-400 underline">라벨 노이즈 진단, 틀린 답까지 외운 모델로 오답 비율 추정</a>」은 학습이 끝난 모델 하나로 틀린 라벨의 비율을 추정하는 방법을 다뤘다. 세 글 모두 데이터에 붙은 판정을 사람 판단과 대조한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Jev의 가격 주장은 지난 9월 「<a href="/report/typesafe-jev-classification-cost-collapse/ko/" class="text-orange-500 hover:text-orange-400 underline">TypeSafe의 Jev, 정말 기존 AI보다 수백 배 쌀까?</a>」에서 다뤘다. 이번 주 데이터 품질 소식은 「<a href="/blog/weekly-data-quality-2026-12-04/ko/" class="text-orange-500 hover:text-orange-400 underline">[위클리 데이터 인사이트] LG전자 로봇 데이터 6만 시간 무상 공급… 데이터 품질 기준은 내년 3월</a>」에 모았다.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=4aba4a7e"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-04T11:04:23.939Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-04T11:16:05.199Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796382263939-whbyts",
+                "version": "0.1.0",
+                "sha": "58fc2154fce6f004ed9f16fdd9e499b19f5dcf4c",
+                "builtAt": "2026-12-04T00:19:37.570Z"
+              },
+              "recordedAt": "2026-12-04T11:31:58.983Z"
+            },
+            mainTitle: "데이터 고르는 AI Jev·LLM 심판, 모두 품질 과대평가",
+            subtitle: "AI 판정기 19종 모두 고른 데이터를 실제보다 좋게 평가, 사람이 채점한 100문항으로 점수를 고치자 오차 대부분 해소",
+            pageTitle: "Jev vs LLM 심판 데이터 선별 비교 — 과대평가와 100문항 보정 효과 분석 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-05",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/jev-llm-judge-data-selection-calibration/ko/",
+            tags: ["Jev", "LLM 심판", "데이터 선별", "판정 모델", "보정", "Platt 스케일링", "HelpSteer2", "MultiPref", "ISO/IEC 5259-2", "데이터 품질", "AI-Ready Data"],
+            faqs: [
+                {
+                    question: "Jev는 어떤 모델인가?",
+                    answer: "TypeSafe가 내놓은 판정 전용 모델이다. 문장을 생성하지 않고 객관식 답이나 등급에 확률을 붙여 한 번에 돌려준다. 논문은 이런 모델을 typed decision model(TDM)이라 부른다. 호스팅 Jev는 비공개 서비스라 구조·학습 데이터·보정 절차가 공개되지 않았다."
+                },
+                {
+                    question: "이 논문은 무엇을 시험했나?",
+                    answer: "판정기 19종에 HelpSteer2와 MultiPref에서 품질 좋은 상위 25%를 고르게 하고, 판정기가 붙인 확신을 사람 평가자의 판단과 대조했다. 공개 TDM 네 종, 같은 백본의 확률 판독, 생성형 심판 두 방식, 호스팅 Jev 두 판, 대형 LLM 심판 MiMo-V2.6-Flash가 포함됐다."
+                },
+                {
+                    question: "과대평가는 얼마나 컸나?",
+                    answer: "19종 모두 상위 4분의 1의 품질을 사람 기준보다 높게 봤다. 판정기가 붙인 확신에서 실제 품질을 뺀 Δ25%는 HelpSteer2에서 MiMo-V2.6-Flash +0.014, 호스팅 Jev 1.14 +0.124, JEV-9B +0.146이었다. 보정 전에는 대형 LLM 심판이 가장 덜 부풀렸다."
+                },
+                {
+                    question: "사람 채점 100건 보정은 어떻게 하나?",
+                    answer: "Platt 스케일링을 쓴다. 판정기 확률의 로짓에 기울기와 절편을 적용해 다시 확률로 바꾸고, 두 값은 여러 사람이 채점한 문항 100건에서 정한다. 논문에서는 이렇게 보정하자 모든 판정기의 평균 선택 보정 오차가 0.05 밑으로 내려갔다. 다만 이미 확신이 정확한 판정기는 25건처럼 적은 문항으로 보정하면 오히려 나빠졌다(Kev-4B HelpSteer2 0.015→0.067)."
+                },
+                {
+                    question: "보정하면 고르는 데이터도 바뀌나?",
+                    answer: "상위 비율로 자르면 바뀌지 않는다. Platt 보정은 점수 순위를 지키는 단조 변환이라 고른 집합은 그대로이고 확신의 숫자만 바뀐다. 확률 문턱값으로 자르는 경우에는 통과하는 문항 수가 달라질 수 있다는 것이 페블러스의 해석이다."
+                },
+                {
+                    question: "비싼 LLM 심판 대신 Jev를 써도 되나?",
+                    answer: "저자들은 호스팅 Jev가 대형 LLM 심판의 약 5분의 1 비용으로 적어도 그만큼 데이터를 골랐다고 밝혔다. 문항 1,000건당 HelpSteer2 비용은 0.04달러 대 0.19달러였다. 다만 오픈 백본에서 확률만 읽는 방식도 비슷하게 골랐고, 저자들은 절감이 한 번에 점수를 내는 방식에서 나온 것으로 본다."
+                },
+                {
+                    question: "다운스트림 모델 성능도 좋아지나?",
+                    answer: "논문은 측정하지 않았다. 저자들은 한계 절에서 고른 데이터의 품질을 사람 라벨로만 측정했고, 그 데이터로 학습한 모델의 성능은 측정하지 않았다고 밝혔다."
+                },
+                {
+                    question: "ISO/IEC 5259-2의 어느 항목과 관련 있나?",
+                    answer: "논문은 ISO 표준을 언급하지 않는다. 페블러스는 판정기 점수를 기계가 단 품질 라벨로 보고 Acc-ML-7 데이터 라벨 정확성에, 판정기를 데이터 출처로 보고 Cre-ML-2 출처 신뢰성에 가깝다고 해석한다. 고른 부분집합의 보정 오차에 맞는 항목은 표준에 없다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>

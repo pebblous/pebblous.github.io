@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>합성데이터 학습은 언제 통할까? 전이 조건 증명과 ImageNet 반례 실험 분석 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="베를린 공과대학교 연구진이 합성데이터로 학습한 분류 모델이 실제 데이터에서도 통하는 수학적 조건을 증명했습니다. ImageNet 사진에 짝을 맞춘 합성 이미지 3만 2,200장 실험에서는 합성 이미지 오류 0.5%, 실제 사진 오류 99.25%인 모델도 만들 수 있음을 보였습니다.">
+    <meta name="keywords" content="합성데이터 학습, synthetic data training, 합성데이터, 합성 데이터 검증, 도메인 갭, 적대적 분류기, ImageNet, FLUX.2, Stable Diffusion 3.5, Qwen-Image, HunyuanImage 3.0, V-JEPA, 립시츠 조건, 데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="합성데이터 학습">
+    <meta name="pb-search-keyword-forms" content="합성데이터 학습|synthetic data training">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="합성데이터 학습 AI, 언제 실제 사진에서도 통할까?">
+    <meta property="og:description" content="베를린 공과대학교 연구진이 합성데이터로 학습한 분류 모델이 실제 데이터에서도 통하는 수학적 조건을 증명했습니다. ImageNet 사진에 짝을 맞춘 합성 이미지 3만 2,200장 실험에서는 합성 이미지 오류 0.5%, 실제 사진 오류 99.25%인 모델도 만들 수 있음을 보였습니다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="합성데이터 학습이 실제 데이터로 전이되는 조건을 증명한 논문 소개 이미지">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-01">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="합성데이터 학습 AI, 언제 실제 사진에서도 통할까?">
+    <meta name="twitter:description" content="합성데이터 학습이 실제 데이터로 전이되는 조건을 증명한 논문입니다. 합성 이미지 3만 2,200장 실험에서 합성 오류 0.5%, 실제 오류 99.25%인 모델도 만들 수 있음을 보였습니다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/synthetic-data-training-transfer-conditions/ko/image/index.png">
+    <meta name="twitter:image:alt" content="합성데이터 학습이 실제 데이터로 전이되는 조건을 증명한 논문 소개 이미지">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="합성데이터 학습 AI, 언제 실제 사진에서도 통할까?">
+    <meta name="citation_author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="citation_publication_date" content="2026/12/01">
+    <meta name="citation_online_date" content="2026/12/01">
+    <meta name="citation_journal_title" content="Pebblous Blog">
+    <meta name="citation_language" content="ko">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=bea798d5">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=ae1080c1">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#three-cases" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 오둔라미 연구진의 세 경우 구분</a></li>
+                    <li><a href="#negative-results" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 정리 4·따름정리 5와 덮이지 않은 영역</a></li>
+                    <li><a href="#reach-bound" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 정리 7의 도달 범위 상한</a></li>
+                    <li><a href="#toy-experiments" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 원판·고리 분포 실험</a></li>
+                    <li><a href="#imagenet" class="block pl-4 themeable-toc-link transition-colors duration-200">5. ImageNet 합성 이미지 3만 2,200장 실험</a></li>
+                    <li><a href="#correlation" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 90개 구조의 오류 상관</a></li>
+                    <li><a href="#no-equal-real" class="block pl-4 themeable-toc-link transition-colors duration-200">7. 실측 데이터 동량 비교의 부재</a></li>
+                    <li><a href="#scope" class="block pl-4 themeable-toc-link transition-colors duration-200">8. 확인한 것·저자 주장·한계</a></li>
+                    <li><a href="#why-pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">9. 페블러스가 이 논문에 주목하는 이유</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            합성데이터로 학습한 분류 모델이 실제 데이터에서도 통하는 조건을 수학으로 증명한 논문이 나왔다. 베를린 공과대학교(TU Berlin) 수학연구소의 리로이 오둔라미(Leroy Odunlami)·토비아스 리들링거(Tobias Riedlinger)·한노 고트샬크(Hanno Gottschalk)가 10월 20일 arXiv에 올린 「When Does Training on Synthetic Data Provably Work?」다. 저자들은 실제 데이터가 놓인 자리를 합성 데이터가 얼마나 덮는지에 따라 보장이 성립하는 경우와 무너지는 경우를 나눴다. 모델에 립시츠 조건(입력이 조금 바뀌면 출력도 조금만 바뀐다는 제약)을 걸면, 실제 오류의 상한이 실제 표본이 합성 학습 데이터의 도달 범위 밖에 놓일 확률로 정해진다는 정리도 내놓았다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            보장이 무너지는 쪽의 증거로, 연구진은 ImageNet 사진 1만 400장에 하나씩 짝을 맞춘 합성 이미지 3만 2,200장을 이미지 생성기 4종으로 만들었다. 이 데이터로 합성 이미지에서는 0.5%만 틀리면서 실제 사진에서는 99.25%를 틀리는 분류 모델을 구성했다. 합성 데이터로만 점수를 매기면 이 모델의 실패는 드러나지 않는다. 저자들은 이런 모델이 정상적인 학습에서 나올 가능성은 거의 없다고 밝혔고, 합성 데이터만으로 학습한 90개 신경망 구조에서는 합성 오류와 실제 오류가 강하게 같이 움직였다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            확인이 필요한 점도 있다. 실제 데이터를 합성 데이터와 같은 양만큼 더해 학습한 비교 실험은 논문에 없다. 저자 권고는 합성 데이터를 매우 많이 만들고, 그 위에서 학습한 모델을 실제 데이터로 철저히 검증하라는 것이다. 보통의 학습 결과가 왜 최악의 경우보다 훨씬 나은지는 저자들도 풀리지 않은 문제로 남겼다.
+                        </p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mt-8 mb-3">주요 수치</h3>
+                    <p class="themeable-text leading-relaxed mb-4">
+                        카드 네 장은 두 갈래로 나뉜다. 앞의 두 장은 반례 쪽이다. 99.25%는 연구진이 일부러 만든 적대적 분류 모델의 실제 사진 오류이고, 3만 2,200장은 실험 데이터로 만든 합성 이미지 수다. 뒤의 두 장은 합성 이미지만으로 정상 학습한 모델들 쪽이며, 여기서는 합성 오류와 실제 오류가 같이 움직였다. 최악의 경우와 보통의 경우가 한 논문에 나란히 실려 있다.
+                    </p>
+                    <p class="themeable-text-secondary text-sm mb-3">출처: <a href="https://arxiv.org/abs/2610.28036" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">When Does Training on Synthetic Data Provably Work?</a>(arXiv 2610.28036).</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="themeable-card rounded-xl p-4 text-center">
+                            <p class="text-2xl font-bold" style="color: #F86825;">99.25%</p>
+                            <p class="text-sm themeable-text-secondary mt-1">적대적 분류 모델의 실제 사진 오류</p>
+                            <p class="text-xs themeable-muted mt-1">같은 모델의 합성 이미지 오류는 0.5%</p>
+                        </div>
+                        <div class="themeable-card rounded-xl p-4 text-center">
+                            <p class="text-2xl font-bold" style="color: #F86825;">32,200장</p>
+                            <p class="text-sm themeable-text-secondary mt-1">생성기 4종이 만든 합성 이미지</p>
+                            <p class="text-xs themeable-muted mt-1">ImageNet 8개 클래스 실제 사진 10,400장의 짝</p>
+                        </div>
+                        <div class="themeable-card rounded-xl p-4 text-center">
+                            <p class="text-2xl font-bold" style="color: #F86825;">0.92</p>
+                            <p class="text-sm themeable-text-secondary mt-1">합성·실제 오류의 결정계수 최댓값</p>
+                            <p class="text-xs themeable-muted mt-1">Qwen-Image 합성 데이터, 구조 90개</p>
+                        </div>
+                        <div class="themeable-card rounded-xl p-4 text-center">
+                            <p class="text-2xl font-bold" style="color: #F86825;">14개 계열</p>
+                            <p class="text-sm themeable-text-secondary mt-1">상관 실험에 쓴 신경망 구조</p>
+                            <p class="text-xs themeable-muted mt-1">CNN·ResNet·ViT 등에서 무작위로 뽑은 90개</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="three-cases" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">오둔라미 연구진, 합성 분포가 실제 분포를 덮는 정도로 세 경우 구분</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 다루는 문제는 이진 분류다. 입력은 실제 분포(P<sub>X</sub>)와 합성 분포(Q<sub>X</sub>)에서 따로 뽑히고, 입력마다 정답 라벨이 나올 확률을 정하는 규칙은 두 분포가 공유한다. 저자들은 이 공유 규칙을 개념 맵(concept map)이라 부른다. 합성 데이터의 라벨은 맞게 붙어 있고, 문제는 오직 입력이 어디에 놓이느냐에 있다는 설정이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 르베그 분해(Lebesgue decomposition)로 실제 분포를 합성 분포가 덮는 부분과 덮지 못하는 부분으로 나눴다. 그 결과 합성 학습의 성패를 가르는 경우가 셋으로 정리된다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">경우</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">실제 분포와 합성 분포의 관계</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">논문의 결론</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">1. 절대연속</td><td class="py-3 pr-4 align-top">실제 데이터가 놓일 수 있는 곳이면 합성 분포도 확률을 둔다. 두 분포의 밀도 비율이 통제된다</td><td class="py-3 align-top">같은 분포로 학습할 때의 수렴 속도가 합성→실제 전이에도 옮겨 간다(정리 3)</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">2. 혼합</td><td class="py-3 pr-4 align-top">실제 분포의 일부만 합성 분포가 덮는다</td><td class="py-3 align-top">덮이지 않은 영역의 오류는 합성 위험도로 통제되지 않는다(정리 4)</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">3. 완전 특이</td><td class="py-3 pr-4 align-top">합성 분포가 실제 분포를 전혀 덮지 못한다</td><td class="py-3 align-top">합성 데이터에서 최적이면서 실제 데이터에서 최악에 가까운 분류기가 존재한다(따름정리 5)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 680 230" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,transparent)">
+                            <!-- Panel 1: 절대연속 -->
+                            <circle cx="120" cy="95" r="72" fill="#F86825" fill-opacity="0.12" stroke="#F86825" stroke-width="2"/>
+                            <circle cx="120" cy="95" r="40" fill="var(--text-muted)" fill-opacity="0.18" stroke="var(--text-secondary)" stroke-width="1.5"/>
+                            <text x="120" y="60" text-anchor="middle" font-size="12" fill="#F86825" font-weight="600">Q_X</text>
+                            <text x="120" y="99" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-weight="600">P_X</text>
+                            <text x="120" y="200" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-weight="600">1. 절대연속</text>
+                            <text x="120" y="217" text-anchor="middle" font-size="11" fill="var(--text-muted)">Q_X가 P_X를 완전히 덮음</text>
+
+                            <!-- Panel 2: 혼합 -->
+                            <circle cx="320" cy="95" r="55" fill="#F86825" fill-opacity="0.12" stroke="#F86825" stroke-width="2"/>
+                            <circle cx="380" cy="95" r="55" fill="var(--text-muted)" fill-opacity="0.18" stroke="var(--text-secondary)" stroke-width="1.5"/>
+                            <text x="300" y="95" text-anchor="middle" font-size="12" fill="#F86825" font-weight="600">Q_X</text>
+                            <text x="405" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-weight="600">P_X</text>
+                            <text x="350" y="200" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-weight="600">2. 혼합</text>
+                            <text x="350" y="217" text-anchor="middle" font-size="11" fill="var(--text-muted)">일부만 덮음 — 오른쪽 초승달이 덮이지 않은 영역</text>
+
+                            <!-- Panel 3: 완전 특이 -->
+                            <circle cx="520" cy="95" r="38" fill="#F86825" fill-opacity="0.12" stroke="#F86825" stroke-width="2"/>
+                            <circle cx="612" cy="95" r="38" fill="var(--text-muted)" fill-opacity="0.18" stroke="var(--text-secondary)" stroke-width="1.5"/>
+                            <text x="520" y="99" text-anchor="middle" font-size="12" fill="#F86825" font-weight="600">Q_X</text>
+                            <text x="612" y="99" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-weight="600">P_X</text>
+                            <text x="566" y="200" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-weight="600">3. 완전 특이</text>
+                            <text x="566" y="217" text-anchor="middle" font-size="11" fill="var(--text-muted)">전혀 안 덮음</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ 페블러스 원본 도식 — 실제 분포(P_X)와 합성 분포(Q_X)가 겹치는 정도로 나눈 세 경우. 2절의 정리 4·따름정리 5는 2·3번 경우에서 덮이지 않은 영역(오른쪽 초승달)의 오류가 합성 위험도로 통제되지 않는다는 내용이다.</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        첫째 경우는 보장이 깔끔하지만 저자들은 그 전제를 현실에서 확인하기 어렵다고 적었다. 실제 분포가 확률을 두는 곳에 합성 분포가 확률 0을 두는 순간 절대연속성은 깨진다. 변분 오토인코더(VAE)나 생성적 적대 신경망(GAN)처럼 저차원 잠재 공간을 데이터 공간으로 옮기는 생성 모델은 합성 분포가 놓인 영역의 차원이 실제보다 작을 가능성이 높다. 확산 모델이나 플로 매칭처럼 공간 전체에 밀도를 둘 수 있는 모델은 "상황이 덜 분명하다"고 논문은 적었다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="negative-results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">정리 4·따름정리 5, 덮이지 않은 실제 영역은 합성 점수로 판별 불가</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정리 4는 가설 공간이 충분히 표현력 있는 경우를 다룬다. 이때 합성 데이터에서는 최적 분류기와 ε만큼만 차이 나면서, 덮이지 않은 실제 영역에서는 가능한 최악의 정확도에 ε만큼 가까운 분류기가 존재한다. 저자들은 이 정리가 학습이 그런 분류기를 고른다는 주장은 아니라고 선을 그었다. 합성 위험도를 최소화하는 것만으로는 그 분류기를 배제할 수 없고, 합성 데이터를 무한히 늘려도 마찬가지라는 것이 요지다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이유는 두 분류기가 갈리는 자리에 있다. 최적 분류기와 적대적 분류기는 합성 분포가 확률 0을 두는 영역에서만 다르게 행동한다. 논문은 "합성 데이터로 계산할 수 있는 어떤 기준도 둘을 구별하지 못한다"고 적었다. 실제 학습이 어느 쪽을 돌려주는지는 구조, 초기화, 최적화 알고리즘 같은 모델 쪽 귀납적 편향이 정하며, 이것은 데이터 분포와 무관하다는 것이 저자들의 설명이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        따름정리 5는 합성 분포가 실제 분포를 전혀 덮지 못하는 경우로 이 구성을 넓혔다. 실제 데이터의 베이즈 오류(어떤 분류기로도 피할 수 없는 오류)가 0이라면, 합성 데이터에서 거의 완벽한 분류기의 실제 오류가 1에 임의로 가까워질 수 있다. 저자들은 이 결과가 합성 학습의 균일한 일관성을 배제한다고 적었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.1</span>바서슈타인 거리가 작아도 성립하는 부정적 결과</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기존 연구의 전이 상한은 대개 합성 분포와 실제 분포 사이의 거리로 표현된다. 논문은 바서슈타인(Wasserstein) 거리가 서로 겹치지 않는 두 분포 사이에서도 임의로 작을 수 있다고 지적했다. 그 경우에도 정리 4와 따름정리 5는 그대로 적용된다. 두 분포가 거리 지표로 가까워 보인다는 사실만으로는 실제 오류가 보장되지 않는다는 것이 저자들이 기존 연구와 갈라서는 지점이다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.2</span>주석 6, 실제·합성 구별 분류기로 겹침을 가늠하는 대리 기준</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 분포가 정말 겹치지 않는지는 직접 확인하기 어렵다. 저자들은 주석 6에서 이를 실험으로 가늠할 대리 기준을 제시했다. 두 분포가 서로 특이하다는 것은 모집단 수준에서 실제와 합성을 완벽하게 가르는 판별 함수가 존재한다는 것과 같다. 그래서 실제 이미지와 합성 이미지를 가르는 분류기를 학습시켜 그 정확도를 보면, 신경망이 보기에 두 분포가 얼마나 떨어져 있는지 짐작할 수 있다. 저자들은 이것이 엄밀한 수학적 판정은 아니라고 덧붙였다. 5절의 첫 실험이 이 기준을 쓴다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="reach-bound" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">정리 7, 립시츠 조건 아래 실제 오류 상한은 '도달 범위 밖 확률'</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정리 4와 따름정리 5의 적대적 분류기는 합성 데이터가 있는 곳과 없는 곳 사이에서 판단을 갑자기 뒤집는다. 저자들은 그런 급변을 막는 조건을 걸면 보장이 되살아난다고 보였다. 모델이 출력하는 로그 오즈와 실제 라벨 확률의 로그 오즈가 둘 다 립시츠 조건을 만족한다는 가정이다. 논문은 그 직관을 "빠르게 변할 수 없는 함수는 가까운 영역에서 비슷한 값을 가진다"고 설명했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정리 7은 먼저 모델이 맞게 분류한 합성 표본들을 모은다. 각 표본 주위에 반지름을 정해 공을 그리고, 그 공들을 합친 영역을 U<sub>θ</sub>라 부른다. 반지름은 그 점에서 모델 출력의 크기를 모델의 립시츠 상수로 나눈 값과, 실제 로그 오즈의 크기를 그 립시츠 상수로 나눈 값 가운데 작은 쪽이다. 이때 모델의 실제 오류가 베이즈 오류를 넘는 폭은 실제 표본이 U<sub>θ</sub> 밖에 떨어질 확률 P<sub>X</sub>(X ∉ U<sub>θ</sub>)를 넘지 않는다. 실제 분포가 놓인 영역이 전부 U<sub>θ</sub> 안에 들어오면 실제 오류는 베이즈 오류와 같아진다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 이 영역을 합성 학습 데이터의 "도달 범위(reach)"라고 불렀고, 덮이지 않은 쪽은 "uncovered real region"이라고 썼다. 이 글에서 쓰는 '덮는 범위(coverage)'라는 말은 논문의 용어가 아니라 같은 내용을 가리키려고 붙인 표현이다. 이 상한은 두 분포가 완전히 겹치지 않는 셋째 경우에도 성립한다. 저자들은 부록 B.4에서 원판과 그 바깥 고리라는 겹치지 않는 두 분포로 이 상한을 실험했고, 결과는 그림 6에 실었다. 본문 문장에는 그 수치가 따로 적혀 있지 않다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 260" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,transparent)">
+                            <ellipse cx="330" cy="140" rx="280" ry="105" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="5,5"/>
+                            <ellipse cx="260" cy="140" rx="180" ry="80" fill="#F86825" fill-opacity="0.15" stroke="#F86825" stroke-width="2"/>
+                            <circle cx="180" cy="110" r="4" fill="#F86825"/>
+                            <circle cx="220" cy="160" r="4" fill="#F86825"/>
+                            <circle cx="260" cy="120" r="4" fill="#F86825"/>
+                            <circle cx="300" cy="155" r="4" fill="#F86825"/>
+                            <circle cx="320" cy="105" r="4" fill="#F86825"/>
+                            <circle cx="200" cy="140" r="4" fill="#F86825"/>
+                            <circle cx="180" cy="110" r="22" fill="none" stroke="#F86825" stroke-opacity="0.4" stroke-width="1"/>
+                            <circle cx="260" cy="120" r="22" fill="none" stroke="#F86825" stroke-opacity="0.4" stroke-width="1"/>
+                            <circle cx="300" cy="155" r="22" fill="none" stroke="#F86825" stroke-opacity="0.4" stroke-width="1"/>
+                            <text x="230" y="140" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-weight="600">U_θ (도달 범위)</text>
+                            <line x1="470" y1="140" x2="540" y2="90" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="545" y="80" text-anchor="start" font-size="12" fill="var(--text-secondary)" font-weight="600">덮이지 않은 영역</text>
+                            <text x="545" y="98" text-anchor="start" font-size="11" fill="var(--text-muted)">P_X(X ∉ U_θ) 확률만큼</text>
+                            <text x="545" y="114" text-anchor="start" font-size="11" fill="var(--text-muted)">실제 오류 상한에 더해짐</text>
+                            <text x="330" y="245" text-anchor="middle" font-size="11" fill="var(--text-muted)">점선: 실제 분포(P_X)가 놓일 수 있는 전체 영역 · 점: 합성 표본을 맞게 분류한 지점</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ 페블러스 원본 도식 — 정리 7의 도달 범위(U_θ) 개념. 맞게 분류한 합성 표본마다 공을 그려 합친 영역(오렌지) 밖으로 실제 표본이 떨어질 확률이 실제 오류 상한을 정한다.</figcaption>
+                    </figure>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="toy-experiments" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">원판·고리 분포 실험, 합성 표본이 적을 때 크게 흔들린 정확도</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        첫 검증은 모든 조건을 손으로 정할 수 있는 2차원 분포에서 했다. 실제 분포는 고리 모양 영역에 고르게 퍼진 점이고, 합성 분포는 그 고리를 품는 원판 전체에 고르게 퍼진 점이다. 합성 분포가 실제 분포를 덮는 첫째 경우다. 연구진은 은닉층 두 개(너비 64)의 다층 퍼셉트론을 실제 데이터와 합성 데이터로 각각 100번씩 다른 시드로 학습시키고, 같은 실제 테스트 세트로 평가했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 모델은 비슷한 속도로 수렴했다. 실제 데이터로 학습한 모델의 중앙값이 조금 빨리 내려갔지만 시드 사이 흔들림에 비하면 뚜렷하지 않았다. 눈에 띈 차이는 분산이다. 표본이 적을 때 합성 데이터로 학습한 모델의 성능이 훨씬 크게 흔들렸다. 우연히 합성 표본이 실제 고리 쪽을 드물게만 덮으면 그 학습은 실패에 가까워진다. 저자들은 이 결과를 근거로 합성 데이터는 실제 데이터보다 훨씬 많은 표본 수로 예산을 잡아야 한다고 적었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">4.1</span>합성 분포를 밀어낸 방향에 따라 갈린 결과</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        둘째 실험은 같은 두 분포에서 출발해 합성 분포를 조금씩 옮겼다. 결정 경계를 가로지르는 수직 방향으로 옮기면, 한 클래스가 학습 데이터에서 사라지면서 오류가 계단 함수처럼 급하게 무작위 추측 수준으로 올라갔다. 이동 거리 0.225 부근에서는 가장 좋은 실행이 여전히 베이즈 오류에 있었고 가장 나쁜 실행은 이미 무작위 수준이었다. 경계를 따라 수평으로 옮기면 두 클래스의 균형이 유지됐고, 두 분포가 완전히 떨어진 뒤에도 합성 학습 모델의 중앙값은 무작위 수준보다 한참 낮았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들의 결론은 이렇다. 합성 학습의 성공은 가능하지만 두 분포의 배치가 개념 맵과 어떤 관계인지에 달려 있고, 실무에서는 그 관계를 알 수 없으며, 합성 데이터에서의 수렴은 그에 대해 아무것도 알려 주지 않는다. 최악의 경우를 만드는 일은 쉬웠다. 완전히 떨어진 수평 배치에서 라벨을 뒤집은 실제 표본을 합성 학습 세트에 더하자, 합성 데이터에서는 베이즈 오류와 0.17%포인트 차이, 실제 데이터에서는 적대적 오류와 0.16%포인트 차이인 분류기가 나왔다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="imagenet" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">ImageNet 사진 1만 400장의 짝, 생성기 4종 합성 이미지 3만 2,200장</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실제 규모의 검증을 위해 연구진은 ImageNet에서 큰 고양잇과 4종과 곰 4종, 모두 8개 클래스를 골랐다. 클래스마다 1,300장씩 실제 사진은 1만 400장이다. 사진마다 시각·언어 모델 Qwen3 VL 8B Instruct로 설명문을 만들고, 그 설명문을 프롬프트로 생성기 4종이 짝이 되는 합성 이미지를 그렸다. 새 장면을 만들지 않고 기존 사진을 다시 그리게 한 것은 내용을 의미상 맞춰 두고 도메인 차이만 떼어 보려는 설계다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        생성기는 블랙 포레스트 랩스의 FLUX.2 [dev], 스태빌리티 AI의 Stable Diffusion 3.5 Large, 알리바바(阿里巴巴)의 Qwen-Image, 텐센트(腾讯)의 HunyuanImage 3.0이다. 앞의 셋은 1만 400장을 모두 다시 그렸고, HunyuanImage 3.0은 계산 비용이 커서 1,000장만 만들었다. 합계가 3만 2,200장이다. 저자들은 HunyuanImage 3.0이 낀 생성기별 비교는 표본 수 차이가 교란 요인일 수 있으니 주의해 읽으라고 적었다. 논문은 생성에 엔비디아 A100 80GB 기준 약 1,075 GPU시간이 들었다고 적었는데, 이것이 생성기 하나의 시간인지 합계인지는 본문 문장만으로 갈리지 않는다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.1</span>V-JEPA 분류기, 실제 사진과 합성 이미지를 높은 신뢰도로 구별</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        첫 실험은 2절의 대리 기준을 그대로 썼다. 연구진은 V-JEPA ViT-H/16 모델로 실제와 합성을 가르는 분류기를 학습시키고, 생성기마다 ImageNet 클래스별 정확도를 구해 평균을 냈다. V-JEPA는 학습 데이터에 ImageNet이 없어 데이터 누출을 배제할 수 있다는 것이 선택 이유다. 결과는 그림 5의 막대그래프로 실렸고, 분류기는 두 영역을 매우 높은 신뢰도로 갈랐다. 정확도가 100%에 이르지는 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 이 결과를 합성 데이터가 실제 분포가 놓인 영역을 제대로 포착하지 못한다는 신호로 해석했다. 논문은 "생성 이미지 상당수가 사진처럼 보이는데도, 사람 눈과 달리 심층 신경망은 최신 생성 모델의 이미지도 실제와 아주 쉽게 구별한다"고 적었다. 생성기별 구별 정확도의 정확한 값은 그림에만 있고 본문 문장에는 없다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.2</span>적대적 분류기, 합성 이미지 오류 0.5%·실제 사진 오류 99.25%</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        둘째 실험은 4절의 최악 구성을 실제 사진에서 반복했다. 라벨이 맞게 붙은 합성 이미지와 라벨을 뒤집은 실제 사진을 함께 학습시킨 분류기는 초록 기준으로 합성 영역 오류 0.5%, 실제 영역 오류 99.25%를 기록했다. 이론상 최악인 합성 0%·실제 100%에는 이르지 못했지만, 저자들은 강하게 적대적인 신경망이 실제로 존재한다는 것을 확인했다고 적었다. 합성 데이터에만 기대는 모델 선택 과정에서는 이 모델의 실제 성능이 보이지 않는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 같은 자리에서 한계도 밝혔다. 이런 모델은 "정상적인 학습에서는 거의 확실히 나오지 않으며", 이 실험은 존재를 보일 뿐이다. 다만 실제 분포가 합성 분포에 절대연속이라면 합성 표본이 늘수록 맞는 라벨과 뒤집힌 라벨이 충돌해 이런 모델이 유지될 수 없다. 저자들은 이 모델이 실제로 만들어졌다는 점을, 최신 생성 모델에서도 실제와 합성 데이터의 영역이 대부분 떨어져 있을 수 있다는 추가 증거로 들었다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="correlation" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">90개 신경망 구조의 합성·실제 오류, Qwen-Image에서 결정계수 0.92</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        셋째 실험은 정상적으로 학습한 모델이 어떻게 행동하는지 측정했다. 연구진은 14개 계열에서 90개 구조를 만들었다. 계열은 기본 CNN, ResNet, DenseNet, MobileNet, Inception, squeeze-excite CNN, 팽창 합성곱 CNN, ViT-small, MLP, MLP-Mixer, 무작위 연결 신경망, 스펙트럼 믹서, Swin 방식의 창 주의 신경망, involution 신경망이다. 깊이·너비·커널 크기·패치 크기·주의 헤드 수를 무작위로 뽑았고, 활성 함수도 ReLU·GELU·SiLU·leaky ReLU·Mish·ELU 여섯 가지 가운데 하나를 골랐다. 모든 모델은 224×224 합성 이미지만으로 처음부터 학습하고, 따로 떼어 둔 실제 테스트 세트로 평가했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        생성기마다 90개 모델의 합성 오류와 실제 오류는 강한 선형 관계를 보였다. 결정계수(r²)는 Qwen-Image에서 가장 높은 0.92였다. 다른 세 생성기의 값은 그림 5에만 있고 본문 문장에는 적혀 있지 않다. 저자들은 이를 두고 "최신 생성 모델에서 합성 오류는 적어도 방향으로는 실제 테스트 오류의 크기를 가리킨다"고 적었다. 앞선 실험들이 실제와 합성 데이터의 영역이 대부분 떨어져 있다는 쪽을 가리키므로, 이 상관은 데이터만으로 설명되지 않고 심층 신경망의 귀납적 편향으로만 설명된다는 것이 저자들의 해석이다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">6.1</span>실험에서 결과를 바꾼 조건과 바꾸지 못한 조건</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        4절의 원판·고리 실험과 5·6절의 ImageNet 실험은 설정이 다르지만, 결과를 흔든 변수라는 눈으로 모으면 구분이 선다. 데이터가 어디에 얼마나 놓였는지를 건드린 조건은 결과를 크게 바꿨다. 모델 쪽 설계를 바꾼 조건은 정상 학습의 범위 안에서 합성 오류와 실제 오류의 관계를 깨지 못했다. 생성기 종류는 본문만으로 판단할 수 없어 따로 표시했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        4~6절의 실험에서 결과를 크게 바꾼 조건과 그러지 못한 조건을 논문 본문 기준으로 나누면 다음과 같다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">구분</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">조건</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">관찰</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">바꾼 조건</td><td class="py-3 pr-4 align-top">합성 분포를 옮긴 방향</td><td class="py-3 align-top">결정 경계를 가로지르면 오류가 무작위 수준으로 급등, 경계를 따르면 완전히 떨어져도 중앙값은 무작위 수준보다 한참 낮음</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">바꾼 조건</td><td class="py-3 pr-4 align-top">합성 표본 수</td><td class="py-3 align-top">표본이 적을수록 합성 학습 모델의 성능 편차가 실제 학습 모델보다 훨씬 큼</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">바꾼 조건</td><td class="py-3 pr-4 align-top">학습 세트에 라벨을 뒤집은 실제 표본을 더함</td><td class="py-3 align-top">합성 오류 0.5%·실제 오류 99.25%인 적대적 분류기 생성</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">바꾸지 못한 조건</td><td class="py-3 pr-4 align-top">신경망 구조·하이퍼파라미터(14개 계열 90개, 활성 함수 6종)</td><td class="py-3 align-top">정상 학습이면 생성기 안에서 합성 오류와 실제 오류의 선형 관계가 유지됨</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">본문 미기재</td><td class="py-3 pr-4 align-top">생성기 종류</td><td class="py-3 align-top">결정계수는 Qwen-Image 0.92만 본문에 적힘. 나머지 생성기 값과 순위는 그림에만 있음</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="no-equal-real" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실측 데이터를 같은 양 더한 비교, 오둔라미 논문에는 부재</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문에는 합성 데이터에 실제 데이터를 같은 양, 또는 일부 섞어 학습했을 때 성능이 어떻게 바뀌는지 측정한 실험이 없다. 학습 세트에 실제 데이터가 들어간 경우는 4절과 5절의 적대적 구성뿐이다. 그때 실제 표본은 라벨을 일부러 뒤집어 넣었고, 목적은 최악의 분류기가 존재한다는 것을 보이는 데 있었다. 실제 서비스에서 흔히 쓰는 합성·실제 혼합 학습의 효과를 측정하는 비교군과는 성격이 다르다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        혼합 학습은 관련 연구 소개에만 나온다. 논문은 실제와 합성 표본을 함께 쓴 예측기의 위험도 상한을 낸 응우옌(Nguyen) 등 2025년 연구와, 바서슈타인 거리로 최적의 합성·실제 비율을 도출한 시다니(Shidani) 등 2026년 연구를 인용했다. 이 논문 자체는 그런 비율을 실험하지 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들의 권고도 실제 데이터를 검증 쪽에 둔다. 논의 절은 "합성 테스트 오류는 실제 성능의 믿을 만한 대리 지표가 아니므로, 실제 데이터는 검증과 모델 선택에서 대체할 수 없는 역할을 한다"고 적었다. 학습 데이터로서의 실제 데이터와 검증 데이터로서의 실제 데이터는 이 논문에서 다른 문제다.
+                    </p>
+                </section>
+
+                <!-- Section 8 -->
+                <section id="scope" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">8</span>
+                        <h2 class="text-3xl font-bold themeable-heading">오둔라미 논문에서 확인한 것, 저자 주장, 남은 한계</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 본문에서 확인한 내용과 저자들이 해석으로 내놓은 주장은 성격이 다르다. 확인한 것은 정리의 진술과 실험 설정, 본문에 숫자로 적힌 결과다. 저자 주장은 그 결과를 어떻게 읽을지에 대한 저자들의 판단과 권고다. 페블러스가 실무 쪽으로 옮긴 해석은 섞이지 않도록 9절에 따로 모았다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">갈래</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">내용</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">확인한 것</td><td class="py-3">세 경우의 정의와 정리 3·4·7, 따름정리 5, 주석 6의 진술. 원판·고리 실험 설정(은닉층 2개 너비 64, 시드 100개)과 이동 실험 결과. ImageNet 8개 클래스 1만 400장, 생성기 4종, 합성 이미지 3만 2,200장. 적대적 분류기 오류 0.5%·99.25%. 14개 계열 90개 구조, Qwen-Image 결정계수 0.92. 실제 데이터 동량 비교의 부재</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">저자 주장</td><td class="py-3">테스트한 생성기 4종에서는 부분 특이 경우가 현실에 더 가깝다는 판단, 합성·실제 오류 상관이 신경망의 귀납적 편향으로만 설명된다는 해석, 합성 데이터는 표본 수를 매우 크게 잡고 실제 데이터로 철저히 검증하라는 권고</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">우리 해석</td><td class="py-3">9절</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        한계도 여럿 있다. 이론은 이진 분류를 다루고, ImageNet 실험의 분류 모델이 몇 개 클래스를 가르도록 설정됐는지는 본문 문장에 적혀 있지 않다. 실제·합성 구별 정확도, 생성기별 결정계수, 정리 7의 실험 결과는 그림으로만 제시돼 이 글에서는 수치를 옮기지 않았다. HunyuanImage 3.0은 표본이 1,000장이라 생성기 비교에 교란 요인이 있다. 논문은 동료 심사를 거치지 않은 프리프린트다. 저자들은 보통의 학습 결과가 왜 최악의 경우보다 훨씬 나은지를 미해결 문제로 남기고, 신경망이 최악의 경우 이론의 예측보다 훨씬 잘 일반화하는 이유라는 더 넓은 질문과 이어진다고 적었다.
+                    </p>
+                </section>
+
+                <!-- Section 9 -->
+                <section id="why-pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">9</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 이 논문에 주목하는 이유</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 합성데이터를 필요한 곳에 정밀하게 겨냥해 만들고, 효과는 실제 과제의 성능으로 검증해야 한다는 원칙을 써 왔다. 오둔라미 연구진의 정리 7은 실제 오류의 상한을 실제 데이터 가운데 합성 데이터가 덮지 못한 몫으로 묶었다. 이 정리대로라면 오류 상한을 정하는 것은 합성 데이터의 양 자체보다 실제 데이터가 놓인 자리를 얼마나 빠짐없이 덮느냐다. 저자들이 권한 넉넉한 표본 수도 그 덮음을 높이는 수단으로 볼 수 있다(4절). 합성데이터 파이프라인을 운영하는 쪽에서 이 논문을 기준으로 점검할 항목은 넷이다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6" style="list-style:none;margin-left:0;">
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>검증 세트에 실제 데이터가 있는가</strong>. 5절의 적대적 분류기는 합성 데이터로만 고르는 모델 선택에서는 걸러지지 않았다. 합성 검증 점수만 좋은 모델은 이 논문 기준으로 아직 검증되지 않은 모델이다</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>실제와 합성이 얼마나 갈리는지 측정했는가</strong>. 주석 6의 대리 기준처럼 실제·합성 구별 분류기를 학습시켜 보면, 그 분류기가 높은 확신으로 '실제'라고 판정하는 실제 표본이 합성 데이터가 덮지 못한 영역의 후보가 된다. 엄밀한 판정은 아니지만 어디를 더 생성할지 고르는 근거로 쓸 수 있다</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>합성 표본 수와 시드를 넉넉히 잡았는가</strong>. 원판·고리 실험에서 합성 학습은 표본이 적을 때 실제 학습보다 훨씬 크게 흔들렸다. 시드 하나의 결과로 합성 데이터의 효과를 판단하면 우연을 성과로 읽을 수 있다</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>합성 점수와 실제 점수의 상관을 확인했는가</strong>. 90개 구조 실험에서 두 오류는 같이 움직였지만, 저자들도 그 이유를 다 설명하지 못했다. 후보 모델 여럿의 합성 점수와 실제 점수를 함께 기록해 두면 이 관계가 자기 데이터에서도 성립하는지 확인할 수 있다</span>
+                        </li>
+                    </ul>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            이 논문은 합성데이터 학습이 실패할 수 있는 최악의 경우를 증명과 실험으로 보이고, 동시에 정상 학습에서는 그 최악이 드물다는 관찰도 함께 실었다. 실무에 남는 기준은 합성 점수가 아닌 실제 데이터 위의 점수다. 같은 연재의 TabPFN 글과 FLUX.1-Fill 글에서도 합성 데이터로 측정한 성적이 실제 데이터에서 그대로 재현되지 않았고, 이번 논문은 그런 어긋남이 언제 생길 수 있는지를 수학의 언어로 적었다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">1차 논문</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Odunlami, L., Riedlinger, T., &amp; Gottschalk, H. (2026). "<a href="https://arxiv.org/abs/2610.28036" target="_blank" rel="noopener">When Does Training on Synthetic Data Provably Work?</a>" arXiv:2610.28036(v1, 2026-10-20 제출). Institute of Mathematics, Technische Universität Berlin.</span></li>
+                    </ul>
+                </section>
+
+                <!-- 연재 허브 링크 -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link"><a href="/series/synthetic-data/ko/" class="underline">합성데이터 연재</a>의 한 편이다. 같은 연재의 다른 글은 연재 허브에 모여 있다.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- Series / Hub Notice -->
+                <div class="themeable-card rounded-xl p-6 mt-8 mb-8" style="border-left: 4px solid #F86825;">
+                    <p class="text-sm font-bold themeable-heading mb-2">📚 합성데이터 연재</p>
+                    <p class="text-sm themeable-text leading-relaxed">
+                        합성 이미지를 물체 검출 데이터셋에 더했을 때 성능이 데이터셋마다 오르고 내린 실험은 이전 글 <a href="/blog/flux-fill-synthetic-augmentation-object-detection/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">FLUX.1-Fill 합성 이미지 증강, 데이터셋 넷은 상승·둘은 하락</a>에서 다뤘다. 합성 데이터로 측정한 성적이 실제 표 데이터에서 어긋난 사례는 <a href="/blog/tabpfn-scaling-laws-synthetic-vs-real/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">TabPFN 규모 법칙 재검증… 실제 표 성적은 과대평가</a>에 있다. 연재의 모든 글은 <a href="/series/synthetic-data/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 연재 허브</a>에 있다.
+                    </p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=bb6db2a0"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-11-30T14:25:15.580Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-11-30T14:36:06.458Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796048715580-zcufo8",
+                "version": "0.1.0",
+                "sha": "a69dec67d203fe2b46ec1863e96b454c202e1527",
+                "builtAt": "2026-11-30T09:07:21.578Z"
+              },
+              "recordedAt": "2026-11-30T14:50:38.855Z"
+            },
+            mainTitle: "합성데이터 학습 AI, 언제 실제 사진에서도 통할까?",
+            subtitle: "베를린 공대 연구진, 합성 이미지에선 0.5%만 틀리고 실제 사진에선 99.25%를 틀리는 분류 모델 제작",
+            pageTitle: "합성데이터 학습은 언제 통할까? 전이 조건 증명과 ImageNet 반례 실험 분석 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-01",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/synthetic-data-training-transfer-conditions/ko/",
+            tags: ["합성데이터 학습", "합성데이터", "합성 데이터 검증", "도메인 갭", "적대적 분류기", "ImageNet", "데이터 품질", "AI-Ready Data"],
+            faqs: [
+                {
+                    question: "이 논문은 무엇을 증명했나?",
+                    answer: "합성 데이터로 학습한 이진 분류 모델이 실제 데이터로 전이되는 조건을 세 경우로 나눠 증명했다. 실제 분포가 합성 분포에 절대연속이면 같은 분포 학습의 수렴 속도가 옮겨 가고(정리 3), 덮이지 않은 실제 영역이 있으면 합성 위험도로 그 영역의 오류를 통제할 수 없으며(정리 4·따름정리 5), 립시츠 조건을 걸면 실제 오류의 초과분이 실제 표본이 합성 데이터의 도달 범위 밖에 놓일 확률로 묶인다(정리 7)."
+                },
+                {
+                    question: "합성 오류 0.5%, 실제 오류 99.25%인 모델은 어떻게 만들었나?",
+                    answer: "라벨이 맞게 붙은 합성 이미지와 라벨을 일부러 뒤집은 실제 사진을 함께 학습시켰다. 데이터는 ImageNet 8개 클래스 실제 사진 1만 400장과, 그 사진에 짝을 맞춰 생성기 4종으로 만든 합성 이미지 3만 2,200장이다. 저자들은 이런 모델이 정상 학습에서는 거의 나오지 않으며 존재를 보이는 실험이라고 밝혔다."
+                },
+                {
+                    question: "그렇다면 합성데이터 학습은 보통 실패하나?",
+                    answer: "이 논문의 실험으로는 그렇지 않다. 합성 이미지만으로 학습한 90개 신경망 구조에서 합성 오류와 실제 오류는 생성기마다 강한 선형 관계를 보였고, 결정계수는 Qwen-Image에서 최대 0.92였다. 저자들은 보통의 결과가 최악의 경우보다 훨씬 나은 이유를 미해결 문제로 남겼다."
+                },
+                {
+                    question: "'합성 데이터의 도달 범위'는 무엇인가?",
+                    answer: "정리 7에서 모델이 맞게 분류한 합성 표본마다 주위에 공을 그리고 그 공들을 합친 영역이다. 공의 반지름은 모델 출력과 실제 로그 오즈의 크기를 각각의 립시츠 상수로 나눈 값 가운데 작은 쪽이다. 실제 분포가 이 영역 안에 다 들어오면 실제 오류는 베이즈 오류와 같아진다."
+                },
+                {
+                    question: "두 분포가 바서슈타인 거리로 가까우면 안심해도 되나?",
+                    answer: "논문은 그렇지 않다고 본다. 바서슈타인 거리는 서로 겹치지 않는 두 분포 사이에서도 임의로 작을 수 있고, 그 경우에도 합성 데이터에서는 최적이면서 실제 데이터에서는 최악에 가까운 분류기가 존재한다는 결과가 그대로 적용된다."
+                },
+                {
+                    question: "실제와 합성 데이터가 얼마나 겹치는지 어떻게 가늠하나?",
+                    answer: "저자들은 실제와 합성을 가르는 분류기를 학습시켜 보는 방법을 대리 기준으로 제시했다. 두 분포가 서로 특이하다는 것은 둘을 완벽하게 가르는 판별 함수가 있다는 것과 같기 때문이다. ImageNet 실험에서 V-JEPA ViT-H/16 분류기는 실제 사진과 합성 이미지를 매우 높은 신뢰도로 갈랐다."
+                },
+                {
+                    question: "실제 데이터를 같은 양 섞어 학습한 비교가 있나?",
+                    answer: "없다. 학습 세트에 실제 데이터가 들어간 경우는 라벨을 뒤집어 적대적 분류기를 만든 실험뿐이다. 저자 권고는 합성 데이터를 매우 많이 만들고, 실제 데이터는 검증과 모델 선택에 쓰라는 것이다."
+                },
+                {
+                    question: "실험에 쓴 이미지 생성기는 무엇인가?",
+                    answer: "FLUX.2 [dev], Stable Diffusion 3.5 Large, Qwen-Image, HunyuanImage 3.0 네 가지다. 앞의 셋은 실제 사진 1만 400장을 모두 다시 그렸고 HunyuanImage 3.0은 계산 비용 때문에 1,000장만 만들었다. 저자들은 HunyuanImage 3.0이 낀 비교는 표본 수 차이를 감안해 읽으라고 적었다."
+                },
+                {
+                    question: "이 연구의 한계는 무엇인가?",
+                    answer: "동료 심사를 거치지 않은 프리프린트다. 이론은 이진 분류를 다루고, 생성기별 결정계수와 실제·합성 구별 정확도, 정리 7의 실험 결과는 그림으로만 제시됐다. HunyuanImage 3.0의 표본 수가 작아 생성기 비교에 교란 요인이 있고, 합성·실제 혼합 학습의 효과는 측정하지 않았다."
+                }
+            ]
+        });
+    </script>
+
+    <!-- Citation download (BibTeX/RIS) — vanilla JS, no external deps -->
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
