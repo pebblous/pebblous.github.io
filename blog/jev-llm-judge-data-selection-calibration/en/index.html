@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jev vs LLM Judges: Data Selection Calibration | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="Vanguard researchers had Jev-style decision models and LLM judges pick training data. Every judge overrated the top quarter it chose. Calibrating on 100 human-graded items pushed average error below 0.05 and erased most gaps between judges.">
+    <meta name="keywords" content="Jev, LLM judge, data selection, typed decision model, calibration, Platt scaling, HelpSteer2, MultiPref, selection calibration error, ISO/IEC 5259-2, data quality">
+
+    <!-- Main search keyword -->
+    <meta name="pb-search-keyword" content="Jev">
+    <meta name="pb-search-keyword-forms" content="Jev|LLM judge">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Jev and LLM Judges Tie at Data Selection, and All Overrate Their Picks">
+    <meta property="og:description" content="All 19 judges tested on training-data selection overrated the data they picked. Calibrating on 100 human-graded items pushed average error below 0.05 and erased most gaps between judges.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Jev-style decision models and LLM judges tested on training-data selection">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-05">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Jev and LLM Judges Tie at Data Selection, and All Overrate Their Picks">
+    <meta name="twitter:description" content="Every judge overrated the data it picked. Calibrating on 100 human-graded items erased most of the gaps between judges.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/jev-llm-judge-data-selection-calibration/en/image/index.png">
+    <meta name="twitter:image:alt" content="Jev-style decision models and LLM judges tested on training-data selection">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=1d321f5e">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#setup" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 19 Judges, Two Datasets</a></li>
+                    <li><a href="#overvaluation" class="block pl-4 themeable-toc-link transition-colors duration-200">2. Top-Quarter Overvaluation</a></li>
+                    <li><a href="#calibration" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Calibrating on 100 Items</a></li>
+                    <li><a href="#cost" class="block pl-4 themeable-toc-link transition-colors duration-200">4. Cost and Single-Pass Scoring</a></li>
+                    <li><a href="#downstream" class="block pl-4 themeable-toc-link transition-colors duration-200">5. Training Performance Not Measured</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">6. ISO/IEC 5259-2 Mapping</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">Data Quality Series</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            Automated judges that pick training data rate the data they pick higher than it really is, whether they are Jev-style decision models or large LLM judges. Five researchers at the asset manager The Vanguard Group, led by Lovedeep Gondara, report this in "<a href="https://arxiv.org/abs/2612.01182" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">Evaluating Jev-Style Decision Models Against LLM Judges for Data Selection</a>," posted to arXiv on December 1. They had 19 judges select the top quarter of two public datasets and compared the confidence each judge attached against the judgments of human graders. All 19 rated their picks above the human standard.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The gap was cheap to close. According to the paper, recalibrating judge scores with Platt scaling on 100 items that several people had graded brought every judge's average selection calibration error below 0.05. When the full calibration split was used, only 3 of 54 comparisons between judges remained statistically significant, and all three were on MultiPref. The authors say TypeSafe's hosted Jev picked data at least as well as the large LLM judge MiMo-V2.6-Flash at about a fifth of the cost, but they attribute the saving to single-pass scoring rather than to fine-tuning for decisions. Reading probabilities from unmodified open models produced similar results.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The judges did not start out equal. Before calibration, the large LLM judge inflated its picks the least (HelpSteer2 +0.014, MultiPref +0.128). The paper does not measure how a model retrained on the selected data performs, and the authors list this as a limitation. The architecture, training data and calibration procedure of hosted Jev are not public.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="setup" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Jev-Style Models and LLM Judges, 19 in All, Tested on HelpSteer2 and MultiPref</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Jev is a decision-only model from TypeSafe. It does not generate text. It returns a multiple-choice answer or a grade with a probability attached, in a single pass. The paper calls models of this kind typed decision models (TDMs). In their introduction, the authors write that TDMs are emerging as a substitute for LLM judges in data selection, marketed as cheap and well calibrated.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors point to three gaps in how such models are evaluated. The simplest baseline, reading probabilities from the unmodified base model (the backbone), is often missing. Calibration is measured only across all items, not on the subset a judge actually selects. And collapsing labels to a single answer hides how much human graders disagreed. The paper's test design addresses all three.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The comparison covers four backbones (Qwen3.5-9B, Qwen3.5-4B, MiniCPM5-2B, Gemma 4 12B IT), each used in four ways: a public TDM fine-tuned for decisions (JEV-9B, Kev-4B, MiniCPM-Jev, Jev-Omni); the unmodified backbone with option probabilities read off directly (backbone readout, BR); a generative judge that writes out its reasoning before the answer probability is read (GJ); and a generative judge that reasons the same way and then states a probability (GJ-v). Adding the API-only hosted Jev 1.14 and 1.13 and the large LLM judge MiMo-V2.6-Flash (309 billion total, 15 billion active parameters) brings the total to 19. According to the paper, hosted Jev 1.13 is the teacher model used to train JEV-9B.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 720 310" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, #ffffff)">
+                            <text x="360" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-secondary)">How the 19 Judges Are Built</text>
+                            <text x="475" y="40" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">4 backbones × 4 methods = 16</text>
+
+                            <text x="310" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">TDM</text>
+                            <text x="420" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">BR</text>
+                            <text x="530" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">GJ</text>
+                            <text x="640" y="58" text-anchor="middle" font-size="11" fill="var(--text-muted)">GJ-v</text>
+
+                            <text x="190" y="90" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Qwen3.5-9B</text>
+                            <text x="190" y="130" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Qwen3.5-4B</text>
+                            <text x="190" y="170" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">MiniCPM5-2B</text>
+                            <text x="190" y="210" text-anchor="end" font-size="10.5" fill="var(--text-secondary)">Gemma 4 12B IT</text>
+
+                            <rect x="265" y="70" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="70" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="110" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="110" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="150" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="150" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="265" y="190" width="90" height="32" rx="5" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <rect x="375" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="485" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+                            <rect x="595" y="190" width="90" height="32" rx="5" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>
+
+                            <rect x="170" y="236" width="520" height="30" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1" opacity="0.4"/>
+                            <text x="430" y="255" text-anchor="middle" font-size="11" fill="var(--text-secondary)">+ 3 API-only: Hosted Jev 1.14 · 1.13 · MiMo-V2.6-Flash</text>
+
+                            <text x="430" y="288" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary)">= <tspan fill="#F86825">19 judges</tspan> → tested on HelpSteer2 · MultiPref</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ Original Pebblous diagram. 4 backbones × 4 methods (16) plus 3 API-only judges make 19, as laid out in the paper's text
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The test data come from two public datasets. In HelpSteer2, 2 to 6 graders (median 3) rate a single AI assistant response for helpfulness on a 0–4 scale. In MultiPref, two crowd graders and two domain experts compare two responses to the same prompt on a five-point preference scale. Rather than folding grader opinions into a majority vote, the authors keep the degree of disagreement as a value between 0 and 1 and use it as the quality reference. According to the paper, 18% of the MultiPref sample were ties with no majority, and the HelpSteer2 test set had 685 unanimous items and 948 contested ones.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In MultiPref, all graders picked the same response in 203 pairs, and 495 pairs were neither unanimous nor below the median level of disagreement. The judges wavered too. According to the paper, swapping only the order of the two responses changed the judge's pick in 14–31% of MultiPref pairs. Human graders never saw the same pair twice, so this figure measures the judges' sensitivity to order.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="overvaluation" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">All 19 Judges Overrate the Top Quarter of HelpSteer2 and MultiPref</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper relies on two main metrics. Δ25% is the average confidence a judge assigns to its top-25% selection minus the actual quality of that selection by the human reference. A positive value means the judge rated its picks above their real quality. Selection calibration error (SCE) takes the absolute value of this gap for the sets selected at several thresholds and averages them, weighted by the size of each selected set.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The results pointed one way. In the paper's Table 3, Δ25% is positive for all 19 judges on both datasets. The top quarter JEV-9B picked from HelpSteer2, for example, had a human-reference quality of 0.839, and the confidence the judge assigned was 0.146 higher. Before calibration, HelpSteer2 SCE ranged from 0.015 to 0.261 (MiniCPM-Jev), depending on the judge.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The table below lists Δ25% for the public TDM and the backbone readout (BR) of each backbone, plus the three API judges. Within the same backbone, the fine-tuned TDM sometimes inflated less than BR and sometimes more. The smallest value was the large LLM judge MiMo-V2.6-Flash on HelpSteer2, at +0.014; among public TDMs, Kev-4B on HelpSteer2 was smallest, at +0.043.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="p-3 text-left">Judge</th>
+                                    <th class="p-3 text-left">Method</th>
+                                    <th class="p-3 text-right">HelpSteer2 Δ25%</th>
+                                    <th class="p-3 text-right">MultiPref Δ25%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border"><td class="p-3">JEV-9B (Qwen3.5-9B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.146</td><td class="p-3 text-right">+0.188</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Qwen3.5-9B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.129</td><td class="p-3 text-right">+0.203</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Kev-4B (Qwen3.5-4B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.043</td><td class="p-3 text-right">+0.150</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Qwen3.5-4B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.071</td><td class="p-3 text-right">+0.219</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">MiniCPM-Jev (MiniCPM5-2B)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.183</td><td class="p-3 text-right">+0.183</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">MiniCPM5-2B</td><td class="p-3">BR</td><td class="p-3 text-right">+0.174</td><td class="p-3 text-right">+0.238</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Jev-Omni (Gemma 4 12B IT)</td><td class="p-3">TDM</td><td class="p-3 text-right">+0.140</td><td class="p-3 text-right">+0.208</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Gemma 4 12B IT</td><td class="p-3">BR</td><td class="p-3 text-right">+0.156</td><td class="p-3 text-right">+0.219</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Hosted Jev 1.14</td><td class="p-3">API</td><td class="p-3 text-right">+0.124</td><td class="p-3 text-right">+0.189</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3">Hosted Jev 1.13</td><td class="p-3">API</td><td class="p-3 text-right">+0.127</td><td class="p-3 text-right">+0.191</td></tr>
+                                <tr class="border-b themeable-border"><td class="p-3"><strong>MiMo-V2.6-Flash</strong></td><td class="p-3">API·GJ-v</td><td class="p-3 text-right"><strong>+0.014</strong></td><td class="p-3 text-right"><strong>+0.128</strong></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-6">Source: Gondara et al. (2026), Table 3. Values before calibration. Rows for the generative judges (GJ, GJ-v) are omitted; the largest of those is MiniCPM5-2B GJ on MultiPref, at +0.299.</p>
+
+                </section>
+
+                <!-- Section 3 -->
+                <section id="calibration" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Platt Calibration on 100 Human-Graded Items Brings All 19 Judges Under 0.05 Error</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Platt scaling recalibrates a judge's probabilities through a single monotonic function. It multiplies the logit of each probability by a slope, adds an intercept and converts the result back to a probability; the two parameters are fitted on calibration items to minimize the error against human judgment. Because the function is monotonic, the score ranking does not change. The top-25% selection stays the same, and only the confidence figure attached to it changes.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors drew 100 items at random from a calibration split held apart from the test data, calibrated on them, and averaged the result over 20 repetitions. The paper reports that with 100 calibration items, mean SCE across the 20 draws was below 0.05 for every judge. Values that had ranged from 0.015 to 0.261 on HelpSteer2 before calibration all fell inside 0.05. The full calibration split is 800 HelpSteer2 items and 298 MultiPref pairs.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Differences between judges were compared after calibrating on the full split. According to the paper, SCE then fell to at most 0.026 on HelpSteer2 and 0.036 on MultiPref, and of 54 pairwise differences between judges, 3 remained statistically significant. All three were on MultiPref, and none exceeded 0.032. In their conclusion, the authors summarize that recalibrating on about 100 items graded by several people removes most of these differences. The paper does not say which pairs of judges remained, and the caption of Table 5 reports the same result as 3 of 30 SCE differences, a different denominator from the 54 in the body text.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 720 250" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, #ffffff)">
+                            <text x="360" y="22" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--text-secondary)">Selection Calibration Error (SCE) — Before and After</text>
+
+                            <line x1="301.67" y1="32" x2="301.67" y2="208" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 3" opacity="0.6"/>
+                            <text x="301.67" y="28" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.05</text>
+
+                            <text x="24" y="64" font-size="10" fill="var(--text-secondary)">Before calibration (HelpSteer2)</text>
+                            <rect x="251.5" y="52" width="352.6" height="16" rx="3" fill="var(--text-muted)" stroke="var(--text-muted)" stroke-width="1" opacity="0.3"/>
+                            <text x="612" y="64" font-size="10.5" fill="var(--text-secondary)">0.015–0.261</text>
+
+                            <text x="24" y="104" font-size="10" fill="var(--text-secondary)">After: 100-item avg (all judges)</text>
+                            <rect x="230" y="92" width="71.67" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="310" y="104" font-size="10.5" font-weight="600" fill="#F86825">&lt; 0.05</text>
+
+                            <text x="24" y="144" font-size="10" fill="var(--text-secondary)">After: full split (HelpSteer2)</text>
+                            <rect x="230" y="132" width="37.27" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="276" y="144" font-size="10.5" font-weight="600" fill="#F86825">≤ 0.026</text>
+
+                            <text x="24" y="184" font-size="10" fill="var(--text-secondary)">After: full split (MultiPref)</text>
+                            <rect x="230" y="172" width="51.6" height="16" rx="3" fill="#F86825" opacity="0.85"/>
+                            <text x="291" y="184" font-size="10.5" font-weight="600" fill="#F86825">≤ 0.036</text>
+
+                            <line x1="230" y1="208" x2="660" y2="208" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="230" y1="208" x2="230" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="373.3" y1="208" x2="373.3" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="516.7" y1="208" x2="516.7" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <line x1="660" y1="208" x2="660" y2="213" stroke="var(--text-muted)" stroke-width="1"/>
+                            <text x="230" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0</text>
+                            <text x="373.3" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.1</text>
+                            <text x="516.7" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.2</text>
+                            <text x="660" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">0.3</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ Original Pebblous diagram. Ranges follow the paper's reported values — pre-calibration HelpSteer2 SCE 0.015–0.261, 100-item 20-draw mean below 0.05 for all judges, full-split calibration HelpSteer2 ≤0.026 and MultiPref ≤0.036 (Gondara et al., 2026)
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Calibration did not always help. The paper reports that judges whose confidence is already accurate get worse when calibrated on few items. With only 25 calibration items, Kev-4B's HelpSteer2 SCE rose from 0.015 to 0.067, and no calibration size improved on the probabilities Kev-4B produced on its own. Even at 100 items, the spread across the 20 draws was wide. The authors conclude that calibration is cheap but not free, and pays off only when the raw probabilities are visibly off.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous reads this result as a practical signal that securing calibration items should come before switching judges, because overconfidence that differed from judge to judge shrank together under the same 100 items. The same result carries two conditions. The calibration items need to be graded by several people, and a team should first check whether its judge's confidence is actually off before calibrating it.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="cost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Hosted Jev Costs About a Fifth of the MiMo Judge, With the Saving Traced to Single-Pass Scoring</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        According to the paper's appendix Table 8 (October 2026 prices), the API cost of judging 1,000 items was $0.04 on HelpSteer2 and $0.09 on MultiPref for both hosted Jev 1.14 and 1.13. MiMo-V2.6-Flash cost $0.19 and $0.46, respectively. MiMo generated 320 tokens per item on HelpSteer2 and 753 on MultiPref. In the body text, the authors write that hosted Jev selected data at least as good as the large LLM judge's at about a fifth of the cost.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Speed was compared on judges run locally on a single GPU. According to the paper, the single-pass judges (TDM and BR) took 49–229 ms per item and generated no tokens. The generative methods took up to 1.7 seconds. Per-item times for the API judges (Jev 1.14 at 222 ms, MiMo at 10,714 ms) appear in the appendix, but the authors say these are not comparable because network latency and concurrent requests are mixed in.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors conclude that the efficiency advantage of Jev-style models aligns with single-pass scoring rather than with fine-tuning for decisions. The conclusion puts it this way: "the saving is consistent with scoring in a single pass rather than with decision fine-tuning." The evidence is BR. Reading probabilities from an unmodified open backbone also produces a score in one pass, and the paper reports that this method, too, selected data as well as the large LLM judge.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper also records the other side of the comparison. Hosted Jev is a closed service, and the paper states that its architecture, training data and calibration procedure are not public. A side-by-side comparison of a decision-fine-tuned TDM and an unmodified BR on the same backbone was possible only for the four public model pairs.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="downstream" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Performance of Models Trained on the Picks Lies Outside the Vanguard Paper's Scope</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper compares the quality of the selected data against human labels. It does not train models on that data and compare their performance. In the limitations section, the authors write: "we measure the quality of selected data against human labels, not the performance of models trained on it." The paper offers no figures on how much a downstream model changes when a team switches or recalibrates its judge.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        What the paper does establish is the quality of the selection itself. The human-reference quality of the top-25% selection (Q25% in Table 3) on HelpSteer2 was close between JEV-9B, at 0.839, and BR on the same backbone, at 0.831. Platt calibration does not change the ranking, so in selection that cuts at a top percentage, the selected set stays the same.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors give the gap for threshold filtering separately, in their section on practical implications. With a probability threshold of 0.8, the actual quality of the retained items fell short of the quality the judge claimed by 0.015–0.267 on HelpSteer2 and 0.126–0.332 on MultiPref. The same threshold can therefore mean very different quality depending on the judge.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous sees the effect of calibration as depending on how data are selected. Cutting at a top percentage changes only the expected quality of the selected data. Cutting at a probability threshold, as in "use only items above 0.8," changes how many items clear the threshold after calibration, and with it the makeup of the training data. In the second case a downstream difference may appear, but this paper cannot tell how large it would be.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">ISO/IEC 5259-2 Mapping: Data Label Accuracy and Source Credibility</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        ISO/IEC 5259-2, the international standard for the quality of AI training data, defines measures for each quality characteristic (see the <a href="/project/ISO5259/5259-2-cheetsheet-01/en/" class="text-orange-500 hover:text-orange-400 underline">ISO 5259-2 data quality cheat sheet</a>). The Vanguard paper does not mention the standard. The paper's SCE_iso refers to calibration by isotonic regression and has nothing to do with ISO. The mapping below is entirely Pebblous's interpretation.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The defect the paper addresses sits one step outside the data itself. It is a mismatch between human judgment and the confidence of the judge that scores the data. Pebblous treats the score a judge attaches to each item as a machine-assigned quality label, and sees the question of how well that score matches human judgment as closest to Acc-ML-7, data label accuracy. If the scoring judge is treated as a data source, the question also touches Cre-ML-2, source credibility.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Neither mapping fits exactly. The standard's label accuracy leans on the assumption of a single correct label, whereas this paper treats the degree of grader disagreement as the reference. Nor does 5259-2 have a measure matching selection calibration error, which assesses confidence only on the selected subset. Pebblous classifies this gap as a question of measurement-instrument reliability rather than a standard measure.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        For teams that filter training data with a judge, the paper narrows down to three checks. Is there a record comparing the subset the judge selected against human grading? Were the items used for that comparison graded by several people, so that they capture disagreement? If filtering by probability threshold, were the numbers of items passing before and after calibration compared? These three questions are Pebblous's translation of the paper's results into practical checks.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            The paper's title, authors, affiliation and submission date (December 1, 2026, v1) were checked on the arXiv abstract page. Table 3's Δ25%, SCE and Q25%, the 100-item calibration and SCE of 0.05, the 3 of 54, the limitations sentence, the 49–229 ms and 1.7 seconds per item, and the "about a fifth" sentence were checked in the arXiv HTML full text. The per-1,000-item costs and API judging times come from appendix Tables 8 and 9 of the same text. The 3 of 54 result comes from calibration on the full split (Finding 3), and the text does not say which pairs of judges remain; the Table 5 caption reports the same result as 3 of 30 SCE differences. The judgments that hosted Jev selected at least as well as the large judge and about where the saving comes from are the authors' claims. The practical signal in Section 3, the threshold-selection reading in Section 5, and the ISO/IEC 5259-2 mapping and three checks in Section 6 are Pebblous's interpretation. The authors work at the asset manager Vanguard rather than an AI lab, and the paper carries an investment-advice disclaimer at the top.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Data Quality Series</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        This article belongs to the papers strand (DQ-2) of the Pebblous <a href="/series/data-quality/en/" class="text-orange-500 hover:text-orange-400 underline">Data Quality series</a>. The previous post in the same strand, "<a href="/blog/rvl-cdip-document-classification-audit/en/" class="text-orange-500 hover:text-orange-400 underline">RVL-CDIP Audit Finds One in Ten Document Labels Wrong</a>," covered an audit in which seven people reviewed the labels on all 400,000 pages of a document dataset. The one before it, "<a href="/blog/label-noise-gradient-allocation-audit/en/" class="text-orange-500 hover:text-orange-400 underline">Label Noise Audit Counts Wrong Labels a Model Already Memorized</a>," covered a method that estimates the share of wrong labels from a single trained model. All three posts check the judgments attached to data against human judgment.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Jev's pricing claims were covered in September in "<a href="/report/typesafe-jev-classification-cost-collapse/en/" class="text-orange-500 hover:text-orange-400 underline">Can an AI That Only Picks Answers Really Work This Cheap?</a>" This week's data quality news is collected in the <a href="/blog/weekly-data-quality-2026-12-04/en/" class="text-orange-500 hover:text-orange-400 underline">Weekly Data Insight for Week 49</a>.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=4aba4a7e"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-04T11:04:23.939Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-04T11:16:05.199Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796382263939-whbyts",
+                "version": "0.1.0",
+                "sha": "58fc2154fce6f004ed9f16fdd9e499b19f5dcf4c",
+                "builtAt": "2026-12-04T00:19:37.570Z"
+              },
+              "recordedAt": "2026-12-04T11:31:58.983Z"
+            },
+            mainTitle: "Jev and LLM Judges Tie at Data Selection, and All Overrate Their Picks",
+            subtitle: "All 19 judges overrated their picks; 100 human-graded items fixed most",
+            pageTitle: "Jev vs LLM Judges: Data Selection Calibration | Pebblous",
+            category: "tech",
+            publishDate: "2026-12-05",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/jev-llm-judge-data-selection-calibration/en/",
+            tags: ["Jev", "LLM Judge", "Data Selection", "Typed Decision Model", "Calibration", "Platt Scaling", "HelpSteer2", "MultiPref", "ISO/IEC 5259-2", "Data Quality", "AI-Ready Data"],
+            faqs: [
+                {
+                    question: "What kind of model is Jev?",
+                    answer: "A decision-only model from TypeSafe. It does not generate text; it returns a multiple-choice answer or a grade with a probability attached, in a single pass. The paper calls models of this kind typed decision models (TDMs). Hosted Jev is a closed service, so its architecture, training data and calibration procedure are not public."
+                },
+                {
+                    question: "What did the paper test?",
+                    answer: "It had 19 judges select the highest-quality 25% of HelpSteer2 and MultiPref and compared the confidence each judge attached against human graders' judgments. The judges included four public TDMs, probability readout from the same backbones, two kinds of generative judge, two versions of hosted Jev, and the large LLM judge MiMo-V2.6-Flash."
+                },
+                {
+                    question: "How large was the overvaluation?",
+                    answer: "All 19 judges rated the top quarter above the human standard. Δ25%, the judge's confidence minus actual quality, was +0.014 for MiMo-V2.6-Flash, +0.124 for hosted Jev 1.14 and +0.146 for JEV-9B on HelpSteer2. Before calibration, the large LLM judge inflated its picks the least."
+                },
+                {
+                    question: "How does calibration on 100 human-graded items work?",
+                    answer: "It uses Platt scaling. A slope and intercept are applied to the logit of the judge's probability, which is then converted back to a probability, and the two parameters are fitted on 100 items graded by several people. In the paper, this brought every judge's average selection calibration error below 0.05. Judges whose confidence was already accurate, however, got worse when calibrated on few items such as 25 (Kev-4B on HelpSteer2: 0.015 to 0.067)."
+                },
+                {
+                    question: "Does calibration change which data get selected?",
+                    answer: "Not when cutting at a top percentage. Platt calibration is a monotonic transform that preserves the score ranking, so the selected set stays the same and only the confidence figure changes. When cutting at a probability threshold, Pebblous's interpretation is that the number of items passing can change."
+                },
+                {
+                    question: "Can Jev replace an expensive LLM judge?",
+                    answer: "The authors say hosted Jev selected data at least as well as the large LLM judge at about a fifth of the cost. Per 1,000 HelpSteer2 items, the cost was $0.04 versus $0.19. Reading probabilities from an open backbone selected similarly well, however, and the authors attribute the saving to single-pass scoring."
+                },
+                {
+                    question: "Does downstream model performance improve?",
+                    answer: "The paper did not measure it. In the limitations section, the authors state that they measured the quality of the selected data only against human labels and did not measure the performance of models trained on it."
+                },
+                {
+                    question: "Which ISO/IEC 5259-2 measures does this relate to?",
+                    answer: "The paper does not mention the ISO standard. Pebblous interprets judge scores as machine-assigned quality labels, close to Acc-ML-7 data label accuracy, and the judge as a data source, close to Cre-ML-2 source credibility. The standard has no measure matching calibration error on a selected subset."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
