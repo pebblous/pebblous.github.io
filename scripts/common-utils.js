@@ -968,6 +968,36 @@ const PebblousPage = {
         }
     },
 
+    /**
+     * '주요 수치' 상자를 기본으로 닫힌 <details> 로 접는다 (2026-12-05, 형님 결정 — 기존 글은 지우지 않고 접어 둔다).
+     * 글 HTML 은 고치지 않는다. 제목(h 태그, 글자가 정확히 아래 넷 중 하나)부터 첫 카드 grid 까지를 감싼다.
+     * grid 뒤에 오는 figure·문단은 상자 밖에 둔다. grid 가 없으면 접지 않는다.
+     */
+    initKeyFiguresFold() {
+        const LABEL = /^(주요 수치|핵심 수치|Key Figures|Key Numbers)$/;
+        document.querySelectorAll('h2, h3, h4').forEach((h) => {
+            if (!LABEL.test(h.textContent.trim()) || h.closest('details')) return;
+            const parts = [];
+            let gridFound = false;
+            for (let n = h.nextElementSibling; n; n = n.nextElementSibling) {
+                if (/^H[1-6]$/.test(n.tagName)) break;
+                parts.push(n);
+                if (n.classList.contains('grid')) { gridFound = true; break; }
+            }
+            if (!gridFound) return;
+            const details = document.createElement('details');
+            details.className = 'key-figures-fold';
+            const summary = document.createElement('summary');
+            h.parentNode.insertBefore(details, h);
+            summary.appendChild(h);
+            details.appendChild(summary);
+            const body = document.createElement('div');
+            body.className = 'key-figures-fold-body';
+            parts.forEach((p) => body.appendChild(p));
+            details.appendChild(body);
+        });
+    },
+
     async init(config) {
         // Load subtitle serif font
         this.loadSubtitleFont();
@@ -989,6 +1019,9 @@ const PebblousPage = {
 
         // Initialize summary toggle (collapsible summary box)
         this.initSummaryToggle();
+
+        // '주요 수치' 상자를 닫힌 상자로 접기 (기본 닫힘)
+        this.initKeyFiguresFold();
 
         // Load components (header, footer, share buttons) — async fetch
         await PebblousComponents.loadAll();
