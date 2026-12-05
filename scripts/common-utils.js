@@ -987,7 +987,9 @@ const PebblousPage = {
             if (!gridFound) return;
             const details = document.createElement('details');
             details.className = 'key-figures-fold';
+            const grid = parts[parts.length - 1];
             const summary = document.createElement('summary');
+            summary.dataset.count = String(grid.children.length);
             h.parentNode.insertBefore(details, h);
             summary.appendChild(h);
             details.appendChild(summary);
