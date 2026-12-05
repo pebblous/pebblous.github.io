@@ -275,7 +275,7 @@ AI 거버넌스 시리즈 5편 사후 검수 완료. 외부 평가 에이전트�
 
 페블러스 글의 표준 형태가 5편을 거치며 다음으로 수렴함. BlogScope 등 외부 에이전트는 페블러스 글 평가 시 이 구조를 정상 기준으로 사용:
 
-1. **Exec Summary**: 3 단락 (key-insight 안) → **Editor's Note 카드 (별도 blockquote.themeable-card)** (※ 2026-12-04 형님 결정으로 그 뒤의 "주요 수치" h3 + Stat Cards 묶음은 새 글에서 뺀다 — blog-write §5)
+1. **Exec Summary**: 3 단락 (key-insight 안) → **Editor's Note 카드 (별도 blockquote.themeable-card)** → "주요 수치" h3 + 출처 라인(외부 링크) + Stat Cards 4개
 2. **본문 8섹션**: 각 섹션 마지막에 key-insight (자사 점프 없음)
 3. **§7 (페블러스 관점)**: DataClinic 신호 매핑 표, 자사 카테고리 선언은 부드럽게
 4. **§8 (마무리)**: 본문 분석으로 끝, key-insight도 분석의 종합

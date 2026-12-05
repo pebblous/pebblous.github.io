@@ -347,12 +347,28 @@ voice-edit/voices/default.md의 "본문 구조 패턴" 절 참조.
 5편 검수에서 한 글당 평균 8곳 발견. 작성 단계에서 처음부터 "이 글"로 통일하면
 사후 검수가 불필요.
 
-### 5. '주요 수치' 상자(Stat Cards)는 넣지 않는다 (형님 2026-12-04)
+### 5. Stat Cards 4개 max (CLAUDE.md 정책)
 
-⛔ 새 글에 "주요 수치" h3 + 출처 줄 + 숫자 카드 묶음(`grid … stat-card`)을 넣지 않는다. 의무가 아니었는데 틀처럼 굳어
-11월 국문 글의 79%에 들어갔고, 형님 판단으로 "없어도 된다 · 어색하다". 숫자는 그 숫자가 뜻을 갖는 본문 문단에서
-출처와 함께 말한다. 비교가 필요한 숫자 여럿은 표 하나로 정리한다. 기존 글의 상자는 그대로 둔다(일괄 수정은 형님 결정).
-검사: `tools/check-ko-prose.py` S1(주요 수치 상자) — 새 글 0 이어야 한다.
+⛔ 5개 만들고 싶어지면, 한 카드를 본문 단락으로 풀어 넣을 수 있는지부터 확인.
+SkillOpt 케이스에서 5개 위반이 발생해 사후 정정 (5번째 카드 "2026-05-22 한미 동시일"을
+§6 본문에 풀어 넣음).
+
+### 6. "주요 수치" h3 — Stat Cards 위 도입문 표준
+
+Stat Cards 위에 "한 결정문이 그은 좌표를 정량으로 풀어 두면 ..." 같은 메타 도입문 금지.
+
+화면에서는 공용 스크립트(`scripts/common-utils.js` initKeyFiguresFold, #3279)가 이 h3 부터 카드 묶음(`div.grid`)까지를
+**기본 닫힌 접기 상자**로 감싼다(형님 2026-12-05 "기존 글들과 새글에 모두"). 그래서 h3 글자는 정확히 "주요 수치"(영문 "Key Figures"),
+h3 와 카드 묶음 사이에는 출처 줄 말고 다른 제목을 두지 않는다. 자리는 요약(Executive Summary) 바로 아래 그대로다.
+
+```html
+<!-- 표준 -->
+<h3 class="text-xl font-semibold themeable-heading mt-8 mb-3">주요 수치</h3>
+<p class="themeable-text-secondary text-sm mb-3">출처: <a href="외부 링크">...</a></p>
+<div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <!-- 4개 카드 -->
+</div>
+```
 
 ## ⚠️ 이중 불릿 버그 (자주 반복 — 반드시 준수)
 
