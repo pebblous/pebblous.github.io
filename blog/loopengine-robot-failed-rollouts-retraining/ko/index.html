@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoopEngine 분석 — 실패한 로봇 시도로 π0.5 재훈련, DAgger 비교 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="칭화대·난양공대 등 연구진이 현장 시도의 성공·실패 결과만으로 로봇 정책을 다시 학습시키는 LoopEngine을 공개했다. 두 차례 재학습으로 양팔 로봇 PiPER의 평균 성공률이 70.0%에서 95.0%로, 학습 때와 다른 물건 배치에서는 33.8%에서 80.0%로 올랐다.">
+    <meta name="keywords" content="LoopEngine, 로봇 재훈련, 로봇 정책 재학습, 실패 데이터, π0.5, Long-WAM, AgileX PiPER, Franka, DAgger, Q-Planning, RL Token, VLA, 피지컬 AI, 로봇 학습 데이터, arXiv 2612.06147">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="LoopEngine">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="로봇 재훈련 LoopEngine, 실패한 시도까지 학습에 활용">
+    <meta property="og:description" content="배포한 로봇 정책의 성공·실패 결과만 두 차례 되먹여 π0.5를 다시 학습시키자 양팔 로봇 과제 평균 성공률이 70.0%에서 95.0%로 올랐다. Franka 네 과제에서는 같은 시도 횟수를 쓴 DAgger·Q-Planning보다 높았다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="로봇 재훈련 LoopEngine, 실패한 시도까지 학습에 활용">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-07">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="로봇 재훈련 LoopEngine, 실패한 시도까지 학습에 활용">
+    <meta name="twitter:description" content="성공·실패 결과만 두 차례 되먹인 π0.5 재학습. PiPER 평균 70.0%→95.0%, 학습 때와 다른 배치 33.8%→80.0%, Franka 48.2%→72.0%.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/loopengine-robot-failed-rollouts-retraining/ko/image/index.png">
+    <meta name="twitter:image:alt" content="로봇 재훈련 LoopEngine, 실패한 시도까지 학습에 활용">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#paper" class="block pl-4 themeable-toc-link transition-colors duration-200">1. LoopEngine 논문 공개</a></li>
+                    <li><a href="#method" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 성공은 모방, 실패는 비교</a></li>
+                    <li><a href="#piper" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 양팔 로봇 PiPER 실험</a></li>
+                    <li><a href="#franka" class="block pl-4 themeable-toc-link transition-colors duration-200">4. Franka와 기존 방법 비교</a></li>
+                    <li><a href="#failures" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 실패가 몰린 조건</a></li>
+                    <li><a href="#pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 현장 로봇의 실패 기록</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            현장에 내보낸 로봇 정책을 그 로봇이 남긴 시도 기록으로 다시 학습시키는 방법 <a href="https://arxiv.org/abs/2612.06147" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">LoopEngine</a>이 arXiv에 공개됐다. 칭화대·난양공대 등 연구진이 쓴 논문으로, 쓰는 신호는 시도마다 성공했는지 실패했는지 하나뿐이다. 성공한 시도는 그대로 따라 배우고, 실패한 시도는 같은 과제의 다른 시도들과 비교해 덜 나오도록 고친다. 사람이 고쳐 준 동작도, 시도의 좋고 나쁨을 점수로 추정하는 별도 모델도 쓰지 않는다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            연구진은 양팔 로봇 AgileX PiPER와 한 팔 로봇 Franka에서 재학습을 두 차례 돌렸다. 논문에 따르면 PiPER에서 π0.5 과제별 정책의 네 과제 평균 성공률은 70.0%에서 95.0%로, 학습 때와 다른 자리에 물건을 놓은 시험에서는 33.8%에서 80.0%로 올랐다. Franka 네 과제에서는 평균이 48.2%에서 72.0%가 됐고, 같은 횟수의 시도를 쓴 DAgger와 Q-Planning보다 높았다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            확인이 필요한 점도 있다. 재학습에 쓴 시도는 과제당 PiPER 20회, Franka 60회이고, PiPER 평가는 조건마다 과제당 20회라 한 번의 성패가 성공률을 5%p 움직인다. 기존 방법과의 비교는 Franka에서만 했다. Long-WAM 공유 정책의 인형 포개기 과제는 재학습 전후 모두 0%였고, Franka의 튜브 꽂기 과제는 재학습 뒤에도 39.3%에 머물렀다. 논문에는 한계를 다룬 절이 따로 없다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="paper" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">칭화대·난양공대 연구진, arXiv에 LoopEngine 공개</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 「LoopEngine: Recursive Self-Improvement of Generalist Robot Policies from Deployment Rollouts」는 2026년 12월 3일 arXiv(2612.06147)에 올라왔다. 제1저자는 Bofang Jia이고 저자는 모두 20명이다. 소속은 칭화대(清华大学), 난양공대(Nanyang Technological University), 푸단대(复旦大学), 베이징우전대(北京邮电大学), 싱가포르국립대와 기업 GigaAI다. 연구진은 <a href="https://github.com/BofangJia/LoopEngine" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">GitHub 저장소</a>와 시연 영상이 담긴 <a href="https://bofangjia.github.io/LoopEngine/" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">프로젝트 페이지</a>를 함께 열었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 다루는 대상은 이미 현장에 배포된 범용 로봇 정책이다. 정책은 카메라 화면과 지시를 받아 로봇 팔의 동작을 내는 모델을 말한다. 이런 정책은 일하는 동안 시도 기록(rollout)을 계속 남기고, 그 안에는 성공과 실패가 섞여 있다. 저자들은 성공한 시도만 다시 배우면 정책이 이미 할 줄 아는 행동만 굳어지고, 정책이 아직 못 하는 지점은 실패한 시도에 담겨 있다고 본다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실패를 학습에 쓰려는 기존 방법은 대개 시도의 가치를 점수로 추정하는 모델(가치 모델)이나 품질 점수를 따로 학습한다. 저자들은 이런 추정에 잡음이 많고, 시도를 하나씩 떼어 판단한다는 점을 문제로 꼽는다. LoopEngine은 가치 모델 없이 성공·실패라는 두 값만으로 실패한 시도에서 학습 신호를 만든다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="method" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">LoopEngine의 두 단계, 성공은 모방하고 실패는 묶음 안에서 비교</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        LoopEngine은 라운드 단위로 돈다. 정책을 현장에 내보내 과제마다 여러 번 시도하게 하고, 시도마다 성공 여부를 기록한다. 그 기록으로 정책을 두 단계에 걸쳐 고친 뒤 다시 내보내 다음 라운드의 시도를 모은다. 고친 정책이 새 기록을 만들고 그 기록이 다시 정책을 고치는 구조라, 논문은 이를 재귀적 자기 개선이라고 부른다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.1</span>1단계: 성공한 시도를 시연처럼 다시 학습</h3>
+                    <p class="themeable-text leading-relaxed mb-6">
+                        첫 단계는 자기 모방(self-imitation)이다. 성공한 시도에서 로봇이 실제로 낸 동작을 사람이 보여 준 시연처럼 다시 학습한다. 논문은 이 단계를 "성공한 시도에 대한 자기 모방"으로 설명한다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.2</span>2단계: 실패한 시도를 같은 묶음의 결과와 비교</h3>
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 번째 단계는 상대 피드백(relative feedback)이다. 같은 과제를 여러 번 시도한 한 묶음(그룹) 안에서 각 시도의 결과를 묶음의 다른 시도 결과와 견주고, 기준보다 못한 실패 시도의 동작은 덜 나오도록 정책을 고친다. 이때 기준에는 이번 라운드의 결과뿐 아니라 직전 라운드의 결과도 함께 들어간다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        직전 라운드를 섞는 이유는 결과가 모두 같은 묶음 때문이다. 이번 라운드 시도가 전부 실패했다면 묶음 안에서는 비교할 차이가 없어 학습 신호가 생기지 않는다. 논문은 직전 라운드 결과를 기준에 넣으면 "현재 결과가 모두 같은 묶음도 피드백을 받는다"고 적었다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 700 400" class="w-full max-w-[680px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff); font-family: Pretendard, sans-serif;" role="img" aria-label="LoopEngine 한 라운드 흐름도. 현장 배포 정책이 시도 묶음을 모아 성공·실패 두 값만 기록한다. 1단계 자기 모방은 성공한 시도를 시연처럼 재학습하고, 2단계 상대 피드백은 묶음 내 비교와 직전 라운드 기준으로 실패 시도를 덜 나오게 한다. 두 단계의 결과가 합쳐져 정책을 갱신하고, 갱신된 정책이 다음 라운드에 다시 배포된다.">
+                            <defs>
+                                <marker id="loopeng-g" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto">
+                                    <path d="M0,0 L6,3 L0,6 Z" fill="var(--text-muted,#6B7280)"/>
+                                </marker>
+                            </defs>
+
+                            <rect x="220" y="16" width="260" height="50" rx="8" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5"/>
+                            <text x="350" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-primary,#111827)">현장 배포 정책</text>
+
+                            <line x1="350" y1="66" x2="350" y2="92" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" marker-end="url(#loopeng-g)"/>
+
+                            <rect x="170" y="96" width="360" height="56" rx="8" fill="var(--text-muted,#6B7280)" fill-opacity="0.08" stroke="var(--text-muted,#6B7280)" stroke-width="1.5"/>
+                            <text x="350" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary,#111827)">시도 묶음 수집</text>
+                            <text x="350" y="138" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">성공·실패 두 값만 기록</text>
+
+                            <path d="M350,152 L350,168 L150,168 L150,186" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" marker-end="url(#loopeng-g)"/>
+                            <path d="M350,152 L350,168 L550,168 L550,186" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" marker-end="url(#loopeng-g)"/>
+
+                            <rect x="20" y="188" width="260" height="112" rx="8" fill="#F86825" fill-opacity="0.06" stroke="#F86825" stroke-width="1.5"/>
+                            <text x="150" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="#F86825">1단계: 자기 모방</text>
+                            <text x="150" y="236" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">성공한 시도를</text>
+                            <text x="150" y="252" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">시연처럼 재학습</text>
+
+                            <rect x="420" y="188" width="260" height="112" rx="8" fill="var(--text-muted,#6B7280)" fill-opacity="0.08" stroke="var(--text-muted,#6B7280)" stroke-width="1.5"/>
+                            <text x="550" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary,#111827)">2단계: 상대 피드백</text>
+                            <text x="550" y="232" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">묶음 내 비교 +</text>
+                            <text x="550" y="248" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">직전 라운드 기준</text>
+                            <text x="550" y="266" text-anchor="middle" font-size="10" fill="var(--text-secondary,#4B5563)">기준 미달 시도는 덜 나오게</text>
+
+                            <path d="M150,300 L150,318 L300,318 L300,334" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" marker-end="url(#loopeng-g)"/>
+                            <path d="M550,300 L550,318 L400,318 L400,334" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" marker-end="url(#loopeng-g)"/>
+
+                            <rect x="250" y="336" width="200" height="50" rx="8" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5"/>
+                            <text x="350" y="366" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-primary,#111827)">정책 갱신</text>
+
+                            <path d="M460,345 C 640,345 640,41 482,41" fill="none" stroke="var(--text-muted,#6B7280)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#loopeng-g)"/>
+                            <text x="610" y="196" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-secondary,#4B5563)">다음 라운드 배포</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식. LoopEngine 한 라운드의 두 단계 흐름을 재구성했다 | 출처: <a href="https://arxiv.org/html/2612.06147v1" target="_blank" rel="noopener" class="underline">arXiv 2612.06147</a>
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        비교 대상이 된 기존 방법은 셋이다. DAgger는 사람이 로봇 동작을 실시간으로 고쳐 준 기록으로 학습하고, Q-Planning과 RL Token은 가치 모델을 함께 학습한다. 세 방법과 LoopEngine이 학습에 요구하는 재료는 아래와 같다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-toc-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">방법</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">사람이 고친 동작</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">가치 모델</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">실패 시도에 쓰는 신호</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-toc-border align-top">
+                                    <td class="py-3 pr-4 font-semibold">DAgger</td>
+                                    <td class="py-3 pr-4">필요</td>
+                                    <td class="py-3 pr-4">불필요</td>
+                                    <td class="py-3">사람이 고친 동작</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border align-top">
+                                    <td class="py-3 pr-4 font-semibold">RL Token</td>
+                                    <td class="py-3 pr-4">불필요</td>
+                                    <td class="py-3 pr-4">필요</td>
+                                    <td class="py-3">가치 모델이 매긴 점수</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border align-top">
+                                    <td class="py-3 pr-4 font-semibold">Q-Planning</td>
+                                    <td class="py-3 pr-4">불필요</td>
+                                    <td class="py-3 pr-4">필요</td>
+                                    <td class="py-3">가치 모델이 매긴 점수</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border align-top">
+                                    <td class="py-3 pr-4 font-semibold">LoopEngine</td>
+                                    <td class="py-3 pr-4">불필요</td>
+                                    <td class="py-3 pr-4">불필요</td>
+                                    <td class="py-3">성공·실패 두 값</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-xs themeable-muted mt-3 text-center">▲ 재학습 방법별 필요한 재료 | 출처: <a href="https://arxiv.org/html/2612.06147v1" target="_blank" rel="noopener" class="underline">arXiv 2612.06147</a></p>
+                    </div>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="piper" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">양팔 로봇 PiPER 네 과제, π0.5 평균 성공률 70.0%에서 95.0%로</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        PiPER 실험의 과제는 넷이다. 인형 포개기(Nest Dolls)는 작은 인형을 가장 큰 인형 안에 모두 넣는 일, 수건 개기(Fold Towel)는 수건을 세 번 접어 평평하게 두는 일이다. 인형 줄 세우기(Sort Dolls)는 인형 다섯 개를 작은 것부터 큰 것까지 한 줄로 세우는 일, 공 담기(Put Balls)는 테니스공 네 개를 바구니에 넣는 일이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        출발점은 과제마다 시연 100개로 미세 조정한 정책이다. 기반 모델은 둘을 썼다. 피지컬 인텔리전스의 로봇 모델 π0.5와, 앞으로 벌어질 장면을 모델 안에서 미리 그려 보고 동작을 내는 '월드 액션 모델' Long-WAM이다. 각 모델을 과제마다 따로 학습한 과제별 정책과 네 과제를 한 정책이 맡는 공유 정책으로 나눠 시험했다. 재학습은 두 라운드로, 라운드마다 과제당 10회씩 모두 20회를 시도했다. 평가는 학습 때와 같은 물건 배치에서 과제당 20회, 학습 때와 다른 배치(분포 밖)에서 과제당 20회 했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 부록 표 11의 과제별 성공률을 재학습 전과 후로 정리하면 다음과 같다. 여덟 개 평균이 모두 올랐다. 가장 크게 오른 칸은 학습 때와 다른 배치에서 시험한 π0.5 과제별 정책으로, 평균이 33.8%에서 80.0%가 됐다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-toc-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">과제</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">π0.5 과제별</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">π0.5 공유</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">Long-WAM 과제별</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">Long-WAM 공유</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-toc-border">
+                                    <td colspan="5" class="py-2 font-semibold themeable-heading">학습 때와 같은 배치 (과제당 20회)</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">인형 포개기</td>
+                                    <td class="py-2 pr-3">65 → 95</td>
+                                    <td class="py-2 pr-3">65 → 80</td>
+                                    <td class="py-2 pr-3">55 → 65</td>
+                                    <td class="py-2"><strong>0 → 0</strong></td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">수건 개기</td>
+                                    <td class="py-2 pr-3">80 → 100</td>
+                                    <td class="py-2 pr-3">100 → 100</td>
+                                    <td class="py-2 pr-3">80 → 100</td>
+                                    <td class="py-2">80 → 95</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">인형 줄 세우기</td>
+                                    <td class="py-2 pr-3">45 → 90</td>
+                                    <td class="py-2 pr-3">95 → 100</td>
+                                    <td class="py-2 pr-3">100 → 100</td>
+                                    <td class="py-2">85 → 100</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">공 담기</td>
+                                    <td class="py-2 pr-3">90 → 95</td>
+                                    <td class="py-2 pr-3">95 → 100</td>
+                                    <td class="py-2 pr-3">15 → 45</td>
+                                    <td class="py-2">70 → 100</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3 font-semibold">평균</td>
+                                    <td class="py-2 pr-3 font-semibold">70.0 → 95.0</td>
+                                    <td class="py-2 pr-3 font-semibold">88.8 → 95.0</td>
+                                    <td class="py-2 pr-3 font-semibold">62.5 → 77.5</td>
+                                    <td class="py-2 font-semibold">58.8 → 73.8</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td colspan="5" class="py-2 font-semibold themeable-heading">학습 때와 다른 배치 (과제당 20회)</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">인형 포개기</td>
+                                    <td class="py-2 pr-3">20 → 65</td>
+                                    <td class="py-2 pr-3">25 → 45</td>
+                                    <td class="py-2 pr-3">55 → 65</td>
+                                    <td class="py-2"><strong>0 → 0</strong></td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">수건 개기</td>
+                                    <td class="py-2 pr-3">55 → 95</td>
+                                    <td class="py-2 pr-3">55 → 75</td>
+                                    <td class="py-2 pr-3">45 → 70</td>
+                                    <td class="py-2">50 → 60</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">인형 줄 세우기</td>
+                                    <td class="py-2 pr-3">30 → 80</td>
+                                    <td class="py-2 pr-3">50 → 70</td>
+                                    <td class="py-2 pr-3">90 → 100</td>
+                                    <td class="py-2">65 → 100</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">공 담기</td>
+                                    <td class="py-2 pr-3">30 → 80</td>
+                                    <td class="py-2 pr-3">90 → 95</td>
+                                    <td class="py-2 pr-3">5 → 25</td>
+                                    <td class="py-2">60 → 70</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3 font-semibold">평균</td>
+                                    <td class="py-2 pr-3 font-semibold">33.8 → 80.0</td>
+                                    <td class="py-2 pr-3 font-semibold">55.0 → 71.3</td>
+                                    <td class="py-2 pr-3 font-semibold">48.8 → 65.0</td>
+                                    <td class="py-2 font-semibold">43.8 → 57.5</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-xs themeable-muted mt-3 text-center">▲ PiPER 과제·조건별 성공률(%), 재학습 전 → LoopEngine 두 라운드 후 | 출처: <a href="https://arxiv.org/html/2612.06147v1" target="_blank" rel="noopener" class="underline">arXiv 2612.06147</a> 표 11</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        과제별로 보면 π0.5 과제별 정책의 인형 줄 세우기가 45%에서 90%로, Long-WAM 과제별 정책의 공 담기가 15%에서 45%로 올랐다. 저자들은 학습 때와 다른 배치에서도 성공률이 오른 결과를 근거로 개선이 학습 때 본 배치에만 머물지 않는다고 주장한다. PiPER 실험에는 기존 재학습 방법과의 비교가 없다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="franka" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Franka 네 과제, LoopEngine 72.0%로 DAgger·Q-Planning 앞서</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Franka 실험의 과제도 넷이다. 시험관 꽂기(Test Tubes)는 시험관 두 개를 하나씩 거치대 칸에 옮기는 일, 토스터(Toaster)는 빵 두 조각을 하나씩 접시로 옮기는 일, 화이트보드(Whiteboard)는 글씨가 남지 않을 때까지 판을 닦는 일, 튜브 꽂기(Tube)는 회색 튜브를 비어 있는 검은 거치대에 꽂는 일이다. 기반 모델은 π0.5다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        재학습은 두 라운드로, 라운드마다 과제당 30회(한 묶음 5회)씩 모두 60회를 시도했다. 논문은 네 방법 모두 같은 미세 조정 정책에서 출발해 과제당 60회의 시도를 모았다고 밝혔다. 평가는 과제당 150회로, 세 번의 반복 실험(시드)에 50회씩 나눴다. 표의 수치는 세 시드의 평균과 표준편차다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-toc-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">방법</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">시험관 꽂기</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">토스터</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">화이트보드</th>
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">튜브 꽂기</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">평균</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">미세 조정 정책(출발점)</td>
+                                    <td class="py-2 pr-3">27.3 ± 2.3</td>
+                                    <td class="py-2 pr-3">86.0 ± 2.0</td>
+                                    <td class="py-2 pr-3">72.7 ± 8.1</td>
+                                    <td class="py-2 pr-3">6.7 ± 3.1</td>
+                                    <td class="py-2">48.2 ± 1.9</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">DAgger</td>
+                                    <td class="py-2 pr-3">46.7 ± 9.5</td>
+                                    <td class="py-2 pr-3">32.7 ± 7.6</td>
+                                    <td class="py-2 pr-3">63.3 ± 8.3</td>
+                                    <td class="py-2 pr-3">0.7 ± 1.2</td>
+                                    <td class="py-2">35.8 ± 6.4</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">RL Token</td>
+                                    <td class="py-2 pr-3">14.0 ± 0.0</td>
+                                    <td class="py-2 pr-3">50.0 ± 5.3</td>
+                                    <td class="py-2 pr-3">64.0 ± 17.1</td>
+                                    <td class="py-2 pr-3">4.7 ± 1.2</td>
+                                    <td class="py-2">33.2 ± 4.5</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3">Q-Planning</td>
+                                    <td class="py-2 pr-3">69.3 ± 6.1</td>
+                                    <td class="py-2 pr-3">78.0 ± 9.2</td>
+                                    <td class="py-2 pr-3">44.7 ± 18.0</td>
+                                    <td class="py-2 pr-3">39.3 ± 15.1</td>
+                                    <td class="py-2">57.8 ± 5.3</td>
+                                </tr>
+                                <tr class="border-b themeable-toc-border">
+                                    <td class="py-2 pr-3 font-semibold">LoopEngine</td>
+                                    <td class="py-2 pr-3 font-semibold">74.0 ± 7.2</td>
+                                    <td class="py-2 pr-3 font-semibold">94.0 ± 3.5</td>
+                                    <td class="py-2 pr-3 font-semibold">80.7 ± 8.1</td>
+                                    <td class="py-2 pr-3 font-semibold">39.3 ± 2.3</td>
+                                    <td class="py-2 font-semibold">72.0 ± 1.0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-xs themeable-muted mt-3 text-center">▲ Franka 과제별 성공률(%), 세 시드 평균 ± 표준편차, 과제당 재학습 시도 60회 | 출처: <a href="https://arxiv.org/html/2612.06147v1" target="_blank" rel="noopener" class="underline">arXiv 2612.06147</a> 표 3</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        DAgger는 35.8%, RL Token은 33.2%로 출발점 48.2%보다 낮았고, Q-Planning은 57.8%였다. DAgger는 출발 정책이 86.0%를 내던 토스터 과제를 32.7%로 떨어뜨렸고, Q-Planning은 72.7%이던 화이트보드 과제를 44.7%로 떨어뜨렸다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 그 원인을 확정하지 않고 추정으로 적었다. 논문은 "두 방법의 갱신이 전문가 동작이나, 드문 성패 결과로 학습한 가치 모델에 기대기 때문일 가능성이 높다"며, 어느 쪽이든 오차가 있으면 정책이 이미 해내던 과제까지 망가뜨릴 수 있다고 설명했다. LoopEngine은 네 과제 모두 출발점보다 높았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        시뮬레이션 벤치마크 LIBERO에서도 같은 비교가 있다. 논문에 따르면 π0.5 출발 정책의 평균 성공률 95.6%가 LoopEngine으로 99.7%가 됐다. 성공한 시도만 학습한 변형은 98.8%, 점수 기반 변형은 99.0%였다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 LIBERO에서 재학습을 열 라운드 돌리며 구성 요소를 하나씩 뺀 변형도 시험했다. 2단계 상대 피드백을 뺀 변형은 처음 몇 라운드 뒤로 거의 오르지 않았고, 1단계 자기 모방을 뺀 변형은 두 번째 라운드부터 전체 방법보다 낮게 머물렀다. 첫 정책이 모은 시도만 계속 다시 쓰고 고친 정책을 내보내지 않은 변형은 세 번째 라운드 뒤로 개선이 거의 멈췄다. 저자들은 직전 라운드 결과를 기준에 섞으면 첫 라운드부터 피드백을 받는 묶음이 약 두 배로 늘어난다고 적었다. 이 소거 실험의 라운드별 수치는 그림으로만 실려 있다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="failures" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Long-WAM 인형 포개기 0%와 Franka 튜브 꽂기, 실패가 몰린 두 조건</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        PiPER 표에서 재학습이 전혀 움직이지 못한 칸은 하나다. Long-WAM 공유 정책의 인형 포개기는 학습 때와 같은 배치와 다른 배치 모두에서 재학습 전후 0%였다. 같은 공유 정책의 다른 세 과제는 80%에서 95%, 85%에서 100%, 70%에서 100%로 올랐다. 논문 본문은 이 칸을 따로 설명하지 않는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 방법의 구조에서 한 가지 가능성을 본다. 한 번도 성공하지 못한 과제에는 1단계가 따라 배울 성공 시도가 없고, 2단계의 묶음도 직전 라운드까지 전부 실패라 비교할 차이가 생기지 않는다. 성공·실패 결과만 쓰는 방법은 성공이 한 번이라도 나와야 움직이기 시작한다는 해석이고, 논문이 이를 시험하지는 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Franka에서는 튜브 꽂기가 모든 방법에 공통으로 가장 어려운 과제였다. 출발 정책 6.7%, DAgger 0.7%, RL Token 4.7%였고, LoopEngine과 Q-Planning이 39.3%까지 올렸다. 평균은 같지만 시드 간 표준편차는 LoopEngine 2.3, Q-Planning 15.1로 차이가 컸다. LoopEngine을 거친 뒤에도 튜브 꽂기는 열 번에 여섯 번 꼴로 실패한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        학습 때와 다른 배치에서는 Long-WAM 과제별 정책의 공 담기(5%에서 25%)와 π0.5 공유 정책의 인형 포개기(25%에서 45%)가 재학습 뒤에도 절반을 넘지 못했다. 실험 규모도 작다. PiPER는 조건마다 과제당 평가가 20회라 한 번의 성패가 5%p에 해당하고, 재학습은 두 플랫폼 모두 두 라운드에서 멈췄다. 라운드를 더 돌렸을 때 성공률이 어떻게 움직이는지는 실제 로봇 실험에 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        묶음 크기도 결과를 흔든다. 논문 부록 표 12에 따르면 LIBERO에서 한 묶음을 4회로 잡았을 때 열 번째 라운드 성공률이 99.70%로 가장 높았고, 8회는 99.30%, 2회는 99.10%였다. 2회 묶음은 세 라운드에서 성공률이 오히려 떨어졌다. 저자들은 그 원인을 직전 라운드 기준이 덜 정확해진 데서 찾았고, 이 기준은 라운드 사이 정책이 크게 변하지 않을 때 더 정확하다고 방법 절에 적었다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스 관점: 현장 로봇의 실패 기록과 데이터 그린하우스</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        LoopEngine이 요구하는 재료는 공장 로봇이 일하면서 이미 만드는 것들이다. 시도마다 남는 카메라 영상과 동작 기록, 그리고 그 시도가 성공했는지 한 값이다. 논문은 이 재료를 과제당 20~60회만 모아 성공률을 끌어올렸다. 페블러스는 이 결과가 현장 로그를 지우지 않고 남겨 둘 이유를 하나 더 보탠다고 본다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        다만 기록이 남는 것만으로는 이 방법을 쓸 수 없다. 페블러스가 보기에 세 가지가 함께 적혀 있어야 한다. 시도마다의 성공·실패 판정, 그 시도를 낸 정책의 판본, 그 시도가 속한 라운드다. LoopEngine의 2단계는 직전 라운드 결과를 기준에 섞기 때문에, 어느 기록이 어느 판본에서 나왔는지 모르면 비교 자체가 성립하지 않는다. 인형 포개기 0%처럼 성공이 한 번도 없는 과제에는 새 시연 같은 다른 데이터가 필요하다는 점도 운영 계획에 들어가야 한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스가 말하는 <a href="/blog/ai-tool-vs-data-greenhouse/ko/" class="text-orange-500 hover:text-orange-400 underline">데이터 그린하우스</a>는 현장 데이터를 한 번 쓰고 버리지 않고, 진단하고 다듬어 다시 학습에 넣는 순환을 가리킨다. LoopEngine은 그 순환에서 실패 기록이 학습 재료로 들어가는 자리를 실험으로 보여 준다. 첫 정책의 기록만 되풀이해 쓴 LIBERO 변형이 세 라운드 뒤 멈췄다는 결과도 페블러스는 같은 쪽으로 읽는다. 기록을 한 번 모아 두는 데서 끝나지 않고, 고친 정책이 다시 현장에서 새 기록을 쌓아야 개선이 이어진다는 뜻이다. 공장 로봇의 실패 기록이 지금 어디에, 어떤 판정과 함께 쌓이고 있는지가 이 방법을 쓰기 전 첫 확인 사항이다.
+                    </p>
+
+                    <div class="themeable-card rounded-xl p-6 mt-8">
+                        <p class="font-semibold themeable-heading mb-3">피지컬 AI 연재</p>
+                        <ul class="themeable-text leading-relaxed space-y-2 ml-6">
+                            <li><a href="/series/physical-ai/ko/" class="text-orange-500 hover:text-orange-400 underline">피지컬 AI 연재 허브</a>: 로봇이 배우는 데이터셋, 그 데이터로 배운 모델, 실물 실험 사례를 모은 곳</li>
+                            <li>이전 글: <a href="/blog/gemini-robotics-2-5-mercedes-kitting-pilot/ko/" class="text-orange-500 hover:text-orange-400 underline">로봇 AI Gemini Robotics 2.5, 벤츠 공장 시범 96% 성공</a></li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <!-- Download Citation -->
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500 transition-colors">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500 transition-colors">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">학술 논문</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Jia, B., et al. (2026-12-03). "<a href="https://arxiv.org/abs/2612.06147" target="_blank" rel="noopener">LoopEngine: Recursive Self-Improvement of Generalist Robot Policies from Deployment Rollouts</a>." arXiv:2612.06147 [cs.RO]. 방법, PiPER 표 11, Franka 표 3, LIBERO 결과의 출처다.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">공식 자료</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">2.</span><span class="ref-body">LoopEngine 연구진. "<a href="https://bofangjia.github.io/LoopEngine/" target="_blank" rel="noopener">LoopEngine 프로젝트 페이지</a>." 실험 영상과 요약 수치.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">LoopEngine 연구진. "<a href="https://github.com/BofangJia/LoopEngine" target="_blank" rel="noopener">BofangJia/LoopEngine</a>." GitHub 코드 저장소.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-06T11:09:35.907Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-06T11:18:38.357Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796555375907-qyeqb7",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-06T11:30:40.655Z"
+            },
+            mainTitle: "로봇 재훈련 LoopEngine, 실패한 시도까지 학습에 활용",
+            subtitle: "칭화대·난양공대 연구진, 로봇의 성공·실패 결과만 두 번 되먹여 양팔 로봇 과제 성공률을 70%에서 95%로 향상",
+            pageTitle: "LoopEngine 분석 — 실패한 로봇 시도로 π0.5 재훈련, DAgger 비교 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-07",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/loopengine-robot-failed-rollouts-retraining/ko/",
+            tags: ["LoopEngine", "로봇 재훈련", "π0.5", "Long-WAM", "AgileX PiPER", "Franka", "DAgger", "Q-Planning", "VLA", "로봇 학습 데이터", "피지컬 AI"],
+            faqs: [
+                {
+                    question: "LoopEngine은 무엇인가?",
+                    answer: "현장에 배포한 로봇 정책을 그 로봇이 남긴 시도 기록으로 다시 학습시키는 방법이다. 칭화대·난양공대·푸단대·베이징우전대·싱가포르국립대와 GigaAI 연구진이 2026년 12월 3일 arXiv(2612.06147)에 공개했고, 코드를 GitHub에 열었다."
+                },
+                {
+                    question: "실패한 시도는 어떻게 학습에 쓰나?",
+                    answer: "같은 과제를 여러 번 시도한 묶음 안에서 각 시도의 성패를 묶음의 다른 결과와 비교하고, 기준보다 못한 실패 시도의 동작은 덜 나오도록 정책을 고친다. 기준에는 직전 라운드 결과도 들어가서, 이번 라운드 시도가 모두 실패한 묶음도 학습 신호를 받는다."
+                },
+                {
+                    question: "사람의 교정이나 가치 모델이 필요한가?",
+                    answer: "필요하지 않다. 논문에 따르면 LoopEngine은 시도마다 성공했는지 실패했는지라는 두 값만 쓴다. 비교 대상인 DAgger는 사람이 고친 동작을, Q-Planning과 RL Token은 별도로 학습한 가치 모델을 쓴다."
+                },
+                {
+                    question: "성공률은 얼마나 올랐나?",
+                    answer: "두 차례 재학습 뒤 양팔 로봇 PiPER에서 π0.5 과제별 정책의 네 과제 평균이 70.0%에서 95.0%로, 학습 때와 다른 물건 배치에서는 33.8%에서 80.0%로 올랐다. 한 팔 로봇 Franka 네 과제 평균은 48.2%에서 72.0%가 됐다."
+                },
+                {
+                    question: "재학습에 시도가 몇 번 필요했나?",
+                    answer: "과제당 PiPER 20회(두 라운드 × 10회), Franka 60회(두 라운드 × 30회)다. 출발 정책은 과제당 시연 100개로 미세 조정한 것이다."
+                },
+                {
+                    question: "DAgger와 Q-Planning보다 왜 높았나?",
+                    answer: "Franka에서 네 방법은 같은 출발 정책과 과제당 60회의 시도를 썼다. DAgger(35.8%)는 토스터 과제를, Q-Planning(57.8%)은 화이트보드 과제를 출발점보다 떨어뜨렸다. 저자들은 전문가 동작이나 가치 모델의 오차가 이미 해내던 과제를 망가뜨렸을 가능성을 원인으로 추정했고, 확정하지는 않았다."
+                },
+                {
+                    question: "LoopEngine이 해결하지 못한 조건은 무엇인가?",
+                    answer: "Long-WAM 공유 정책의 인형 포개기 과제는 재학습 전후 모두 0%였다. Franka 튜브 꽂기 과제는 6.7%에서 39.3%로 올랐지만 여전히 가장 낮은 과제다. 학습 때와 다른 배치의 Long-WAM 공 담기는 25%에 머물렀다."
+                },
+                {
+                    question: "실험 결과를 읽을 때 주의할 점은?",
+                    answer: "PiPER 평가는 조건마다 과제당 20회라 한 번의 성패가 5%p에 해당한다. 실제 로봇 재학습은 두 라운드에서 멈췄고, 기존 방법과의 비교는 Franka에서만 했다. 논문에는 한계를 다루는 절이 따로 없다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
