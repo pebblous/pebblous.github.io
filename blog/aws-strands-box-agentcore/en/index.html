@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strands Box on AgentCore: Sandbox Rules and Limits | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="AgentCore Runtime now runs Strands Box, an open-source agent sandbox. Dogwood policies vet each file, command and request, and a gateway holds the agent's keys.">
+    <meta name="keywords" content="Strands Box, AgentCore, Amazon Bedrock AgentCore Runtime, Dogwood, AI agent sandbox, agent permissions, credential injection, MCP tool calls, CloudWatch audit logs, AWS, open source, Apache 2.0, data access control">
+
+    <!-- Main search keyword -->
+    <meta name="pb-search-keyword" content="Strands Box">
+    <meta name="pb-search-keyword-forms" content="Strands Box|AgentCore">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Strands Box Puts Every AI Agent Request Through a Policy Check">
+    <meta property="og:description" content="Strands Box, now in preview on AgentCore Runtime, checks each file an agent opens, command it runs, web request it sends and MCP tool it calls, and denies anything the policy does not allow. Every decision is logged.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="How Strands Box checks an AI agent's requests against a policy">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-07">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Strands Box Puts Every AI Agent Request Through a Policy Check">
+    <meta name="twitter:description" content="Dogwood policies check the files an agent opens and the requests it sends. A day after the AgentCore launch, AWS also published a path-check flaw in the macOS build.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/image/index.png">
+    <meta name="twitter:image:alt" content="How Strands Box checks an AI agent's requests against a policy">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#whats-new" class="block pl-4 themeable-toc-link transition-colors duration-200">1. Strands Box on AgentCore Runtime</a></li>
+                    <li><a href="#difference" class="block pl-4 themeable-toc-link transition-colors duration-200">2. MicroVM Isolation vs. Strands Box</a></li>
+                    <li><a href="#limits" class="block pl-4 themeable-toc-link transition-colors duration-200">3. The Limitations Page and the Dec. 2 Bulletin</a></li>
+                    <li><a href="#openness" class="block pl-4 themeable-toc-link transition-colors duration-200">4. What Is Open: Apache 2.0 and Dogwood</a></li>
+                    <li><a href="#pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">5. Why Pebblous Is Watching</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">References</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            On December 1, AWS made it possible to run Strands Box, an open-source agent sandbox, on Amazon Bedrock AgentCore Runtime. According to the AWS announcement, Strands Box checks the file paths an agent opens, the commands it runs, the HTTP requests it sends and the MCP tools it calls against a policy, and refuses anything the policy does not allow. The AgentCore developer documentation labels the feature as a preview.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            Policies are written in Dogwood, an open-source policy language from AWS. In one example on the Strands blog, a customer-support agent may not request a replacement shipment unless an eligibility check for the same order succeeded within the last 300 seconds. API keys and tokens are inserted by a gateway, only into requests that pass, so the agent sees placeholder values. Every allow and deny decision is written to CloudWatch Logs.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            There are caveats. The day after the launch, AWS disclosed a path-check flaw in the macOS build of Strands Box (CVE-2026-141517), fixed in version 0.2.0. The official Limitations page says file rules only decide what Box's own shell and Python touch, and the AgentCore documentation says the policy does not apply to the agent's file access inside storage attached to a session.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="whats-new" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">AgentCore Runtime Deploys Strands Box Agents in a Few CLI Commands</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In its December 1 What's New post, AWS said AgentCore Runtime now supports Strands Box. The post says that, until now, running Strands Box in the cloud meant packaging it yourself and setting up AWS resources by hand. The AgentCore CLI now creates a project that runs inside a Box from the start, lets developers test it locally under the same policy used in production, and deploys it in a few commands.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The AgentCore getting-started guide shows a short workflow. Give <code>agentcore create</code> the <code>agent-python-strands-box-container</code> template, and the CLI writes a Box profile (<code>.box/agent/local/profile.toml</code>), a policy file and a dedicated gateway named <code>agent-box-egress</code>. <code>agentcore dev</code> runs the agent locally; <code>agentcore build</code> and <code>agentcore deploy</code> ship it. The guide states, "You do not write any infrastructure code."
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In the guide's example, the agent calls <code>api.github.com</code> and is refused with <code>403 Forbidden</code>, because no rule in the profile allows that host. After the two lines below are added to the end of the profile and the project is rebuilt, the same request goes through. In the guide's words, "You declare the hosts that your agent can reach in the Box profile, and nowhere else."
+                    </p>
+
+<pre class="themeable-card rounded-xl p-4 mb-6 overflow-x-auto text-sm"><code>[egress.github]
+destinations = ["api.github.com"]</code></pre>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Those two lines become infrastructure at build time. According to the guide, <code>agentcore build</code> turns each allowed host into a target on the project's Box gateway; this entry produces a target called <code>egress-github</code>. The guide tells developers not to edit the gateway: "To allow or remove a host, change the profile and build again." The profile is the only place where the allowed scope changes.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On AgentCore, each session runs in its own microVM, and the AWS announcement describes Strands Box as a second check inside it. For deployments that should have no internet route at all, the project can be created with <code>--containment private-vpc</code>. The runtime then sits in a VPC with neither an internet gateway nor a NAT gateway. The guide cites a CLI estimate of about $88 a month for that VPC, for a container runtime, while the VPC is deployed.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.1</span>Dogwood Rules That Look Back: The 300-Second Eligibility Check</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box policies go beyond a plain allowlist. The AWS announcement says Box checks each request against the policy "including what the agent has already done." In its November 5 post announcing Linux support, the Strands Agents blog gave two such rules as examples.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The first is a customer-support agent. Before it can send a replacement request (a POST to <code>/orders/*/replacement</code> on <code>orders.example.com</code>), an eligibility check for the same order must have received a successful response within the last five minutes. In the policy file, a time condition does that work; the blog explains that "the formerly within 300s expression looks back five minutes for the matching response." Because the rule also matches the path (<code>input.path: context.input.path</code>), an eligibility check on a different order cannot satisfy it.
+                    </p>
+
+<pre class="themeable-card rounded-xl p-4 mb-6 overflow-x-auto text-sm"><code>unless temporal {
+    formerly within 300s (
+        Box::Action::"http:request"::response{
+        …</code></pre>
+                    <p class="themeable-text-secondary text-sm mb-6">Source: opening lines of the <code>policy.dw</code> example on the Strands Agents blog (2026-11-05). The omitted part is in the original.</p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 260" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, transparent)" xmlns="http://www.w3.org/2000/svg">
+                            <line x1="60" y1="50" x2="580" y2="50" stroke="var(--text-muted)" stroke-width="2"/>
+                            <circle cx="170" cy="50" r="7" fill="#F86825"/>
+                            <text x="170" y="28" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-family="Outfit">Eligibility check succeeds</text>
+                            <text x="170" y="74" text-anchor="middle" font-size="12" fill="var(--text-muted)" font-family="Outfit">T</text>
+                            <circle cx="470" cy="50" r="7" fill="#F86825"/>
+                            <text x="470" y="28" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-family="Outfit">Replacement request</text>
+                            <text x="470" y="74" text-anchor="middle" font-size="12" fill="var(--text-muted)" font-family="Outfit">T + Δ</text>
+                            <path d="M170 90 L170 100 L470 100 L470 90" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="118" text-anchor="middle" font-size="13" fill="#F86825" font-weight="600" font-family="Outfit">Δ ≤ 300s?</text>
+                            <line x1="320" y1="126" x2="320" y2="150" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="320,150 365,185 320,220 275,185" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="190" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-family="Outfit">Check</text>
+                            <line x1="290" y1="200" x2="170" y2="225" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="220" y="205" font-size="11" fill="var(--text-muted)" font-family="Outfit">Yes</text>
+                            <line x1="350" y1="200" x2="470" y2="225" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="420" y="205" font-size="11" fill="var(--text-muted)" font-family="Outfit">No</text>
+                            <rect x="90" y="225" width="160" height="28" rx="6" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <text x="170" y="243" text-anchor="middle" font-size="12" fill="#F86825" font-weight="600" font-family="Outfit">Allow — request passes</text>
+                            <rect x="390" y="225" width="160" height="28" rx="6" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="470" y="243" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-family="Outfit">Deny — 403</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ Drawn by Pebblous, reconstructed from the Dogwood time condition (formerly within 300s) example — a gap over 300s between the eligibility check and the replacement request is denied</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The second is an incident-response agent. As the blog describes it, after three failed deployments within five minutes, "Box blocks further attempts for ten minutes while allowing the agent to continue checking deployment status." The example code contains the conditions <code>formerly within 600s</code> and <code>failures &gt;= 3</code>. A Strands deployment guide for AgentCore runs the same shipment scenario, showing Box refusing dispatch before eligibility and refusing a duplicate. That guide also says the policy "does not establish permanent exclusivity, concurrent correctness, or recovery after a lost response or process restart," and that a production service "must enforce those properties when it commits a shipment or refund."
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.2</span>The AgentCore Gateway Inserts Credentials; the Agent Sees Placeholders</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Credential handling changes too. In the Strands blog example, the profile only says where to read the token from, as in <code>secret.ref = "env://AWS_BEARER_TOKEN_BEDROCK"</code>. The blog states, "The agent receives a placeholder instead of the real token." When Box allows a model request, the gateway handling outbound traffic swaps the placeholder in the <code>Authorization</code> header for the real token.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On AgentCore, that job belongs to the AgentCore gateway. According to the AWS announcement, allowed requests leave through the gateway, which attaches tool credentials from AgentCore Identity, so the agent never holds them. The getting-started guide says to use <code>aws://</code> for AWS services that sign with SigV4 and <code>env://</code> for API keys held in environment variables.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Decisions land in the runtime's log group. The guide shows how to find denied requests with <code>agentcore logs runtime --since 15m --query '"deny"'</code>. Each record is one decision and carries the five fields below.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">Field</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">Example value</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">What it records</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.action</code></td>
+                                    <td class="py-3 pr-4"><code>net:connect</code></td>
+                                    <td class="py-3">What the agent tried to do</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.resource</code></td>
+                                    <td class="py-3 pr-4"><code>example.com:443</code></td>
+                                    <td class="py-3">Target host or path</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.verdict</code></td>
+                                    <td class="py-3 pr-4"><code>deny</code></td>
+                                    <td class="py-3">Allow or deny</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.rule</code></td>
+                                    <td class="py-3 pr-4"><code>&lt;default-deny&gt;</code></td>
+                                    <td class="py-3">Rule that produced the decision</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 pr-4"><code>strands.box.policy.cause</code></td>
+                                    <td class="py-3 pr-4"><code>no_match</code></td>
+                                    <td class="py-3">Reason (no allow rule matched)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="themeable-text-secondary text-sm mb-6">Source: AWS, "Get started with Strands Box on AgentCore Runtime," example table. The description column was added by Pebblous.</p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="difference" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">MicroVM Isolation and Strands Box Guard Different Things</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Containers and microVMs separate an agent from other workloads, and AgentCore Runtime already gives each session its own microVM. That isolation keeps an agent away from neighboring sessions, but it does not decide which files the agent opens or where it sends requests inside the isolated space. Strands Box covers that inner layer. The repository README says Box "combines OS isolation with default-deny Dogwood policies and credential injection that keeps secrets outside the agent."
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Until now, many organizations have managed agent access through conditions inside tool functions or framework-specific permission settings. The table below sets the three approaches side by side. The last column reflects what the AWS announcement and the Strands documentation state. The first two columns are Pebblous's summary of common practice, and actual setups vary by organization.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">Aspect</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">Conditions in tool code</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">Containers / microVMs</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">Strands Box</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">What it blocks</td>
+                                    <td class="py-3 pr-4">Tool calls where a developer added a check</td>
+                                    <td class="py-3 pr-4">Contact with other workloads and sessions</td>
+                                    <td class="py-3">Files, commands, HTTP requests and MCP tool calls inside the isolated space</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">Where rules live</td>
+                                    <td class="py-3 pr-4">Scattered across each tool's code</td>
+                                    <td class="py-3 pr-4">Infrastructure settings</td>
+                                    <td class="py-3">Profile (<code>profile.toml</code>) and policy files (<code>.dw</code>)</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">Conditions on recent history</td>
+                                    <td class="py-3 pr-4">Must be built by hand</td>
+                                    <td class="py-3 pr-4">None</td>
+                                    <td class="py-3">Time conditions such as <code>formerly within</code></td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">Credentials</td>
+                                    <td class="py-3 pr-4">Usually held by the agent process</td>
+                                    <td class="py-3 pr-4">Readable by the agent if stored in the environment</td>
+                                    <td class="py-3">Inserted by the gateway into allowed requests only</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 pr-4 font-semibold">Decision records</td>
+                                    <td class="py-3 pr-4">Logging must be added separately</td>
+                                    <td class="py-3 pr-4">Network and system log level</td>
+                                    <td class="py-3">Every allow and deny written to CloudWatch Logs</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Outside opinion is mixed. CSO Online covered the first release of Strands Box on October 8 and quoted Pareekh Jain, CEO of Pareekh Consulting. "Strands Box addresses a real security gap, although its underlying technologies are not new," Jain said. He added, "It cannot prevent every harmful decision an agent makes within its allowed permissions."
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The strength Jain pointed to is reach rather than novelty. "Its main advantage is making security easier to enforce consistently across different AI agent frameworks," he said. According to the article, Jain sees a shared policy layer letting work split, with developers building agents while security teams set common rules. He was also blunt about what remains: "Enterprises will still need IAM, monitoring, and human oversight."
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In the same article, Tulika Sheel, senior vice president at Kadence International, warned that "poorly designed policies could block legitimate agent actions or create operational complexity, while overly permissive policies could still leave gaps." She also said that as agents become more autonomous, behavioral controls could become as fundamental to AI infrastructure as identity and access management is today. The article reported that AWS acknowledged its shell and Python interpreters run outside the sandbox as part of a trusted process, "expanding the number of components whose security the system depends on."
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="limits" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">The Strands Box Limitations Page and AWS's December 2 Security Bulletin</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box documents its own limits on a separate official page. The README links to it with the line "Read this before you trust a run with work that matters." The items on that page that bear directly on data access are these.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>Scope of decisions.</strong> The page says a file rule "decides only what the box's shell and Python touch." The agent's own file tools, tools that Box launches, and MCP servers can reach every file the profile allows.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Project files.</strong> Unless project access is set to read-only or none, the agent "can change any file in your project," including <code>.git/hooks</code>, <code>package.json</code> scripts and a <code>Makefile</code>, all of which later run outside the Box.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Open defaults.</strong> According to the page, a new profile lets the agent "read the files in it, keys and <code>.env</code> files included, and usually change them too." Broad write rules get no extra check from Box.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Local run records.</strong> On a local machine, the run records are "a plain file on your machine, not a tamper-proof audit log."</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The AgentCore documentation carries a similar caveat. For storage attached to a session, the getting-started guide states, "Strands Box does not restrict what the agent reads, writes, or runs inside attached storage." To narrow that scope, it points to the storage's own access controls. The guide also warns that the Box gateway keeps its application logs for 90 days, and that "those logs can hold the request and response bodies of the gateway's calls." To stop them, it says to set <code>"enableApplicationLogs": false</code> on the gateway in <code>agentcore/agentcore.json</code>. The runtime's log group stays after the runtime is removed.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.1</span>CVE-2026-141517: A macOS Check That Compared Paths as Text</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On December 2, the day after the AgentCore launch, AWS published Security Bulletin 2026-207-AWS. It concerns how Box on macOS protects its own internal state. The bulletin says Box's check that refuses filesystem grants overlapping its private state "compared paths as text," so a grant that reached the same state through a different spelling of the path could get through. The impact, in the bulletin's words: "this might allow a local actor who controls a sandboxed workload to run code as the invoking user outside the sandbox."
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Versions before 0.2.0 are affected, and 0.2.0 contains the fix. The bulletin carries the identifiers CVE-2026-141517 and GHSA-7vx8-qqp9-683g and rates the issue Important. For anyone who cannot upgrade right away, it advises: "Do not grant the workload write access to box_dir or any directory containing it," and set <code>box_dir</code> to the same directory without the <code>/System/Volumes/Data</code> prefix. However precise a policy is, flaws in the code that enforces it surface on their own.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="openness" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">How Open Strands Box Is: Apache 2.0, macOS and Linux Previews, Open-Source Dogwood</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The Strands Box code is public in the GitHub repository <code>strands-agents/box</code> under the Apache License 2.0, a permissive license that allows commercial use, modification and redistribution. When checked on December 6, the repository had 721 stars, 83 forks and 142 open issues. Its releases list was empty; installation is through Homebrew (<code>brew install --cask strands-agents/tap/box</code>) or an install script.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The release came in stages. CSO Online reported the first release on October 8, and InfoQ described it as a developer preview on October 16. On November 5, the Strands blog announced ARM64 Linux support in preview. The README now says "<code>box</code> itself is in preview, and it works on Apple silicon Macs with macOS 15 or later and on Linux ARM64 and x86-64." The AgentCore getting-started guide asks for an Apple silicon Mac or a Linux ARM64 machine.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Dogwood, the policy language, is open source as well; both the AWS announcement and InfoQ describe it that way. The Strands blog says Linux support covers "agents on Kubernetes, Amazon Bedrock AgentCore Runtime, and Linux hosts across cloud providers or your own infrastructure," so the approach is not tied to AWS. The Strands deployment guide for AgentCore also includes a LangChain variant, which means agents built with frameworks other than the Strands Agents SDK can run in a Box.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The similar names are easy to mix up. Strands Agents is an agent-building SDK that AWS released under Apache 2.0 in May 2025; Strands Box is an execution-control tool from the same project. The SDK is for building agents, while Box decides what an already-built agent can reach. Pebblous reads the presence of the LangChain example as a sign that the two layers are not bundled and can be used separately.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        One default is worth knowing before installing. The AgentCore getting-started guide says "the Box installer turns on usage telemetry by default," and that <code>box telemetry off</code> opts out. On AgentCore, charges apply separately to the runtime, image builds, memory, the Box gateway, CloudWatch Logs and Bedrock model calls.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Why Pebblous Is Watching This Shift</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        What Pebblous finds most notable in Strands Box is that an agent's reach is written down in a file. Which paths it reads and writes, which hosts it calls and which tools it uses all collect in <code>profile.toml</code> and the policy files. Those files can be committed to a repository, reviewed and versioned. The actual decisions are logged request by request. That gives an organization material to compare the declared scope against the access that actually happened.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        For organizations that handle data, this design raises a familiar question in a new form. Is there one place that records which databases, APIs and folders your internal agents are reaching right now? And can you confirm that the record matches what actually happens? Permissions scattered as conditions across tool code make both questions hard to answer.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The caveats in Section 3 show the other side of the same question. File access inside attached storage sits outside Box policy, gateway logs can keep request and response bodies for 90 days, and the code that enforces the policy has already had a flaw. Having a rule file and confirming that data was actually used only within its scope are separate checks. The audit log itself becomes a store of sensitive data, which puts it under data management too.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.1</span>What to Check Before Opening Data to an Agent</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Whether or not you use Strands Box, the facts above lead to four checks.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>Is the access scope written in one file?</strong> Changes can only be tracked when the paths an agent reads, the hosts it calls and the tools it uses sit in a reviewable declaration rather than spread through code.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Do you know which paths the policy does not cover?</strong> Attached storage, the agent's own file tools and MCP servers sit outside Box's decisions and need their own access controls.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Is the agent holding secrets?</strong> The Limitations page says the agent can read keys in a project's <code>.env</code> files and MCP settings.</li>
+                        <li class="themeable-text leading-relaxed"><strong>Have you set what the audit logs keep and for how long?</strong> Decision records are needed, but once request and response bodies are stored with them, those logs fall under personal-data and trade-secret management.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        A note on scope. Pebblous did not install or run Strands Box; the descriptions of its behavior rely on the AWS announcement and developer documentation, the Strands blog and the repository documentation. The AWS Open Source Blog post introducing Strands Box could not be loaded, so it is not quoted. Both Strands Box and its AgentCore support are in preview, and the commands and defaults described here may change before general availability.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.2</span>Earlier in This Series</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The AG-1 strand of the AI Agents series covers new tools and specifications for building agents. The previous AG-1 article looked at the permission hooks for agents that operate screens, and the most recent article in another strand measured how easily the safety behavior of open-weight models comes undone.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><a href="/blog/vercel-ui-sdk-agent-bridge/en/" class="underline">Vercel UI SDK Ships Agent Bridge So AI Agents Operate Screens Directly</a>: the previous AG-1 article. It covered a default in Agent Bridge as well: without an <code>allow</code> callback, every supported action is accepted.</li>
+                        <li class="themeable-text leading-relaxed"><a href="/blog/artificial-analysis-safety-index-open-weights/en/" class="underline">Artificial Analysis Safety Index Finds Open-Weight Refusals Collapse Under One System Prompt</a>: a measurement of in-model refusal behavior giving way to a single system prompt. It pairs with Strands Box, which constrains behavior from outside the model.</li>
+                    </ul>
+                </section>
+
+                <!-- Series hub link -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link">This article is part of the <a href="/series/ai-agent/en/" class="underline">AI Agents series</a>. The other articles in the series are collected on the series hub.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">References</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Official Announcements and Documentation</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">AWS. (2026-12-01). "<a href="https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-runtime-strands-box/" target="_blank" rel="noopener">Amazon Bedrock AgentCore Runtime now supports Strands Box</a>." AWS What's New.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">AWS. (2026-12). "<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html" target="_blank" rel="noopener">Runtime: Run agents in Strands Box (Preview)</a>." Amazon Bedrock AgentCore Developer Guide, Release notes.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">AWS. (2026). "<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html" target="_blank" rel="noopener">Get started with Strands Box on AgentCore Runtime</a>." Amazon Bedrock AgentCore Developer Guide. CLI workflow, decision log fields, private-vpc, attached storage caveat, gateway log retention.</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">AWS. (2026-12-02). "<a href="https://aws.amazon.com/security/security-bulletins/2026-207-aws/" target="_blank" rel="noopener">Security Bulletin 2026-207-AWS: CVE-2026-141517</a>." AWS Security Bulletins.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Strands Project Materials</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">5.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://github.com/strands-agents/box" target="_blank" rel="noopener">strands-agents/box</a>." GitHub. README, Apache License 2.0, supported platforms. Checked December 6.</span></li>
+                        <li><span class="ref-num">6.</span><span class="ref-body">Strands Agents. (2026-11-05). "<a href="https://strandsagents.com/blog/strands-box-linux-sandbox/" target="_blank" rel="noopener">Strands Box on Linux</a>." Strands Agents Blog. Dogwood policy examples (300-second eligibility check, deployment cooldown), credential injection.</span></li>
+                        <li><span class="ref-num">7.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://strandsagents.com/docs/user-guide/box/limitations/" target="_blank" rel="noopener">Limitations</a>." Strands Box User Guide.</span></li>
+                        <li><span class="ref-num">8.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://strandsagents.com/docs/user-guide/box/guides/deploy-to-agentcore-runtime/" target="_blank" rel="noopener">Run a Box shipment agent on AgentCore Runtime</a>." Strands Box User Guide.</span></li>
+                        <li><span class="ref-num">9.</span><span class="ref-body">AWS. (2025-05). "<a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-an-open-source-ai-agents-sdk/" target="_blank" rel="noopener">Introducing Strands Agents, an Open Source AI Agents SDK</a>." AWS Open Source Blog.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Press Coverage</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">10.</span><span class="ref-body">Thomas, P. A. (2026-10-08). "<a href="https://www.csoonline.com/article/4232446/aws-takes-aim-at-runaway-ai-agent-behavior-with-strands-box-2.html" target="_blank" rel="noopener">AWS takes aim at runaway AI agent behavior with Strands Box</a>." CSO Online (originally published by InfoWorld). Quotes Pareekh Jain and Tulika Sheel.</span></li>
+                        <li><span class="ref-num">11.</span><span class="ref-body">Dominguez, D. (2026-10-16). "<a href="https://www.infoq.com/news/2026/10/aws-strands-agents/" target="_blank" rel="noopener">AWS Introduces Strands Decider 2B and Strands Box</a>." InfoQ.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-06T11:11:41.935Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-06T11:21:35.442Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796555501935-rb9t42",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-06T11:34:16.193Z"
+            },
+            mainTitle: "Strands Box Puts Every AI Agent Request Through a Policy Check",
+            subtitle: "On AgentCore, it blocks agent file, command or web calls not allowed",
+            pageTitle: "Strands Box on AgentCore: Sandbox Rules and Limits | Pebblous",
+            category: "business",
+            publishDate: "2026-12-07",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/aws-strands-box-agentcore/en/",
+            tags: ["Strands Box", "AgentCore", "AWS", "AI Agents", "Sandbox", "Agent Security", "Dogwood", "Data Access Control"],
+            faqs: [
+                {
+                    question: "What is Strands Box?",
+                    answer: "An open-source AI agent sandbox from AWS. It adds a default-deny policy on top of OS isolation, checks the files an agent opens, the commands it runs, the network requests it sends and the MCP tools it calls against that policy, and lets only allowed actions through. The code is in the GitHub repository strands-agents/box under the Apache License 2.0."
+                },
+                {
+                    question: "What changed with the December 1 announcement?",
+                    answer: "Amazon Bedrock AgentCore Runtime now supports Strands Box. Running Box in the cloud used to require manual packaging and AWS setup. The AgentCore CLI now creates the Box project, profile and dedicated gateway, and handles local testing and deployment in a few commands. The AgentCore documentation labels the feature as a preview."
+                },
+                {
+                    question: "What is Dogwood, and what kinds of rules can it express?",
+                    answer: "An open-source policy language from AWS. Allow and deny rules can carry conditions on recent history. In the Strands blog examples, a replacement-shipment request is refused unless an eligibility check for the same order succeeded within the last 300 seconds, and deployment requests are blocked for ten minutes after three failures within five minutes."
+                },
+                {
+                    question: "How does the agent avoid holding API keys?",
+                    answer: "The profile only says where a key is read from. The agent gets a placeholder value instead of the real key, and when Box allows a request, the gateway handling outbound traffic swaps in the real key. On AgentCore, the AgentCore gateway attaches credentials from AgentCore Identity."
+                },
+                {
+                    question: "How is this different from container or microVM isolation?",
+                    answer: "Containers and microVMs separate an agent from other workloads, but they do not decide what the agent opens or where it sends requests inside the isolated space. Strands Box judges files, commands, requests and tool calls inside that space against a policy. On AgentCore, Box adds that check inside each session's microVM."
+                },
+                {
+                    question: "What can Strands Box not stop?",
+                    answer: "The official Limitations page says file rules decide only what Box's own shell and Python touch. The agent's own file tools and MCP servers can reach every file the profile allows, and with an open project, key files such as .env are readable. The AgentCore documentation says file access inside attached session storage is also outside Box policy. Box also cannot stop harmful decisions made within allowed permissions."
+                },
+                {
+                    question: "What security flaw appeared right after the launch?",
+                    answer: "On December 2, AWS published Security Bulletin 2026-207-AWS (CVE-2026-141517). On macOS, the check protecting Box's internal state compared paths as text, so a write grant using a different spelling of the path could get through. A local actor controlling a sandboxed workload might then run code as the user outside the sandbox. Version 0.2.0 fixes it."
+                },
+                {
+                    question: "Where does it run, and what are the terms of use?",
+                    answer: "According to the README, it supports Apple silicon Macs on macOS 15 or later and Linux on ARM64 and x86-64, and the box CLI is in preview. The Strands blog says Linux support covers agents on Kubernetes, AgentCore Runtime and Linux hosts on any cloud or your own infrastructure. The installer turns on usage telemetry by default; box telemetry off disables it."
+                },
+                {
+                    question: "Why does this matter for organizations that handle data?",
+                    answer: "The paths, hosts and tools an agent can reach are declared in a reviewable file, and every allow or deny decision is logged per request, so the declared scope can be compared with actual access. But some paths fall outside the policy, and gateway logs can keep request and response bodies, which makes the logs themselves data to manage."
+                }
+            ]
+        });
+    </script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
