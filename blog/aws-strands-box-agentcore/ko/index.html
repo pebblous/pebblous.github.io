@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strands Box란? AgentCore 에이전트 샌드박스의 규칙 통제 방식과 한계 정리 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="AWS가 12월 1일 AgentCore Runtime에서 오픈소스 에이전트 샌드박스 Strands Box를 지원했습니다. 에이전트의 파일·명령·네트워크 요청·MCP 도구 호출을 Dogwood 정책으로 검사하고, 자격 증명은 게이트웨이가 넣어 에이전트가 쥐지 않습니다.">
+    <meta name="keywords" content="Strands Box, AgentCore, Amazon Bedrock AgentCore Runtime, Dogwood, AI 에이전트 샌드박스, 에이전트 권한 통제, 자격 증명 주입, MCP 도구 호출, CloudWatch 감사 로그, AWS, 오픈소스, Apache 2.0, 데이터 접근 통제">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="Strands Box">
+    <meta name="pb-search-keyword-forms" content="Strands Box|AgentCore">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="AI 에이전트 문지기 Strands Box, 검사 밖 경로 여럿">
+    <meta property="og:description" content="AgentCore Runtime이 프리뷰로 지원한 Strands Box는 에이전트의 파일·명령·네트워크 요청·MCP 도구 호출을 하나씩 검사해 허용하지 않은 요청을 거부한다. 판정은 모두 로그에 남는다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Strands Box가 AI 에이전트의 요청을 정책으로 검사하는 구조">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-07">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AI 에이전트 문지기 Strands Box, 검사 밖 경로 여럿">
+    <meta name="twitter:description" content="에이전트가 여는 파일과 보내는 요청을 Dogwood 정책으로 하나씩 검사한다. 발표 다음 날 macOS판 경로 검사 취약점 공지도 나왔다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/aws-strands-box-agentcore/ko/image/index.png">
+    <meta name="twitter:image:alt" content="Strands Box가 AI 에이전트의 요청을 정책으로 검사하는 구조">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#whats-new" class="block pl-4 themeable-toc-link transition-colors duration-200">1. AgentCore Runtime의 Strands Box 지원</a></li>
+                    <li><a href="#difference" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 마이크로VM 격리와 Strands Box의 차이</a></li>
+                    <li><a href="#limits" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Limitations 문서와 12월 2일 보안 공지</a></li>
+                    <li><a href="#openness" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 공개 범위: Apache 2.0과 Dogwood</a></li>
+                    <li><a href="#pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 페블러스가 주목하는 이유</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            AWS가 12월 1일 Amazon Bedrock AgentCore Runtime에서 오픈소스 에이전트 샌드박스 Strands Box를 돌릴 수 있게 했다. AWS 발표문에 따르면 Strands Box는 에이전트가 여는 파일 경로, 실행하는 명령, 보내는 HTTP 요청, 부르는 MCP 도구를 하나씩 정책과 대조하고, 허용 목록에 없는 요청은 거부한다. AgentCore 개발자 문서는 이 기능을 프리뷰로 표기한다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            정책은 AWS가 만든 오픈소스 정책 언어 Dogwood로 쓴다. Strands 블로그가 든 예에서 고객 상담 에이전트는 같은 주문의 자격 확인 응답이 최근 300초 안에 없으면 교체품 발송을 요청할 수 없다. API 키와 토큰은 게이트웨이가 허용된 요청에만 넣어 주고, 에이전트는 자리표시 값만 본다. 허용과 거부 판정은 모두 CloudWatch Logs에 남는다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            확인이 필요한 점도 있다. AWS는 발표 다음 날 macOS판 Strands Box의 경로 검사 허점을 보안 공지(CVE-2026-141517)로 알렸고, 0.2.0에서 고쳤다. Strands Box 공식 Limitations 문서는 정책이 Box의 셸과 Python이 하는 일만 판정한다고 적고, AgentCore 문서는 세션에 붙인 저장소 안의 파일 접근에는 정책이 적용되지 않는다고 밝힌다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="whats-new" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">AgentCore Runtime, Strands Box 에이전트를 CLI 몇 줄로 배포</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AWS는 12월 1일 What's New 공지에서 AgentCore Runtime이 Strands Box를 지원한다고 밝혔다. 공지에 따르면 그전에는 Strands Box를 클라우드에서 돌리려면 사용자가 직접 패키징하고 AWS 자원을 손으로 구성해야 했다. 이제는 AgentCore CLI가 처음부터 Box 안에서 도는 프로젝트를 만들고, 운영 환경과 같은 정책으로 로컬에서 시험하게 하고, 명령 몇 개로 배포한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AgentCore 시작 가이드가 보여 주는 흐름은 짧다. <code>agentcore create</code>에 <code>agent-python-strands-box-container</code> 템플릿을 주면 CLI가 Box 프로필 파일(<code>.box/agent/local/profile.toml</code>)과 정책 파일, 에이전트 전용 게이트웨이 <code>agent-box-egress</code>를 만든다. <code>agentcore dev</code>로 로컬에서 돌리고 <code>agentcore build</code>와 <code>agentcore deploy</code>로 올린다. 가이드는 인프라 코드를 직접 쓸 필요가 없다고 적는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        가이드의 예제에서 에이전트는 <code>api.github.com</code>을 부르다가 <code>403 Forbidden</code>으로 막힌다. 프로필에 그 주소를 허용하는 규칙이 없어서다. 프로필 끝에 아래 두 줄을 더하고 다시 빌드하면 같은 요청이 통과한다. 가이드는 에이전트가 닿을 주소를 프로필에만 적는다고 설명한다.
+                    </p>
+
+<pre class="themeable-card rounded-xl p-4 mb-6 overflow-x-auto text-sm"><code>[egress.github]
+destinations = ["api.github.com"]</code></pre>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 두 줄은 빌드 때 인프라 설정으로 옮겨진다. 가이드에 따르면 <code>agentcore build</code>는 허용한 주소마다 Box 게이트웨이에 대상(target)을 하나씩 더하고, 이 예에서는 <code>egress-github</code>라는 대상이 생긴다. 가이드는 게이트웨이를 직접 고치지 말고, 주소를 더하거나 빼려면 프로필을 고친 뒤 다시 빌드하라고 안내한다. 허용 범위를 바꾸는 길이 프로필 하나로 정해진다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AgentCore 위에서 각 세션은 자기 마이크로VM에서 돈다. AWS 공지는 Strands Box가 그 안에서 다시 한 겹 검사를 한다고 설명한다. 인터넷 경로 자체를 끊어야 하는 배포라면 프로젝트를 만들 때 <code>--containment private-vpc</code>를 붙인다. 이때 런타임은 인터넷 게이트웨이도 NAT 게이트웨이도 없는 VPC에 놓인다. 가이드는 컨테이너 런타임 기준으로 이 VPC가 켜져 있는 동안 한 달 약 88달러가 든다는 CLI 추정치를 예로 든다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.1</span>직전 이력을 보는 Dogwood 규칙, 300초 자격 확인 조건</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box의 정책은 단순한 허용 목록에서 그치지 않는다. AWS 공지는 Box가 요청을 검사할 때 "에이전트가 이미 한 일"까지 함께 본다고 적었다. Strands Agents 블로그는 11월 5일 Linux 지원을 알리는 글에서 이런 규칙 두 개를 예로 들었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        첫째는 고객 상담 에이전트다. 에이전트가 <code>orders.example.com</code>의 <code>/orders/*/replacement</code>로 교체품 발송 요청(POST)을 보내려면, 최근 5분 안에 같은 주문의 자격 확인 요청이 성공 응답을 받았어야 한다. 정책 파일에서는 <code>formerly within 300s</code>라는 시간 조건이 이 일을 한다. 규칙은 경로까지 맞춰 보기 때문에(<code>input.path: context.input.path</code>) 다른 주문의 확인으로는 조건을 채울 수 없다.
+                    </p>
+
+<pre class="themeable-card rounded-xl p-4 mb-6 overflow-x-auto text-sm"><code>unless temporal {
+    formerly within 300s (
+        Box::Action::"http:request"::response{
+        …</code></pre>
+                    <p class="themeable-text-secondary text-sm mb-6">출처: Strands Agents 블로그(2026-11-05) <code>policy.dw</code> 예시의 앞부분. 생략한 부분은 원문 참조.</p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 260" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, transparent)" xmlns="http://www.w3.org/2000/svg">
+                            <line x1="60" y1="50" x2="580" y2="50" stroke="var(--text-muted)" stroke-width="2"/>
+                            <circle cx="170" cy="50" r="7" fill="#F86825"/>
+                            <text x="170" y="28" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-family="Pretendard">자격 확인 응답 성공</text>
+                            <text x="170" y="74" text-anchor="middle" font-size="12" fill="var(--text-muted)" font-family="Pretendard">T</text>
+                            <circle cx="470" cy="50" r="7" fill="#F86825"/>
+                            <text x="470" y="28" text-anchor="middle" font-size="13" fill="var(--text-secondary)" font-family="Pretendard">교체품 발송 요청</text>
+                            <text x="470" y="74" text-anchor="middle" font-size="12" fill="var(--text-muted)" font-family="Pretendard">T + Δ</text>
+                            <path d="M170 90 L170 100 L470 100 L470 90" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="118" text-anchor="middle" font-size="13" fill="#F86825" font-weight="600" font-family="Pretendard">Δ ≤ 300초?</text>
+                            <line x1="320" y1="126" x2="320" y2="150" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="320,150 365,185 320,220 275,185" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="190" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-family="Pretendard">판정</text>
+                            <line x1="290" y1="200" x2="170" y2="225" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="220" y="205" font-size="11" fill="var(--text-muted)" font-family="Pretendard">예</text>
+                            <line x1="350" y1="200" x2="470" y2="225" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="420" y="205" font-size="11" fill="var(--text-muted)" font-family="Pretendard">아니오</text>
+                            <rect x="90" y="225" width="160" height="28" rx="6" fill="none" stroke="#F86825" stroke-width="1.5"/>
+                            <text x="170" y="243" text-anchor="middle" font-size="12" fill="#F86825" font-weight="600" font-family="Pretendard">허용 — 발송 요청 통과</text>
+                            <rect x="390" y="225" width="160" height="28" rx="6" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="470" y="243" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-family="Pretendard">거부 — 403 처리</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ 페블러스가 그림, Dogwood 시간 조건(formerly within 300s) 예시 재구성 — 자격 확인 응답과 발송 요청 사이 간격이 300초를 넘으면 거부된다</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        둘째는 장애 대응 에이전트다. 블로그 설명으로는 5분 안에 배포가 세 번 실패하면 Box가 10분 동안 배포 요청을 막고, 상태 확인 요청은 계속 통과시킨다. 예시 코드에는 <code>formerly within 600s</code>와 <code>failures &gt;= 3</code> 조건이 들어 있다. AgentCore 쪽 배포 예제 문서는 같은 발송 시나리오로 "자격 확인 전 발송 거부", "중복 발송 거부"를 시연하면서, 이 정책이 동시 요청의 정확성이나 응답 유실 뒤 복구까지 보장하지는 않으니 실제 서비스가 발송을 확정할 때 따로 지켜야 한다고 적었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.2</span>AgentCore 게이트웨이가 넣는 자격 증명, 에이전트에는 자리표시 값</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        자격 증명 처리 방식도 바뀐다. Strands 블로그의 예에서 프로필은 <code>secret.ref = "env://AWS_BEARER_TOKEN_BEDROCK"</code>처럼 토큰을 어디서 읽을지만 적는다. 블로그는 "에이전트는 실제 토큰 대신 자리표시 값을 받는다"고 쓴다. Box가 모델 요청을 허용하면 나가는 트래픽을 맡은 게이트웨이가 <code>Authorization</code> 헤더의 자리표시 값을 실제 토큰으로 바꿔 끼운다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AgentCore에서는 이 역할을 AgentCore 게이트웨이가 맡는다. AWS 공지에 따르면 허용된 요청은 게이트웨이를 거쳐 나가고, 게이트웨이가 AgentCore Identity에서 도구 자격 증명을 붙이므로 에이전트는 그것을 쥐지 않는다. 시작 가이드는 AWS 서비스에는 <code>aws://</code>, 환경 변수에 든 API 키에는 <code>env://</code>를 쓰라고 안내한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        판정 기록은 런타임 로그 그룹에 남는다. 가이드는 <code>agentcore logs runtime --since 15m --query '"deny"'</code>로 거부된 요청을 찾는 법을 보여 준다. 기록 한 건이 판정 한 건이고, 아래 다섯 필드가 붙는다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">필드</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">예시 값</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">담는 것</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.action</code></td>
+                                    <td class="py-3 pr-4"><code>net:connect</code></td>
+                                    <td class="py-3">에이전트가 하려던 일</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.resource</code></td>
+                                    <td class="py-3 pr-4"><code>example.com:443</code></td>
+                                    <td class="py-3">대상 주소나 경로</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.verdict</code></td>
+                                    <td class="py-3 pr-4"><code>deny</code></td>
+                                    <td class="py-3">허용 또는 거부</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4"><code>strands.box.policy.rule</code></td>
+                                    <td class="py-3 pr-4"><code>&lt;default-deny&gt;</code></td>
+                                    <td class="py-3">판정을 낸 규칙</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 pr-4"><code>strands.box.policy.cause</code></td>
+                                    <td class="py-3 pr-4"><code>no_match</code></td>
+                                    <td class="py-3">판정 이유(맞는 허용 규칙 없음)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="themeable-text-secondary text-sm mb-6">출처: AWS, "Get started with Strands Box on AgentCore Runtime" 예시 표. 설명 열은 페블러스가 붙였다.</p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="difference" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">마이크로VM 격리와 Strands Box, 막는 대상의 차이</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        컨테이너와 마이크로VM은 에이전트를 다른 작업과 떼어 놓는다. AgentCore Runtime도 세션마다 마이크로VM을 따로 띄운다. 이런 격리는 에이전트가 옆 세션을 건드리지 못하게 하지만, 격리된 공간 안에서 에이전트가 어떤 파일을 열고 어디로 요청을 보내는지는 정하지 않는다. Strands Box는 그 안쪽을 맡는다. 저장소 README는 Box가 "운영체제 격리에 기본 거부 Dogwood 정책과, 비밀을 에이전트 밖에 두는 자격 증명 주입을 결합한다"고 소개한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        지금까지 많은 조직은 에이전트의 접근 범위를 도구 함수 안의 조건문이나 프레임워크별 권한 설정으로 관리했다. 세 방식을 나란히 놓으면 다음과 같다. 표의 마지막 열은 AWS 공지와 Strands 문서가 밝힌 내용이다. 앞의 두 열은 페블러스가 일반적인 운영 방식을 요약한 것이라, 조직마다 실제 구성은 다를 수 있다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">항목</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">도구 코드 안의 조건문</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">컨테이너·마이크로VM</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">Strands Box</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">막는 대상</td>
+                                    <td class="py-3 pr-4">개발자가 조건을 넣은 도구 호출</td>
+                                    <td class="py-3 pr-4">다른 작업·다른 세션과의 접촉</td>
+                                    <td class="py-3">격리 공간 안의 파일·명령·HTTP 요청·MCP 도구 호출</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">규칙이 있는 곳</td>
+                                    <td class="py-3 pr-4">도구마다 흩어진 코드</td>
+                                    <td class="py-3 pr-4">인프라 설정</td>
+                                    <td class="py-3">프로필(<code>profile.toml</code>)과 정책 파일(<code>.dw</code>)</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">직전 이력 조건</td>
+                                    <td class="py-3 pr-4">직접 구현해야 함</td>
+                                    <td class="py-3 pr-4">없음</td>
+                                    <td class="py-3"><code>formerly within</code> 같은 시간 조건</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4 font-semibold">자격 증명</td>
+                                    <td class="py-3 pr-4">대개 에이전트 프로세스가 보유</td>
+                                    <td class="py-3 pr-4">환경 안에 두면 에이전트가 읽을 수 있음</td>
+                                    <td class="py-3">게이트웨이가 허용된 요청에만 주입</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 pr-4 font-semibold">판정 기록</td>
+                                    <td class="py-3 pr-4">로깅을 따로 붙여야 함</td>
+                                    <td class="py-3 pr-4">네트워크·시스템 로그 수준</td>
+                                    <td class="py-3">허용·거부 판정마다 CloudWatch Logs 기록</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        외부 평가는 엇갈린다. CSO온라인은 10월 8일 Strands Box 첫 공개를 다루며 컨설팅사 대표 파리크 제인(Pareekh Consulting)의 평을 실었다. 제인은 "Strands Box는 실재하는 보안 공백을 메우지만, 밑바탕 기술은 새롭지 않다"고 말했다. 그는 "에이전트가 허용된 권한 안에서 내리는 해로운 결정을 모두 막을 수는 없다"고도 덧붙였다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        제인이 꼽은 장점은 기술의 새로움이 아니라 적용 범위다. 그는 Strands Box의 주된 이점이 "서로 다른 AI 에이전트 프레임워크에 걸쳐 보안을 일관되게 집행하기 쉬워진다는 것"이라고 말했다. 기사에 따르면 제인은 공통 정책 층이 생기면 개발자는 에이전트를 만들고 보안팀은 공통 규칙을 정하는 식으로 일이 나뉠 수 있다고 봤다. 그러면서도 "기업에는 여전히 IAM, 모니터링, 사람의 감독이 필요하다"고 못 박았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        같은 기사에서 카덴스 인터내셔널의 툴리카 실 수석부사장은 "잘못 설계한 정책은 정당한 에이전트 동작을 막거나 운영을 복잡하게 만들 수 있다"고 지적했다. 반대로 지나치게 넓게 허용한 정책은 여전히 빈틈을 남긴다고 했다. 그러면서 에이전트가 자율적으로 움직일수록 행동 통제가 AI 인프라의 기본 요소가 될 수 있다고 전망했다. 기사는 셸과 Python 인터프리터가 샌드박스 경계 밖의 신뢰 프로세스 안에서 돈다는 점을 AWS가 인정했다고 전했다. 보안을 지켜야 할 구성 요소가 그만큼 늘어난다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="limits" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Strands Box Limitations 문서와 12월 2일 AWS 보안 공지</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box는 자기 한계를 공식 문서로 따로 밝힌다. README는 Limitations 문서를 두고 "중요한 작업을 맡기기 전에 이것부터 읽으라"고 적는다. 그 문서가 든 항목 가운데 데이터 접근과 직접 닿는 것은 다음과 같다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>판정 범위.</strong> 문서는 Box가 "Box의 셸과 Python이 만지는 것만" 판정한다고 쓴다. 에이전트 자체의 파일 도구, Box가 띄운 도구, MCP 서버는 프로필이 허락한 모든 파일에 닿는다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>프로젝트 파일.</strong> 프로젝트 접근을 읽기 전용이나 없음으로 두지 않으면 에이전트는 <code>.git/hooks</code>, <code>package.json</code> 스크립트, <code>Makefile</code> 같은 파일을 고칠 수 있고, 이 파일들은 나중에 Box 밖에서 실행된다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>열린 기본값.</strong> 문서에 따르면 프로젝트는 기본으로 열려 있어 에이전트가 그 안의 키와 <code>.env</code> 파일을 읽고 대개 고칠 수도 있다. 넓은 쓰기 규칙도 따로 검사하지 않는다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>로컬 실행 기록.</strong> 로컬 머신의 실행 기록은 "위변조 방지 감사 로그가 아니라 평범한 파일"이다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AgentCore 문서에도 비슷한 단서가 있다. 시작 가이드는 세션에 저장소를 붙인 경우 "Strands Box는 붙인 저장소 안에서 에이전트가 읽고 쓰고 실행하는 것을 제한하지 않는다"고 적는다. 그 범위를 줄이려면 저장소 자체의 접근 통제를 쓰라는 안내다. 가이드는 또 Box 게이트웨이가 애플리케이션 로그를 90일 보관하며, 그 로그에 게이트웨이 호출의 요청·응답 본문이 담길 수 있다고 경고한다. 이 로그를 남기지 않으려면 <code>agentcore/agentcore.json</code>의 게이트웨이 설정에 <code>"enableApplicationLogs": false</code>를 넣으라는 안내도 함께 있다. 런타임 로그 그룹은 런타임을 지운 뒤에도 남는다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.1</span>CVE-2026-141517, macOS 경로를 글자로만 비교한 허점</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AgentCore 지원 발표 다음 날인 12월 2일, AWS는 보안 공지 2026-207-AWS를 냈다. 대상은 macOS에서 Box가 자기 내부 상태를 보호하는 부분이다. 공지에 따르면 경로 검사가 "경로를 글자로 비교했기 때문에, 다른 표기로 같은 상태에 닿는 권한 부여가 받아들여졌다". 공지는 그 결과 "샌드박스 안 작업을 통제하는 로컬 행위자가 샌드박스 밖에서 실행한 사용자 권한으로 코드를 돌릴 수 있었다"고 설명했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        영향받는 판은 0.2.0 미만이고 0.2.0에서 고쳤다. 공지는 CVE-2026-141517과 GHSA-7vx8-qqp9-683g 번호를 붙였고 등급을 "Important(주의 필요)"로 표시했다. 바로 올릴 수 없으면 작업에 <code>box_dir</code>이나 그 상위 폴더 쓰기 권한을 주지 말고, <code>box_dir</code>을 <code>/System/Volumes/Data</code> 접두어 없는 경로로 지정하라고 안내했다. 정책이 아무리 정확해도 그 정책을 집행하는 코드의 결함은 따로 드러난다는 사례다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="openness" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Strands Box 공개 범위: Apache 2.0, macOS·Linux 프리뷰, 오픈소스 Dogwood</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box의 코드는 GitHub 저장소 <code>strands-agents/box</code>에 Apache License 2.0으로 공개돼 있다. 상업적 사용과 수정, 재배포가 가능한 허용형 라이선스다. 12월 6일 확인한 저장소의 별은 721개, 포크는 83개, 열린 이슈는 142건이었다. 릴리스 목록은 비어 있고, 설치는 Homebrew(<code>brew install --cask strands-agents/tap/box</code>)나 설치 스크립트로 한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        공개 시점은 단계적이었다. CSO온라인은 10월 8일 첫 공개를 보도했고, InfoQ는 10월 16일 개발자 프리뷰로 소개했다. Strands 블로그는 11월 5일 ARM64 Linux 지원을 프리뷰로 알렸다. 지금 README가 밝힌 지원 환경은 macOS 15 이상의 Apple 실리콘 Mac과 ARM64·x86-64 Linux이고, <code>box</code> CLI는 아직 프리뷰다. AgentCore 시작 가이드는 Apple 실리콘 Mac이나 ARM64 Linux 머신을 쓰라고 안내한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정책 언어 Dogwood도 오픈소스다. AWS 공지와 InfoQ 모두 Dogwood를 오픈소스 정책 언어로 소개했다. Strands 블로그는 같은 정책 방식이 자체 호스트, 컨테이너, Kubernetes(EKS), AgentCore Runtime에서 돈다고 적어, AWS 클라우드 밖에서도 쓸 수 있음을 밝혔다. AgentCore 쪽 배포 예제에는 LangChain 판도 들어 있어, Strands Agents SDK가 아닌 프레임워크로 만든 에이전트도 Box에 넣을 수 있다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이름이 비슷해 헷갈리기 쉬운 점도 정리해 둔다. Strands Agents는 AWS가 2025년 5월 Apache 2.0으로 공개한 에이전트 개발 SDK이고, Strands Box는 같은 프로젝트 아래에서 나온 실행 통제 도구다. SDK가 에이전트를 만드는 쪽이라면 Box는 이미 만든 에이전트가 무엇에 닿는지를 정하는 쪽이다. 페블러스는 LangChain 예제가 들어 있다는 사실을 근거로, 두 층이 묶여 있지 않고 따로 쓸 수 있다고 읽는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        쓰기 전에 알아 둘 기본값도 하나 있다. AgentCore 시작 가이드는 Box 설치 프로그램이 사용 통계 수집을 기본으로 켠다고 적고, 끄려면 <code>box telemetry off</code>를 실행하라고 안내한다. AgentCore에서 쓰는 비용은 런타임, 이미지 빌드, 메모리, Box 게이트웨이, CloudWatch Logs, Bedrock 모델 호출에 각각 붙는다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 이 변화를 주목하는 이유</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스가 Strands Box에서 가장 눈여겨본 대목은 에이전트가 닿을 수 있는 범위가 파일 하나에 적힌다는 점이다. 어느 경로를 읽고 쓰는지, 어느 주소로 나가는지, 어떤 도구를 부르는지가 <code>profile.toml</code>과 정책 파일에 모인다. 이 파일은 저장소에 커밋하고, 변경을 검토하고, 이력을 남길 수 있다. 실제 판정은 요청마다 로그로 남는다. 선언한 범위와 실제로 일어난 접근을 나란히 대조할 재료가 생긴다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        데이터를 다루는 조직에 이 구조는 익숙한 질문을 다시 던진다. 사내 에이전트가 지금 어떤 데이터베이스, 어떤 API, 어떤 폴더에 닿고 있는지 한곳에 적혀 있는가. 그리고 그 기록이 실제 접근과 일치하는지 확인할 수 있는가. 도구 코드에 조건문으로 흩어진 권한은 두 질문 모두에 답하기 어렵다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        다만 3절의 단서가 같은 질문의 반대편을 보여 준다. 붙인 저장소 안의 파일 접근은 Box 정책 밖이고, 게이트웨이 로그에는 요청·응답 본문이 90일 남을 수 있으며, 정책을 집행하는 코드에도 결함이 나왔다. 규칙 파일이 있다는 사실과 데이터가 실제로 그 범위 안에서만 쓰였다는 사실은 따로 확인해야 한다. 감사 로그 자체가 민감한 데이터를 담는 저장소가 된다는 점도 데이터 관리 대상에 들어간다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.1</span>에이전트에게 데이터를 열기 전에 확인할 것</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Strands Box를 쓰든 쓰지 않든, 앞 절에서 확인한 사실에서 다음 네 가지 점검 항목이 나온다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>접근 범위가 한 파일에 적혀 있는가.</strong> 에이전트가 읽는 경로, 나가는 주소, 부르는 도구가 코드 곳곳이 아니라 검토 가능한 선언에 모여 있어야 바뀐 내역을 추적할 수 있다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>정책이 닿지 않는 경로를 알고 있는가.</strong> 붙인 저장소, 에이전트 자체의 파일 도구, MCP 서버처럼 Box 판정 밖에 있는 경로는 저장소 쪽 접근 통제로 따로 막아야 한다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>비밀을 에이전트가 쥐고 있지 않은가.</strong> 프로젝트의 <code>.env</code>나 MCP 설정에 적힌 키는 에이전트가 읽을 수 있다고 Limitations 문서는 적는다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>감사 로그의 보관 기간과 내용을 정했는가.</strong> 판정 기록은 필요하지만, 요청·응답 본문이 함께 남으면 그 로그도 개인정보·영업비밀 관리 대상이 된다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        범위도 밝혀 둔다. 페블러스는 Strands Box를 직접 설치해 돌려 보지 않았고, 동작 설명은 AWS 공지와 개발자 문서, Strands 블로그와 저장소 문서에 기댔다. AWS 오픈소스 블로그의 Strands Box 소개 원문은 본문을 불러오지 못해 인용하지 않았다. Strands Box와 AgentCore 지원은 프리뷰라 여기 적은 명령과 기본값은 정식 출시 전에 바뀔 수 있다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.2</span>같은 연재의 이전 글</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AI 에이전트 연재의 AG-1 갈래는 에이전트를 만드는 도구와 규격의 새 소식을 다룬다. 같은 갈래의 앞 글은 에이전트가 화면을 다룰 때의 허용 장치를, 바로 앞의 다른 갈래 글은 공개 모델의 안전 장치가 얼마나 쉽게 풀리는지를 다뤘다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><a href="/blog/vercel-ui-sdk-agent-bridge/ko/" class="underline">버셀 UI SDK 공개, 에이전트가 화면을 직접 다루는 Agent Bridge</a>: 같은 갈래(AG-1)의 앞 글이다. Agent Bridge도 <code>allow</code> 콜백이 없으면 지원 동작을 모두 받아들인다는 기본값을 다뤘다.</li>
+                        <li class="themeable-text leading-relaxed"><a href="/blog/artificial-analysis-safety-index-open-weights/ko/" class="underline">아티피셜 애널리시스 안전 지수, 프롬프트 하나에 공개 모델 거절 급락</a>: 모델 안쪽의 거절 장치가 시스템 프롬프트 하나에 무너지는 측정을 다뤘다. 모델 밖에서 행동을 막는 Strands Box와 짝을 이루는 주제다.</li>
+                    </ul>
+                </section>
+
+                <!-- 연재 허브 링크 -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link"><a href="/series/ai-agent/ko/" class="underline">AI 에이전트 연재</a>의 다른 글은 연재 허브에 모여 있다.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">공식 발표·문서</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">AWS. (2026-12-01). "<a href="https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-runtime-strands-box/" target="_blank" rel="noopener">Amazon Bedrock AgentCore Runtime now supports Strands Box</a>." AWS What's New.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">AWS. (2026-12). "<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html" target="_blank" rel="noopener">Runtime: Run agents in Strands Box (Preview)</a>." Amazon Bedrock AgentCore Developer Guide, Release notes.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">AWS. (2026). "<a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html" target="_blank" rel="noopener">Get started with Strands Box on AgentCore Runtime</a>." Amazon Bedrock AgentCore Developer Guide. CLI 흐름, 판정 로그 필드, private-vpc, 붙인 저장소 단서, 게이트웨이 로그 보관.</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">AWS. (2026-12-02). "<a href="https://aws.amazon.com/security/security-bulletins/2026-207-aws/" target="_blank" rel="noopener">Security Bulletin 2026-207-AWS: CVE-2026-141517</a>." AWS Security Bulletins.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Strands 프로젝트 자료</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">5.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://github.com/strands-agents/box" target="_blank" rel="noopener">strands-agents/box</a>." GitHub. README, Apache License 2.0, 지원 플랫폼. 12월 6일 확인.</span></li>
+                        <li><span class="ref-num">6.</span><span class="ref-body">Strands Agents. (2026-11-05). "<a href="https://strandsagents.com/blog/strands-box-linux-sandbox/" target="_blank" rel="noopener">Strands Box on Linux</a>." Strands Agents Blog. Dogwood 정책 예시(300초 자격 확인, 배포 쿨다운), 자격 증명 주입.</span></li>
+                        <li><span class="ref-num">7.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://strandsagents.com/docs/user-guide/box/limitations/" target="_blank" rel="noopener">Limitations</a>." Strands Box User Guide.</span></li>
+                        <li><span class="ref-num">8.</span><span class="ref-body">Strands Agents. (2026). "<a href="https://strandsagents.com/docs/user-guide/box/guides/deploy-to-agentcore-runtime/" target="_blank" rel="noopener">Run a Box shipment agent on AgentCore Runtime</a>." Strands Box User Guide.</span></li>
+                        <li><span class="ref-num">9.</span><span class="ref-body">AWS. (2025-05). "<a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-an-open-source-ai-agents-sdk/" target="_blank" rel="noopener">Introducing Strands Agents, an Open Source AI Agents SDK</a>." AWS Open Source Blog.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">보도</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">10.</span><span class="ref-body">Thomas, P. A. (2026-10-08). "<a href="https://www.csoonline.com/article/4232446/aws-takes-aim-at-runaway-ai-agent-behavior-with-strands-box-2.html" target="_blank" rel="noopener">AWS takes aim at runaway AI agent behavior with Strands Box</a>." CSO Online(InfoWorld 원게재). 파리크 제인, 툴리카 실 인용.</span></li>
+                        <li><span class="ref-num">11.</span><span class="ref-body">Dominguez, D. (2026-10-16). "<a href="https://www.infoq.com/news/2026/10/aws-strands-agents/" target="_blank" rel="noopener">AWS Introduces Strands Decider 2B and Strands Box</a>." InfoQ.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-06T11:11:41.935Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-06T11:21:35.442Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796555501935-rb9t42",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-06T11:34:16.193Z"
+            },
+            mainTitle: "AI 에이전트 문지기 Strands Box, 검사 밖 경로 여럿",
+            subtitle: "AWS가 시험 지원하는 도구로, 에이전트의 파일·명령·인터넷 요청을 규칙과 대조해 막지만 연결된 저장소 안은 검사하지 않는다",
+            pageTitle: "Strands Box란? AgentCore 에이전트 샌드박스의 규칙 통제 방식과 한계 정리 | 페블러스",
+            category: "business",
+            publishDate: "2026-12-07",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/aws-strands-box-agentcore/ko/",
+            tags: ["Strands Box", "AgentCore", "AWS", "AI 에이전트", "샌드박스", "에이전트 보안", "Dogwood", "데이터 접근 통제"],
+            faqs: [
+                {
+                    question: "Strands Box는 무엇인가?",
+                    answer: "AWS가 오픈소스로 공개한 AI 에이전트 샌드박스다. 운영체제 격리 위에 기본 거부 정책을 얹어, 에이전트가 여는 파일, 실행하는 명령, 보내는 네트워크 요청, 부르는 MCP 도구를 정책과 대조한 뒤 허용된 것만 통과시킨다. 코드는 GitHub strands-agents/box 저장소에 Apache License 2.0으로 공개돼 있다."
+                },
+                {
+                    question: "12월 1일 발표에서 새로 바뀐 것은 무엇인가?",
+                    answer: "Amazon Bedrock AgentCore Runtime이 Strands Box를 지원하게 됐다. 전에는 클라우드에서 Box를 돌리려면 직접 패키징하고 AWS 자원을 구성해야 했다. 이제 AgentCore CLI가 Box 프로젝트와 프로필, 전용 게이트웨이를 만들고, 로컬 시험과 배포를 명령 몇 개로 처리한다. AgentCore 문서는 이 기능을 프리뷰로 표기한다."
+                },
+                {
+                    question: "Dogwood는 무엇이고 어떤 규칙을 쓸 수 있나?",
+                    answer: "AWS가 만든 오픈소스 정책 언어다. 허용·금지 규칙에 직전 이력 조건을 붙일 수 있다. Strands 블로그의 예에서는 같은 주문의 자격 확인 응답이 최근 300초 안에 없으면 교체품 발송 요청을 거부하고, 배포가 연달아 세 번 실패하면 한동안 배포 요청을 막는다."
+                },
+                {
+                    question: "에이전트가 API 키를 쥐지 않는다는 것은 어떤 구조인가?",
+                    answer: "프로필에는 키를 어디서 읽을지만 적는다. 에이전트는 실제 키 대신 자리표시 값을 받고, Box가 요청을 허용하면 나가는 트래픽을 맡은 게이트웨이가 그 값을 실제 키로 바꿔 끼운다. AgentCore에서는 AgentCore 게이트웨이가 AgentCore Identity의 자격 증명을 붙인다."
+                },
+                {
+                    question: "컨테이너나 마이크로VM 격리와 무엇이 다른가?",
+                    answer: "컨테이너와 마이크로VM은 에이전트를 다른 작업과 떼어 놓지만, 격리된 공간 안에서 에이전트가 무엇을 열고 어디로 요청하는지는 정하지 않는다. Strands Box는 그 안쪽의 파일·명령·요청·도구 호출을 정책으로 판정한다. AgentCore에서는 세션별 마이크로VM 안에서 Box가 한 겹 더 검사하는 구조다."
+                },
+                {
+                    question: "Strands Box가 막지 못하는 것은 무엇인가?",
+                    answer: "공식 Limitations 문서는 Box가 자기 셸과 Python이 만지는 것만 판정한다고 적는다. 에이전트 자체의 파일 도구와 MCP 서버는 프로필이 허락한 파일에 모두 닿고, 프로젝트가 열려 있으면 .env 같은 키 파일도 읽힌다. AgentCore 문서는 세션에 붙인 저장소 안의 파일 접근도 Box 정책 밖이라고 밝힌다. 허용된 권한 안에서 내리는 나쁜 결정도 막지 못한다."
+                },
+                {
+                    question: "발표 직후 나온 보안 취약점은 무엇인가?",
+                    answer: "AWS는 12월 2일 보안 공지 2026-207-AWS(CVE-2026-141517)를 냈다. macOS에서 Box가 내부 상태를 보호하는 경로 검사가 경로를 글자로만 비교해, 다른 표기의 경로로 보호 영역 쓰기 권한이 통과할 수 있었다. 샌드박스 밖에서 사용자 권한으로 코드가 실행될 수 있는 문제였고, 0.2.0에서 고쳤다."
+                },
+                {
+                    question: "어떤 환경에서 쓸 수 있고 사용 조건은 어떤가?",
+                    answer: "README 기준 macOS 15 이상의 Apple 실리콘 Mac과 ARM64·x86-64 Linux를 지원하며 box CLI는 프리뷰다. Strands 블로그는 자체 호스트, 컨테이너, Kubernetes, AgentCore Runtime에서 같은 방식이 돈다고 적었다. 설치 프로그램은 사용 통계 수집을 기본으로 켜며, box telemetry off로 끌 수 있다."
+                },
+                {
+                    question: "데이터를 다루는 조직에 이 소식이 왜 중요한가?",
+                    answer: "에이전트가 닿는 경로·주소·도구가 검토 가능한 파일 하나에 선언되고, 실제 허용·거부 판정이 요청마다 로그로 남는다. 선언한 범위와 실제 접근을 대조할 수 있게 된다. 다만 정책 밖 경로가 있고 게이트웨이 로그에 요청·응답 본문이 남을 수 있어, 로그 자체도 데이터 관리 대상이 된다."
+                }
+            ]
+        });
+    </script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
