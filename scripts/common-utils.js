@@ -847,8 +847,12 @@ const PebblousPage = {
                     // Remove old meta lines and share placeholder
                     heroContainer.querySelectorAll('p.text-sm, .hero-meta-group, #share-buttons-placeholder, div[id="share-buttons-placeholder"]').forEach(el => el.remove());
 
-                    // Date
+                    // Date — 발행일. config.dateModified 가 발행일과 다른 실제 날짜(YYYY-MM-DD)면 최종 수정일을 나란히 표시.
+                    // 같은 값이 JSON-LD dateModified 에도 쓰인다(injectArticleSchema). 자리표시 값은 표시하지 않는다.
                     const date = config.publishDate || '';
+                    const isoDay = /^\d{4}-\d{2}-\d{2}/;
+                    const modified = (config.dateModified && isoDay.test(config.dateModified)
+                        && config.dateModified.slice(0, 10) !== date.slice(0, 10)) ? config.dateModified.slice(0, 10) : '';
 
                     // Publisher
                     const publisher = config.publisher || '';
@@ -878,7 +882,13 @@ const PebblousPage = {
                     metaDiv.className = 'hero-meta-group themeable-muted';
 
                     let parts = [];
-                    if (date) parts.push(`<span>${date}</span>`);
+                    if (date && modified) {
+                        const pubLabel = isEn ? 'Published' : '발행일';
+                        const modLabel = isEn ? 'Last updated' : '최종 수정일';
+                        parts.push(`<span class="hero-dates"><span>${pubLabel} <time datetime="${date}">${date}</time></span><span class="hero-dates-sep" aria-hidden="true">·</span><span>${modLabel} <time datetime="${modified}">${modified}</time></span></span>`);
+                    } else if (date) {
+                        parts.push(`<span>${date}</span>`);
+                    }
                     if (publisher) parts.push(`<span>${publisher}</span>`);
                     if (readTime) parts.push(`<span>${readTime}</span>`);
 
