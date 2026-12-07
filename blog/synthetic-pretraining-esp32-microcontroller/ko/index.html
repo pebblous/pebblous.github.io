@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>합성 사전학습 효과, ESP32-S3·RP2040 마이크로컨트롤러 재현 실험 분석 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="렌더링 이미지로 먼저 학습시킨 소형 이미지 분류기 5종을 ESP32-S3와 RP2040 칩에 올린 재현 연구입니다. 실제 사진을 모두 쓰면 합성 사전학습의 정확도 이득은 검출되지 않았고, 실제 사진을 10%만 쓸 때 가장 작은 모델이 2.7%포인트 올랐습니다.">
+    <meta name="keywords" content="합성 사전학습, ESP32-S3, RP2040, 마이크로컨트롤러 AI, TinyML, INT8 양자화, 합성데이터, 사전 등록 연구, TensorFlow Lite, 재현 연구">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="합성 사전학습">
+    <meta name="pb-search-keyword-forms" content="합성 사전학습|ESP32-S3">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="가짜 사진 합성 사전학습, 작은 AI 칩엔 헛수고일까?">
+    <meta property="og:description" content="렌더링 이미지로 먼저 학습시킨 소형 이미지 분류기 5종을 ESP32-S3와 RP2040 칩에 올린 재현 연구입니다. 실제 사진을 모두 쓰면 합성 사전학습의 정확도 이득은 검출되지 않았고, 실제 사진을 10%만 쓸 때 가장 작은 모델이 2.7%포인트 올랐습니다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ESP32-S3·RP2040 마이크로컨트롤러에서 합성 사전학습 효과를 재현한 연구 소개 이미지">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-08">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="가짜 사진 합성 사전학습, 작은 AI 칩엔 헛수고일까?">
+    <meta name="twitter:description" content="ESP32-S3·RP2040 재현 연구입니다. 실제 사진을 모두 쓰면 합성 사전학습의 이득은 검출되지 않았고, 실제 사진 10% 조건에서만 가장 작은 모델이 2.7%포인트 올랐습니다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/synthetic-pretraining-esp32-microcontroller/ko/image/index.png">
+    <meta name="twitter:image:alt" content="ESP32-S3·RP2040 마이크로컨트롤러에서 합성 사전학습 효과를 재현한 연구 소개 이미지">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=1fe961ea">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#what-was-built" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 분류기 5종·칩 2종 비교 설계</a></li>
+                    <li><a href="#how-verified" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 사전 등록과 기준 커널 대조</a></li>
+                    <li><a href="#full-data" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 실제 사진 전량 조건의 결과</a></li>
+                    <li><a href="#ten-percent" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 실제 사진 10% 조건의 결과</a></li>
+                    <li><a href="#why-open" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 기각된 설명 둘, 남은 가설 하나</a></li>
+                    <li><a href="#on-device-cost" class="block pl-4 themeable-toc-link transition-colors duration-200">6. ESP32-S3·RP2040 위의 지연과 에너지</a></li>
+                    <li><a href="#no-equal-real" class="block pl-4 themeable-toc-link transition-colors duration-200">7. 실측 데이터 동량 비교의 부재</a></li>
+                    <li><a href="#pebblous-view" class="block pl-4 themeable-toc-link transition-colors duration-200">8. 페블러스가 보는 실무 기준</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            렌더링한 가상 이미지로 먼저 학습시키는 합성 사전학습이 마이크로컨트롤러용 소형 이미지 분류기에서는 실제 사진이 충분할 때 정확도를 올리지 못했다는 재현 연구가 나왔다. 호주 RMIT 대학교의 아친티아 야다브(Achintya Yadav)는 11월 15일 arXiv에 올린 논문에서 분류기 5종을 합성 단계가 있을 때와 없을 때로 나눠 학습시키고, 8비트 정수(INT8)로 줄인 모델을 ESP32-S3와 RP2040 두 칩에 올려 정확도·지연시간·에너지를 측정했다. 재현 대상은 2018년 버드(Bird) 등이 장면 사진 6종 분류에서 합성 단계의 이득을 보고한 연구다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            실제 사진을 모두 쓴 주 모델에서 합성 단계의 효과는 +0.312%포인트였고, 95% 신뢰구간이 0을 포함했다. 저자가 원 연구에서 다시 계산해 기준으로 삼은 +1.6%포인트는 구간 밖에 있었다. 가장 작은 6만 1천 개 매개변수 CNN은 오히려 0.445%포인트 손해를 봤다. 실제 사진을 10%만 쓰자 같은 CNN이 시드 3개 평균 +2.715%포인트 올랐고, 16개 탐색 비교 가운데 다중비교 보정을 통과한 결과는 이것 하나였다. 합성 단계는 칩 위의 추론 시간과 에너지를 바꾸지 않았다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            확인이 필요한 점도 있다. 10% 조건의 이득이 왜 생기는지는 저자도 밝히지 못했고, 대안 설명 두 가지를 기각한 뒤 남은 가설은 검증되지 않았다. 합성 이미지 대신 실제 사진을 같은 양만큼 더한 비교 실험은 논문에 없다. 논문은 단독 저자의 심사 전 프리프린트이고, 데이터·가중치·펌웨어는 요청 시 제공한다고 적혀 있다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="what-was-built" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">야다브 논문, 버드 연구의 장면 분류를 분류기 5종·칩 2종으로 재현</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 제목은 「Does synthetic pre-training pay off on a microcontroller? Accuracy, latency and energy across two MCUs」(arXiv 2611.19931)다. 데이터는 버드 등이 Kaggle에 공개한 환경 인식 데이터셋으로, 장면 6종을 담은 실제 사진 2,995장과 렌더링 이미지 5,928장으로 이뤄져 있다. 합성 사전학습은 렌더링 이미지로 먼저 학습한 뒤 실제 사진으로 다시 학습(미세조정)하는 방식이고, 비교 대상은 렌더링 이미지 단계를 건너뛴 학습이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 모델 크기를 다섯 단계로 나눈 사다리를 만들었다. 맨 위(행 0)는 입력 224픽셀의 원래 폭 MobileNetV2이고, 행 1~3은 입력을 96픽셀로 고정한 채 MobileNetV2의 폭을 1.0·0.5·0.35로 줄였다. 맨 아래(행 4)는 48픽셀 입력을 받는 매개변수 6만 1천 개짜리 작은 CNN이다. 논문은 MobileNetV2 폭 0.35 모델(행 3, 매개변수 약 42만 개)을 주 모델로, 작은 CNN을 부 모델로 정했다. 행 0은 원 연구 수준의 이득이 이 실험 파이프라인에서 나오기는 하는지 확인하는 기준점(닻) 역할이다. 학습을 마친 모델은 INT8로 양자화해 두 마이크로컨트롤러에 올렸다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자가 마이크로컨트롤러 규모에서 원 연구의 이득이 사라질 수 있다고 본 이유는 둘이다. 하나는 용량이다. 매우 작은 CNN에서는 사전학습을 한 모델과 처음부터 학습한 모델의 차이가 학습을 다시 돌릴 때마다 생기는 편차 안에 들어간다는 선행 연구가 있다. 다른 하나는 정밀도다. 8비트 정수로 줄이는 양자화는 정확도를 깎는데, 초기화가 다른 두 모델에서 깎이는 양이 같다는 보장이 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        칩은 에스프레시프(Espressif)의 ESP32-S3(ESP32-S3-N16R8, 240MHz, 플래시 16MB·PSRAM 8MB)와 라즈베리파이 피코 H에 실린 RP2040(133MHz)이다. 모델마다 초기화 경로를 네 가지로 나눴고, 결과 비교의 중심은 합성 단계를 거친 경로(D)에서 거치지 않은 경로(B)를 뺀 정확도 차이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        네 경로의 구성은 이렇다. A는 무작위 가중치에서, B는 ImageNet 가중치에서 출발해 실제 사진으로만 학습한다. C와 D는 각각 A와 B처럼 출발하되 렌더링 이미지 5,928장으로 먼저 학습한다. B와 D는 출발점이 같고 합성 단계 하나만 다르므로, 둘의 차이가 합성 단계의 효과가 된다. 작은 CNN에는 공개된 ImageNet 가중치가 없어서 저자가 ImageNet의 10종 부분집합인 Imagenette로 직접 사전학습한 가중치에서 출발시켰고, 이 두 경로는 B′·D′로 따로 적었다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 760 340" class="w-full max-w-[700px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff); font-family: Pretendard, sans-serif;" role="img" aria-label="출발 가중치(무작위·ImageNet)와 합성 단계 유무를 두 축으로 둔 2x2 표. 무작위 가중치·합성 없음=A, ImageNet 가중치·합성 없음=B, 무작위 가중치·합성 있음=C, ImageNet 가중치·합성 있음=D. B와 D는 출발점이 같고 합성 단계만 달라 오른쪽에 그 차이가 합성 사전학습 효과라고 표시돼 있다.">
+                            <text x="380" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary,#111827)">네 가지 출발점 × 합성 단계 조합</text>
+
+                            <text x="245" y="48" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary,#4B5563)">무작위 가중치 출발</text>
+                            <text x="535" y="48" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-secondary,#4B5563)">ImageNet 가중치 출발*</text>
+
+                            <text x="50" y="105" text-anchor="middle" font-size="11.5" fill="var(--text-secondary,#4B5563)">합성 단계</text>
+                            <text x="50" y="121" text-anchor="middle" font-size="11.5" fill="var(--text-secondary,#4B5563)">없음</text>
+                            <text x="50" y="243" text-anchor="middle" font-size="11.5" fill="var(--text-secondary,#4B5563)">합성 단계</text>
+                            <text x="50" y="259" text-anchor="middle" font-size="11.5" fill="var(--text-secondary,#4B5563)">있음</text>
+
+                            <rect x="110" y="62" width="270" height="98" rx="8" fill="var(--text-muted,#6B7280)" fill-opacity="0.08" stroke="var(--text-muted,#6B7280)" stroke-opacity="0.5"/>
+                            <text x="126" y="92" font-size="22" font-weight="800" fill="var(--text-secondary,#4B5563)">A</text>
+                            <text x="126" y="116" font-size="12" fill="var(--text-secondary,#4B5563)">무작위 가중치</text>
+                            <text x="126" y="134" font-size="12" fill="var(--text-secondary,#4B5563)">실제 사진만 학습</text>
+
+                            <rect x="400" y="62" width="270" height="98" rx="8" fill="#F86825" fill-opacity="0.12" stroke="#F86825" stroke-width="2"/>
+                            <text x="416" y="92" font-size="22" font-weight="800" fill="#F86825">B</text>
+                            <text x="416" y="116" font-size="12" fill="var(--text-secondary,#4B5563)">ImageNet 가중치</text>
+                            <text x="416" y="134" font-size="12" fill="var(--text-secondary,#4B5563)">실제 사진만 학습</text>
+
+                            <rect x="110" y="200" width="270" height="98" rx="8" fill="var(--text-muted,#6B7280)" fill-opacity="0.08" stroke="var(--text-muted,#6B7280)" stroke-opacity="0.5"/>
+                            <text x="126" y="230" font-size="22" font-weight="800" fill="var(--text-secondary,#4B5563)">C</text>
+                            <text x="126" y="254" font-size="12" fill="var(--text-secondary,#4B5563)">무작위 가중치</text>
+                            <text x="126" y="272" font-size="12" fill="var(--text-secondary,#4B5563)">렌더링 2에폭 → 실제 사진</text>
+
+                            <rect x="400" y="200" width="270" height="98" rx="8" fill="#F86825" fill-opacity="0.12" stroke="#F86825" stroke-width="2"/>
+                            <text x="416" y="230" font-size="22" font-weight="800" fill="#F86825">D</text>
+                            <text x="416" y="254" font-size="12" fill="var(--text-secondary,#4B5563)">ImageNet 가중치</text>
+                            <text x="416" y="272" font-size="12" fill="var(--text-secondary,#4B5563)">렌더링 2에폭 → 실제 사진</text>
+
+                            <path d="M 672,111 L 690,111 L 690,249 L 672,249" fill="none" stroke="#F86825" stroke-width="2"/>
+                            <text x="705" y="180" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F86825" transform="rotate(90 705 180)">효과 = D − B</text>
+
+                            <text x="380" y="320" text-anchor="middle" font-size="10.5" fill="var(--text-muted,#6B7280)">* 소형 CNN(행 4)은 ImageNet 대신 Imagenette로 사전학습 — 경로 B′·D′</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 — 논문의 경로 A·B·C·D 설계. 출발 가중치가 같은 B와 D의 차이가 합성 사전학습 효과다. | 출처: <a href="https://arxiv.org/abs/2611.19931" target="_blank" rel="noopener" class="underline">arXiv:2611.19931</a>
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실제 사진은 Kaggle 공개본 3,013장에서 중복 18장을 걸러 낸 2,995장이다. 저자는 이를 10개 분할(fold)로 나눠, 한 분할(약 300장)로 평가하고 나머지 아홉 분할로 학습하는 일을 열 번 되풀이했다. 평가 사진 한 장이 약 0.33%포인트에 해당하므로, 뒤에 나오는 1%포인트 안팎의 차이는 분할당 사진 서너 장의 차이다. 렌더링 이미지는 합성 단계에만 쓰여 평가에는 들어가지 않는다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="how-verified" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">OSF 사전 등록과 TensorFlow Lite 기준 커널 대조로 검증</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 학습을 시작하기 전인 2026년 8월 13일 분석 계획을 공개 연구 등록소 OSF에 올렸다. 결과를 본 뒤 검정 방법을 바꾸는 일을 막는 절차다. 확증 검정 4개는 등록한 대로 보고했고, 나머지 분석은 탐색으로 따로 표시했다. 10월 5일에는 탐색 분석을 추가한 부록 등록을 남겼다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 번째 검증은 칩이 계산한 값 자체다. 저자는 호스트 컴퓨터에서 매긴 정확도를 그대로 믿지 않고, 칩의 출력을 TensorFlow Lite 기준 커널(연산의 표준 구현)과 원소 단위로 맞대 봤다. ESP32-S3에서는 에스프레시프의 최적화 라이브러리 ESP-NN 1.3.1의 depthwise 합성곱 커널이 작업 버퍼 밖에 값을 써서 보드가 멈췄다. 저자가 이 버그를 고친 뒤에야 칩 출력이 기준 커널과 정확히 일치했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문에 따르면 이 버그는 ESP-NN 1.4.1에서 사라졌지만 커밋 메시지에는 언급이 없다. 저자는 다른 커널 결함 세 가지를 따로 찾아 에스프레시프에 신고했고, 하나는 공개 풀 리퀘스트로 병합됐다고 적었다. RP2040은 전역 평균 풀링(MEAN) 연산부터 기준 커널과 어긋났고, 원인은 밝혀지지 않았다. 호스트에서 정확도를 채점할 때 흔히 쓰는 TensorFlow Lite 기본 인터프리터도 기준 커널과 달랐다. 이미지 300장 가운데 65장에서 출력 벡터가 한 단계 이상 차이 났다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="full-data" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실제 사진 전량 조건, MobileNetV2 주 모델의 합성 단계 효과 +0.312%포인트</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        버드 등의 원 논문은 합성 단계의 이득을 평균 +7.15%포인트로 보고했다. 이 값은 분류 머리의 폭을 2~4,096 뉴런까지 넓게 바꾼 결과의 평균이라 잡음이 크다. 야다브는 분석 계획을 등록하기 전에 폭 8~256 뉴런을 대표 범위로 정하고 원 논문 표에서 평균을 다시 계산했다. 그 값이 +1.587%포인트였고, 이를 반올림한 +1.6%포인트를 재현 여부를 가늠할 기준으로 삼았다. 대표 범위를 고른 것은 저자의 판단이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        야다브는 +7.15%포인트를 그대로 쓰지 않은 까닭도 적었다. 원 연구는 합성 단계가 없는 쪽을 50에폭, 있는 쪽을 10에폭 학습시켜 두 쪽의 학습 길이가 달랐다. 평균도 폭 범위의 양 끝이 끌어올렸다. 뉴런 2개와 4개에서 합성 단계가 없는 쪽의 정확도는 18.69%와 27.32%에 그쳤다. 이번 재현에서는 모든 경로가 실제 사진으로 같은 42에폭을 학습했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        등록한 확증 검정은 넷이다. 주 검정은 행 3의 INT8 차이가 +1.6%포인트를 배제하는지 묻고, 부 검정은 행 4에서 같은 차이를 잰다. 닻 검정은 행 0에서 실제 사진 25%로 학습할 때 합성 단계의 이득이 나타나기는 하는지 float32로 본다. 양자화 영향 검정은 float32에서의 효과와 INT8에서의 효과가 다른지를 차이의 차이로 계산한다. 표의 차이는 합성 단계를 거친 쪽에서 거치지 않은 쪽을 뺀 정확도다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">검정</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">조건</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">차이(%포인트)</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">95% 신뢰구간</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">판정</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">닻</td><td class="py-3 pr-4 align-top">행 0, float32, 실제 사진 25%</td><td class="py-3 pr-4 align-top">−1.068</td><td class="py-3 pr-4 align-top">−1.945 ~ −0.191</td><td class="py-3 align-top">합성 단계 쪽이 낮음(p=0.022)</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">주</td><td class="py-3 pr-4 align-top">행 3 MobileNetV2 0.35, INT8, 전량, 시드 3개</td><td class="py-3 pr-4 align-top">+0.312</td><td class="py-3 pr-4 align-top">−0.849 ~ +1.472</td><td class="py-3 align-top">차이 검출 안 됨, +1.6은 구간 밖(p=0.559)</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">부</td><td class="py-3 pr-4 align-top">행 4 CNN 6만 1천, INT8, 전량, 시드 3개</td><td class="py-3 pr-4 align-top">−0.445</td><td class="py-3 pr-4 align-top">−0.807 ~ −0.084</td><td class="py-3 align-top">합성 단계 쪽이 낮음(보정 p=0.042)</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">양자화 영향</td><td class="py-3 pr-4 align-top">행 3, float32 효과 − INT8 효과</td><td class="py-3 pr-4 align-top">−0.267</td><td class="py-3 pr-4 align-top">−1.554 ~ +1.020</td><td class="py-3 align-top">차이 검출 안 됨(p=0.650)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        주 모델의 신뢰구간은 0을 포함하면서 +1.6%포인트를 포함하지 않는다. 원 연구 수준의 이득은 이 설정에서 재현되지 않았다. 작은 CNN에서는 합성 단계가 통계적으로 유의한 손해로 나타났고, 저자는 이를 음의 전이로 보고했다. 양자화 검정은 INT8로 줄이는 과정이 합성 단계의 효과를 키우거나 줄인다는 증거를 찾지 못했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정확도 자체로 보면 차이는 더 작게 느껴진다. 주 모델은 합성 단계를 거친 쪽이 평균 89.76%, 거치지 않은 쪽이 89.45%였다. 논문은 신뢰구간 상한이 평가 분할 300장당 사진 약 네 장에 해당해 +1.6%포인트에 못 미친다고 적었다. 작은 CNN은 76.08% 대 76.53%로, 분할당 약 1.3장 차이였다. 닻 검정에서도 합성 단계를 거친 쪽이 90.92%로 거치지 않은 쪽 91.99%보다 낮았고, 열 분할 가운데 합성 단계 쪽이 앞선 분할은 하나도 없었다. 저자는 닻과 부 검정의 손해를 이미 사전학습된 출발점과 견준 음의 전이로만 읽었고, 그 이상의 해석은 덧붙이지 않았다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="ten-percent" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실제 사진 10% 조건, 6만 1천 매개변수 CNN만 +2.715%포인트</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 등록 검정과 별도로 실제 사진을 10%·25%·50%·100%로 줄여 가며 합성 단계의 효과를 측정했다. 이 비율 분석은 탐색 분석이라 등록 검정과 수치가 같지 않다. 예를 들어 주 모델의 100% 조건은 등록 검정에서 +0.312%포인트, 비율 분석에서 −0.135%포인트로 나왔다. 비율은 각 분할의 학습용 실제 사진 가운데 쓴 몫이고, 평가 분할은 늘 그대로다. 실제 사진 10%면 분할당 약 270장으로 학습한 셈이다. 아래 표의 마지막 열은 평가 분할 10개 가운데 합성 단계 쪽이 앞선 분할의 수다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-8">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">모델</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">실제 사진</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">INT8 차이(%포인트)</th>
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">95% 신뢰구간</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">앞선 분할</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 3 MobileNetV2 0.35</td><td class="py-3 pr-4 align-top">10%</td><td class="py-3 pr-4 align-top">−0.233</td><td class="py-3 pr-4 align-top">−1.933 ~ +1.467</td><td class="py-3 align-top">5/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 3</td><td class="py-3 pr-4 align-top">25%</td><td class="py-3 pr-4 align-top">−0.470</td><td class="py-3 pr-4 align-top">−2.989 ~ +2.049</td><td class="py-3 align-top">2/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 3</td><td class="py-3 pr-4 align-top">50%</td><td class="py-3 pr-4 align-top">−0.433</td><td class="py-3 pr-4 align-top">−2.503 ~ +1.637</td><td class="py-3 align-top">3/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 3</td><td class="py-3 pr-4 align-top">100%</td><td class="py-3 pr-4 align-top">−0.135</td><td class="py-3 pr-4 align-top">−2.053 ~ +1.784</td><td class="py-3 align-top">5/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 4 CNN 6만 1천</td><td class="py-3 pr-4 align-top">10%</td><td class="py-3 pr-4 align-top">+2.715(시드 3개 평균, 단일 시드 +3.438)</td><td class="py-3 pr-4 align-top">+1.604 ~ +3.826</td><td class="py-3 align-top">10/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 4</td><td class="py-3 pr-4 align-top">25%</td><td class="py-3 pr-4 align-top">+0.868</td><td class="py-3 pr-4 align-top">−0.684 ~ +2.420</td><td class="py-3 align-top">8/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 4</td><td class="py-3 pr-4 align-top">50%</td><td class="py-3 pr-4 align-top">+0.134</td><td class="py-3 pr-4 align-top">−1.226 ~ +1.493</td><td class="py-3 align-top">4/10</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-4 align-top">행 4</td><td class="py-3 pr-4 align-top">100%</td><td class="py-3 pr-4 align-top">−0.067</td><td class="py-3 pr-4 align-top">−0.864 ~ +0.730</td><td class="py-3 align-top">3/10</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        움직인 조건은 하나였다. 작은 CNN에 실제 사진 10%만 줬을 때 합성 단계의 효과는 시드 3개 평균 +2.715%포인트였고, 평가 분할 10개 모두에서 합성 단계 쪽이 앞섰다. 첫 시드 기준으로 정확도는 62.40%에서 65.84%로 올랐고, 분할마다 사진 6~19장을 더 맞혔다. 실제 사진을 25%로 늘리면 +0.868%포인트로 줄었고, 50%에서 +0.134%포인트, 100%에서는 사라졌다. 저자는 16개 탐색 비교에 벤저민-호흐베르크 보정(위양성률 5%)을 걸었고, 통과한 것은 이 결과 하나였다(원시 p=0.0004, 보정 p=0.006).
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        움직이지 않은 조건은 주 모델이다. MobileNetV2 폭 0.35 모델은 실제 사진 10%에서 100%까지 어느 구간에서도 신뢰구간이 0을 포함했다. 같은 10% 조건이라도 모델 크기에 따라 결과가 갈렸다. 두 번째 학습 방식으로 한 비교와 전 구간 추세 검정 등 나머지 15개 탐색 비교는 보정 뒤 모두 기각됐다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 결과에는 단서가 하나 붙는다. 작은 CNN은 두 경로 모두 Imagenette 가중치라는 약한 출발점에서 시작했다. 실제 사진을 100%에서 10%로 줄이자 합성 단계가 없는 쪽(B′)의 정확도는 13.66%포인트 떨어졌다. 그래서 등록한 설계만으로는 이 이득이 실제 사진이 모자라서 생긴 것인지, 출발점이 약해서 생긴 것인지 가를 수 없었고, 저자는 이를 가르려고 추가 통제 실험을 했다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="why-open" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">10% 조건 이득의 원인, 약한 시작점·라벨 가설 기각 뒤 미해결</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 10% 조건의 이득을 설명할 후보 두 가지를 통제 실험으로 시험했다. 첫째는 합성 단계 없이 시작하는 쪽의 출발점이 약해서 생긴 차이라는 설명이다. 저자는 주 모델을 Imagenette 가중치로 다시 시작시키는 가교 실험을 했고, 10% 조건 차이는 −0.056%포인트로 양수가 나오지 않았다. 이 가교 모델도 Imagenette 출발 탓에 합성 단계가 없는 쪽의 정확도가 약 20%포인트 낮아져 출발점이 약하기는 마찬가지였지만, 결과는 작은 CNN이 아니라 주 모델을 닮았다. 출발점이 약하다는 것만으로는 이득이 설명되지 않는다는 것이 저자의 판단이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        둘째는 합성 이미지의 클래스 라벨이 정보를 줬다는 설명이다. 저자가 합성 이미지의 라벨을 무작위로 뒤섞고 같은 실험을 반복하자 10% 조건 이득은 +3.104%포인트로 거의 그대로였다. 라벨이 맞는지는 이득과 관계가 없었다. 논문은 이 결과를 합성 이미지 자체의 성질이나 추가 학습량이 원인일 수 있다는 쪽으로 해석했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자가 남긴 가설은 렌더링 세트의 장면 다양성이다. 렌더링 이미지는 카메라 23곳에서 5도 간격으로 돌려 찍은 것이라 장면 변화가 적고, 이것이 약한 데이터 증강처럼 작동해 실제 사진이 적을 때만 효과를 냈을 수 있다는 내용이다. 논문은 이 가설을 검증하지 않았고, 원인을 열린 질문으로 남겼다. 저자는 통제 실험의 한계도 적었다. 가교 모델은 96픽셀, 작은 CNN은 48픽셀 이미지를 받으므로, 이번 실험으로는 모델 구조의 차이와 입력 해상도의 차이를 떼어 볼 수 없다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="on-device-cost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">ESP32-S3 152.7밀리초·RP2040 1.80초, 합성 단계는 추론 비용에 영향 없음</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        ESP32-S3에서 주 모델은 이미지 한 장을 152.7밀리초에 분류했고, 유휴 전력을 뺀 에너지는 16.3밀리줄이었다. 작은 CNN은 54.1밀리초·6.7밀리줄이었다. 같은 주 모델이 RP2040에서는 1.80초·27.3밀리줄로, ESP32-S3보다 약 11.8배 느렸다. 가장 큰 MobileNetV2 폭 1.0 모델(입력 96픽셀)은 모델 파일이 2.72MB라 RP2040의 플래시 영역을 949KB 넘었고, 펌웨어로 묶이지 않아 올리지 못했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        합성 단계를 거친 모델과 거치지 않은 모델은 구조가 같아서 칩 위 비용도 같았다. 저자는 에너지 ±1%, 지연시간 ±100마이크로초를 허용폭으로 미리 정했고, 실제 차이는 에너지 0.1%, 지연시간 28마이크로초로 허용폭 안에 들었다. 합성 단계의 비용은 오프라인 학습에서만 생겼다. 체크포인트 하나에 GPU로 약 4.3초, 체크포인트 14개 전체로 911.8초가 들었다.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="no-equal-real" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실측 데이터를 같은 양 더한 비교, 야다브 논문에는 부재</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문에는 렌더링 이미지 5,928장 대신 실제 사진을 같은 양만큼 더 넣어 학습한 비교군이 없다. 실제 사진은 2,995장으로 고정돼 있고, 실험은 그 안에서 비율을 줄이는 방향으로만 움직였다. 합성 단계에 쓴 학습량을 실제 사진에 쓰면 어떻게 되는지는 이 논문으로 답할 수 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        학습량도 완전히 같지는 않다. 모든 경로가 실제 사진으로 42에폭을 학습하지만, 합성 단계를 거치는 경로(D)는 렌더링 이미지로 2에폭을 먼저 돈다. 실제 사진을 전부 쓸 때 경로 D는 경로 B보다 최적화 단계를 약 10% 더 밟고(3,570단계에 372단계 추가), 저자는 이 추가분을 합성 단계라는 처치의 일부로 받아들였다. 실제 사진으로 같은 만큼 더 학습한 경로가 없으므로, 5절의 라벨 실험이 남긴 '추가 학습량' 설명도 이 설계 안에서는 따로 시험되지 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        가장 가까운 대체 자료는 4절의 비율 분석이다. 실제 사진을 10%에서 100%로 늘린 것은 실제 데이터를 더하는 쪽의 효과를 간접으로 보여 준다. 작은 CNN에서 실제 사진이 늘수록 합성 단계의 효과는 +2.715에서 −0.067%포인트로 줄었다. 다만 이 비교는 합성 단계 유무의 차이를 각 비율에서 잰 것이라, 같은 양의 합성 이미지와 실제 사진을 맞바꾼 비교와는 성격이 다르다.
+                    </p>
+                </section>
+
+                <!-- Section 8 -->
+                <section id="pebblous-view" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">8</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 보는 실무 기준, 실제 데이터가 모자란 자리부터 진단</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 합성데이터를 붙이기 전에 실제 데이터의 어디가 모자란지부터 진단해야 한다는 원칙을 써 왔다. 야다브 논문의 결과는 이 순서와 맞는다. 저자의 결론은 합성 단계가 실제 데이터가 부족할 때 주로 값을 한다는 것이고, 실제 사진이 충분한 조건에서는 이득이 검출되지 않았으며 가장 작은 모델에서는 손해가 났다. 페블러스가 보기에 "합성데이터를 더하면 정확도가 오른다"는 일반론은 이 논문 기준으로 조건이 빠진 문장이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        엣지 기기용 모델을 만드는 쪽에서 이 논문을 기준으로 점검할 항목은 셋이다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6" style="list-style:none;margin-left:0;">
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>실제 데이터가 얼마나 모자란가</strong>. 이 실험에서 이득이 확인된 것은 실제 사진 10% 조건, 분할당 학습 사진 약 270장 규모뿐이었다. 실제 데이터를 일부 떼어 학습 곡선을 그려 보면 합성 단계가 들어갈 자리가 있는지 먼저 알 수 있다</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>모델 크기에 따라 따로 측정했는가</strong>. 같은 10% 조건에서 작은 CNN은 올랐고 MobileNetV2 폭 0.35 모델은 움직이지 않았다. 한 모델의 결과를 다른 크기 모델로 옮기지 않는다</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1" style="color: #F86825;">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>정확도를 칩 위에서 확인했는가</strong>. 저자는 양자화 모델의 정확도를 호스트 점수가 아닌 실제 보드나 기준 커널로 확인해야 한다고 결론지었다. ESP-NN 버그와 호스트 인터프리터의 65장 불일치가 그 근거다</span>
+                        </li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 결과의 범위는 좁다. 데이터셋은 장면 6종 하나이고, 렌더링 세트는 다양성이 낮으며, 10% 조건 이득의 원인은 풀리지 않았다. 페블러스는 이 논문을 합성 사전학습이 쓸모없다는 증거로 보지 않고, 효과가 실제 데이터의 양과 모델 크기라는 조건에 묶여 있다는 측정 사례로 본다.
+                    </p>
+                </section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">
+                            BibTeX
+                        </button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">
+                            RIS
+                        </button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">논문</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Yadav, A. (2026). "<a href="https://arxiv.org/abs/2611.19931" target="_blank" rel="noopener">Does synthetic pre-training pay off on a microcontroller? Accuracy, latency and energy across two MCUs</a>." arXiv:2611.19931(v1, 2026-11-15 제출).</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Bird, J. J., Faria, D. R., Ekárt, A., Ayrosa, P. P. S. (2020). "<a href="https://ieeexplore.ieee.org/document/9199968" target="_blank" rel="noopener">From Simulation to Reality: CNN Transfer Learning for Scene Classification</a>." 2020 IEEE 10th International Conference on Intelligent Systems (IS).</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">데이터·사전 등록</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">3.</span><span class="ref-body">Bird, J. J. (2020). "<a href="https://www.kaggle.com/datasets/birdy654/environment-recognition-simulation-to-reality" target="_blank" rel="noopener">Scene Classification: Simulation to Reality</a>." Kaggle.</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">Yadav, A. (2026). 분석 계획 사전 등록. <a href="https://doi.org/10.17605/OSF.IO/BPQGA" target="_blank" rel="noopener">OSF Registries, DOI: 10.17605/OSF.IO/BPQGA</a>.</span></li>
+                    </ul>
+                </section>
+
+                <!-- 연재 허브 링크 -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link"><a href="/series/synthetic-data/ko/" class="underline">합성데이터 연재</a>의 한 편이다. 같은 연재의 다른 글은 연재 허브에 모여 있다.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- Series / Hub Notice -->
+                <div class="themeable-card rounded-xl p-6 mt-8 mb-8" style="border-left: 4px solid #F86825;">
+                    <p class="text-sm font-bold themeable-heading mb-2">📚 합성데이터 연재</p>
+                    <p class="text-sm themeable-text leading-relaxed">
+                        합성데이터로 학습한 모델이 실제 데이터에서도 통하는 조건을 수학으로 증명한 논문은 이전 글 <a href="/blog/synthetic-data-training-transfer-conditions/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 학습 AI, 언제 실제 사진에서도 통할까?</a>에서 다뤘다. 합성 이미지를 물체 검출 데이터셋에 더했을 때 데이터셋마다 성능이 오르고 내린 실험은 <a href="/blog/flux-fill-synthetic-augmentation-object-detection/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">FLUX.1-Fill 합성 이미지 증강, 데이터셋 넷은 상승·둘은 하락</a>에 있다. 연재의 모든 글은 <a href="/series/synthetic-data/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 연재 허브</a>에 있다.
+                    </p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-07T11:07:34.203Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-07T11:15:40.079Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796641654204-yl7atn",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-07T11:35:14.994Z"
+            },
+            mainTitle: "가짜 사진 합성 사전학습, 작은 AI 칩엔 헛수고일까?",
+            subtitle: "ESP32-S3 칩에 올린 AI 실험, 진짜 사진을 다 쓰면 정확도는 제자리이고 10%만 쓰면 작은 모델만 2.7%포인트 상승",
+            pageTitle: "합성 사전학습 효과, ESP32-S3·RP2040 마이크로컨트롤러 재현 실험 분석 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-08",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/synthetic-pretraining-esp32-microcontroller/ko/",
+            tags: ["합성 사전학습", "ESP32-S3", "RP2040", "마이크로컨트롤러 AI", "TinyML", "INT8 양자화", "합성데이터", "재현 연구"],
+            faqs: [
+                {
+                    question: "합성 사전학습은 무엇인가?",
+                    answer: "렌더링한 가상 이미지로 모델을 먼저 학습시킨 뒤 실제 사진으로 다시 학습시키는 방식이다. 이 논문은 버드 등의 2018년 연구가 장면 사진 6종 분류에서 보고한 합성 단계의 이득이 마이크로컨트롤러용 소형 분류기에서도 나오는지 재현했다."
+                },
+                {
+                    question: "실제 사진을 모두 쓰면 합성 사전학습의 효과는 얼마였나?",
+                    answer: "주 모델(MobileNetV2 폭 0.35, INT8)에서 +0.312%포인트였고 95% 신뢰구간은 −0.849~+1.472로 0을 포함했다. 저자가 원 연구에서 다시 계산한 기준값 +1.6%포인트는 구간 밖이었다. 매개변수 6만 1천 개 CNN은 −0.445%포인트로 통계적으로 유의한 손해를 봤다."
+                },
+                {
+                    question: "어떤 조건에서 합성 사전학습이 정확도를 올렸나?",
+                    answer: "실제 사진을 10%만 쓴 작은 CNN에서 시드 3개 평균 +2.715%포인트(95% 신뢰구간 +1.604~+3.826)였다. 16개 탐색 비교 가운데 다중비교 보정을 통과한 결과는 이것 하나다. 실제 사진을 25%로 늘리면 +0.868%포인트로 줄었고 100%에서는 사라졌다. 같은 10% 조건에서 MobileNetV2 주 모델은 움직이지 않았다."
+                },
+                {
+                    question: "10% 조건에서 이득이 생긴 이유는 밝혀졌나?",
+                    answer: "밝혀지지 않았다. 저자는 출발점이 약해서라는 설명을 Imagenette 가교 실험으로, 합성 라벨이 정보를 줬다는 설명을 라벨 뒤섞기 실험으로 기각했다. 남은 가설은 렌더링 세트의 장면 다양성이 낮아 약한 데이터 증강처럼 작동했다는 것이고, 검증되지 않았다."
+                },
+                {
+                    question: "ESP32-S3와 RP2040에서 모델은 얼마나 빨랐나?",
+                    answer: "ESP32-S3에서 주 모델은 이미지 한 장에 152.7밀리초·16.3밀리줄, 작은 CNN은 54.1밀리초·6.7밀리줄이었다. RP2040에서 주 모델은 1.80초·27.3밀리줄로 약 11.8배 느렸다. MobileNetV2 폭 1.0 모델은 RP2040 플래시 용량을 넘어 올리지 못했다."
+                },
+                {
+                    question: "합성 사전학습을 하면 칩 위 추론이 느려지나?",
+                    answer: "아니다. 모델 구조가 같아 에너지 차이 0.1%, 지연시간 차이 28마이크로초로 미리 정한 허용폭 안에 들었다. 비용은 오프라인 학습에서만 생겼고, 체크포인트 하나에 GPU로 약 4.3초였다."
+                },
+                {
+                    question: "칩 위 정확도를 따로 확인해야 하는 이유는 무엇인가?",
+                    answer: "저자가 칩 출력을 TensorFlow Lite 기준 커널과 대조하자 ESP32-S3는 ESP-NN 1.3.1의 메모리 오버런 버그를 고친 뒤에야 일치했고, RP2040은 전역 평균 풀링 연산부터 어긋났다. 호스트의 기본 인터프리터도 이미지 300장 중 65장에서 기준 커널과 출력이 달랐다. 저자는 양자화 모델 정확도를 실제 보드나 기준 커널로 확인하라고 결론지었다."
+                },
+                {
+                    question: "합성 이미지 대신 실제 사진을 같은 양 더한 비교가 있나?",
+                    answer: "없다. 실제 사진은 2,995장으로 고정돼 있고, 실험은 실제 사진 비율을 10~100%로 바꾸며 합성 단계 유무의 차이를 측정했다. 이 비율 분석이 가장 가까운 대체 자료다."
+                },
+                {
+                    question: "이 연구의 한계는 무엇인가?",
+                    answer: "단독 저자의 심사 전 프리프린트이고, 데이터셋은 장면 6종 하나다. 데이터·가중치·펌웨어는 요청 시 제공한다고 적혀 있다. 10% 조건 이득의 원인은 풀리지 않았고, RP2040의 기준 커널 불일치도 원인이 밝혀지지 않았다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
