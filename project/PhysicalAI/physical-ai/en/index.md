@@ -1,388 +1,204 @@
 ---
-title: What Is a VLA (Vision-Language-Action) Model?
-subtitle: Physical AI Model Evolution & Data Strategy (2026 Edition)
+title: What Is a VLA? How Robots See, Understand, and Move
+subtitle: Inputs and outputs of physical AI models, and the data robots learn from
 date: 2025-12-27
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# What Is a VLA (Vision-Language-Action) Model?
+# What Is a VLA? How Robots See, Understand, and Move
 
-_Physical AI Model Evolution & Data Strategy (2026 Edition)_
+_Inputs and outputs of physical AI models, and the data robots learn from_
 
-## Executive Summary
+# What Is a VLA? How Robots See, Understand, and MoveInputs and outputs of physical AI models, and the data robots learn from
 
-> [!callout]
-> **Physical AI** is the technology that lets robots, self-driving cars, and smart factories perceive and act in the real world. Its brain has evolved from text-only LLMs, through vision-added VLMs, to **VLA (Vision-Language-Action)** models that also output actions. This guide maps where that evolution stands today — and why the real contest is fought not over hardware, but over data.
+A **VLA (Vision-Language-Action) model** takes camera video (Vision) and an instruction in words such as “put the cup on the tray” (Language), and outputs numbers that say how the robot arm should move next (Action). It does not answer once and stop: it moves a little, looks again and decides the next motion, over and over at short intervals.
 
-> Since we published the first edition in late 2025, VLA has moved from "research demo" to a full-blown **foundation-model race**. General-purpose robot models such as π0, GR00T, Gemini Robotics, and Helix arrived in quick succession, and humanoids have left the lab to work on real automotive assembly lines. Yet every one of these models grows by consuming **millions of real-robot manipulation episodes**. The three challenges the first edition laid out — heterogeneity, the Sim-to-Real Gap, and scarcity — remain the bottleneck even now that the models have grown far larger.
+First published December 27, 2025, and revised in July and December 2026. The first edition is kept in the [archive](../archive/2025-12/en/).
 
-> In 2026, as humanoids step onto factory floors, the question facing manufacturing, logistics, and drone companies converges on one thing: "How do we turn our field data into a form AI can actually learn from?" Pebblous's [DataClinic](https://dataclinic.ai), [Data Greenhouse](/project/DataGreenhouse/data-greenhouse-strategy/en/), and [PebbloSim](/project/PebbloSim/pebblosim-design-strategy/en/) address exactly this point — sensor fusion, synthetic data, edge-case coverage, and edge optimization. This is a comprehensive guide that runs from the basic concepts, through the latest VLA landscape and data strategy, to 2026 industry trends and eight in-depth reports.
+1. 1 · SEEVideo and body stateWrist and head camera video, plus the robot's own state (joint angles, how wide the gripper is open)
+2. 2 · UNDERSTAND"Put the cup on the tray"Links "cup" and "tray" in the instruction to objects in the video. This part is usually a vision-language model (VLM).
+3. 3 · MOVEOutputs an action chunkJoint targets and gripper open/close for the next one to two seconds, as rows of numbers. `[0.12, −0.40, …, grip 0.8]` × several steps
+4. 4 · LOOK AGAINCheck the resultNew video shows whether the cup slipped or touched the tray, and the next chunk is chosen.
 
-<!-- stat-card -->
-**🔄 **This is a fully revised, July 2026 update of the original December 2025 edition.**
-                            It reflects the latest VLA foundation models (π0, GR00T, Gemini Robotics, Helix), verified cases of humanoid commercialization, and refreshed market and investment figures.
-                            The original is preserved unchanged in the [archived edition](../archive/2025-12/en/).**
+From 4 it goes back to 1 and repeats until the cup is on the tray.
 
-<!-- stat-card -->
-**77.6%** — Investment flowing to the robot "brain" — Share of 2025 robotics investment going to the AI brain (models & software) rather than hardware (New Market Pitch)
+***Figure 1. One loop of a VLA.** It takes video and an instruction, outputs a short chunk of motion, then looks at the result and decides the next motion. Chunk length differs by model. AIRoA-0, for example, outputs 32 steps on a 20 Hz grid, or 1.6 seconds of motion, at a time ([AIRoA-0 technical report, Sec. 4.1](https://arxiv.org/abs/2611.03815)).*
 
-<!-- stat-card -->
-**1M+** — Robot trajectories for VLA training — Open X-Embodiment: real-robot manipulation trajectories pooled across 21 institutions and 22 robots (arXiv:2310.08864)
+## What goes into a VLA, and what comes out
 
-<!-- stat-card -->
-**~60%↓** — Drop in data-collection cost — Teleoperation cost fell from $340/hour (2024) to $118–200 (2026). The bottleneck moved from equipment to quality
+A VLA takes three things. The first is **video**: cameras on the robot's head or wrist show the current scene. The second is an **instruction**, a single sentence such as "Put the cup on the tray." The third is the **robot's own state**: how far each joint is bent and how wide the gripper is open. For a person, that is seeing, hearing what to do, and knowing where your arm is without looking.
 
-<!-- stat-card -->
-**54%** — China's industrial-robot share — Of 542K new installations worldwide in 2024, China accounted for 295K (IFR World Robotics 2025)
+What comes out is not text but **motion values**: target angles for each joint, or changes in the gripper tip's position and rotation, and how much to open or close the gripper. The robot's controller takes these numbers and drives the motors.
 
-## What Is Physical AI?
+Inside, many VLAs use a vision-language model (VLM) as the trunk and attach a separate part that produces motion. AIRoA-0, released in November 2026, is one example. It starts from the public π0.5 checkpoint and consists of a SigLIP image encoder, a Gemma 2B language model and a 300-million-parameter action expert ([technical report, Sec. 4.1](https://arxiv.org/abs/2611.03815)). The ability to understand words and pictures is borrowed from the VLM. How to move a hand is learned fresh from motion data (robot logs or human demonstrations).
 
-If the past decade was an AI revolution inside digital space (search, recommendations, generation), we are now in the era of **Physical AI**, where AI interacts directly with the physical world. Systems that fuse hardware and AI to perceive, understand, and act in reality are arriving in earnest: autonomous vehicles, humanoid robots, smart factories, drones, and unmanned defense platforms.
+**Why move briefly and look again?** If the cup is heavier than expected or slips in the gripper, the first plan is wrong at once. A wrong sentence can be asked again; a dropped cup cannot be undone. So many VLAs move only a second or two at a time and correct their plan from fresh video.
 
-> [!callout]
-> **Physical AI** is the technology that enables autonomous systems (robots, self-driving cars, smart factories) to **perceive**, **reason**, and **act** on objects in the real physical world. Where generative AI concentrates on producing digital content, Physical AI concentrates on the intelligence of machines that actually operate in reality.
+## LLM, VLM and VLA differ in inputs and outputs
 
-Only recently this trend was described as "a story for the next ten years." It is already present tense. As of 2026, humanoid robots have moved past demo reels and begun working on real automotive lines at the likes of BMW and Hyundai, and general-purpose robot foundation models sit at the center of startup valuation races. Physical AI is no longer a forecast — it is a technology being validated on industrial floors right now.
+Lining the three up as stages of evolution invites a misreading. A VLA is not a smarter LLM. **They take different things in and put different things out.** Give all three "Put the cup on the tray": the LLM writes out how to do it, the VLM looks at a photo and says in words where the cup and tray are, and the VLA actually moves the arm.
 
-![Honda's ASIMO humanoid robot — an early icon of the perceive-reason-act loop at the heart of Physical AI](../ko/image/img-01-humanoid-robot.jpg)
-*▲ A humanoid robot built to perceive, reason, and act is the archetype of the autonomous system Physical AI aims for (pictured: Honda ASIMO) | Source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:ASIMO_4.28.11.jpg)*
-
-## How Physical AI Models Evolved: From LLM to VLA
-
-To understand Physical AI, you first have to understand how AI models have evolved. The easiest way to picture it is as a **human body** — starting with a brain alone, then gaining eyes, and finally acquiring hands and feet.
-
-### LLM (Large Language Model)
-
-<!-- stat-card -->
-**🧠** — **= A brain, and nothing else** — It can understand and generate text. It can neither see ahead nor move. — e.g., ChatGPT, Claude
-
-### VLM (Vision-Language Model)
-
-<!-- stat-card -->
-**👁️🧠** — **= Brain + eyes** — It can see the world and describe what it sees — but it cannot touch or manipulate anything. — e.g., GPT-4o, Claude (image analysis)
-
-### VLA (Vision-Language-Action)
-
-<!-- stat-card -->
-**🤖** — **= Brain + eyes + hands and feet** — It sees, reasons, and carries out **action**. This is the brain of Physical AI — and it is **not a finished product but the arena of an active, fast-moving foundation-model race**. — e.g., π0, NVIDIA GR00T, Google Gemini Robotics, Figure Helix
-
-Laying the three models side by side across four axes (input, output, real-world interaction, and training data) makes the picture snap into focus. The row that repays a close look is the last one. **Where the training data comes from** is what fundamentally separates VLA from the two models before it. While LLMs and VLMs draw on data already piled up on the internet, VLA has to manufacture its own — field sensor readings and real robot motion, data that does not yet exist in the world.
-
-| Dimension | LLM | VLM | VLA (Physical AI) |
+|  | LLM | VLM | VLA |
 | --- | --- | --- | --- |
-| Input | Text | Text + images | Text + images + sensors |
-| Output | Text | Text | Text + action commands |
-| Real-world interaction | None | Observation only | Direct manipulation |
-| Training data | Internet text | Text + images | Field sensors + real robot motion |
+| Takes in | Text | Text + images or video | Instruction + camera video + robot state |
+| Puts out | Text | Text (descriptions, answers) | Motion values (joints, gripper) |
+| Given the cup instruction | Writes how to move it | Says where the cup and tray are in the photo | The arm moves the cup |
+| When it is wrong | Ask again | Ask again | The cup falls. It cannot be undone |
+| Learns from | Web pages and books | Images paired with descriptions | Robot teleoperation logs, human demonstrations, simulation |
 
-### 2.1. The latest VLA foundation-model landscape
+Inputs and outputs of LLM, VLM and VLA
 
-The VLA examples the first edition cited (RT-2, Optimus, Isaac) are now just the starting line. Over the past year or two, several camps have released **general-purpose robot foundation models** one after another. The names and the teams differ, but the message running through all of them is the same: every one of these models is bound to large-scale, high-quality robot data.
+The VLA column describes manipulation VLAs that move a robot arm from video and an instruction. Models that produce whole-body motion such as walking and sitting output a motion plan for all joints instead (see HALO in Section 3).
 
-| Model | Developer | What it means from a data standpoint |
+### 2.1. Well-known VLA models
+
+| Model | Built by | In one line |
 | --- | --- | --- |
-| π0 / π0.5 | Physical Intelligence | A cross-embodiment VLA that stacks an action expert on top of a VLM. Co-training across heterogeneous sources is the key to generalization |
-| Isaac GR00T | NVIDIA | An open foundation model for humanoids. Trained on a blend of real + synthetic + web data — a flagship case of using synthetic data to fill real-data shortfalls |
-| Gemini Robotics | Google DeepMind | Porting a large multimodal base model onto robots. An on-device version has also been released |
-| Helix | Figure AI | A dual-system VLA that runs on board. A real implementation of edge / on-device inference |
-| OpenVLA | Stanford et al. (open source) | An open VLA trained on Open X-Embodiment — the scale of the open dataset is the performance |
-| Cosmos | NVIDIA | A world foundation model (world model) for Physical AI. Infrastructure for Sim-to-Real and synthetic-data generation |
+| π0 · π0.5 | Physical Intelligence | An action expert on top of a VLM, trained on data from many robots together ([official site](https://www.physicalintelligence.company/)) |
+| GR00T N series | NVIDIA | Open models for humanoids, trained on a mix of real, synthetic and video data ([official site](https://developer.nvidia.com/isaac/gr00t)) |
+| Gemini Robotics | Google DeepMind | Extends the Gemini multimodal models to robot motion ([official post](https://deepmind.google/models/gemini-robotics/)) |
+| Helix | Figure AI | A VLA that runs onboard a humanoid ([official site](https://www.figure.ai/)) |
+| OpenVLA | Stanford and others | An open VLA trained on Open X-Embodiment data |
+| AIRoA-0 | AIRoA | A bimanual VLA that starts from π0.5 and is further trained on human handheld-gripper demonstrations, with no new teleoperation data (Section 3, [official page](https://a-0.airoa.io/)) |
 
-※ The specific architectures and release dates above follow each developer's official materials; verify detailed figures against the original sources in the [References](#references). For a dataset-level comparison, go deeper in the report ["Six Robot Physical AI Datasets Compared."](/report/robot-physical-ai-datasets-landscape/en/)
+For a side-by-side look at how three of these are built, see the [GR00T vs Gemini vs π architecture comparison](/report/vla-architecture-comparison/en/).
 
-> [!callout]
-> 💡 **Key point:** An LLM learns from internet text, but **a VLA needs real-world physical data** — the experience of a robot falling over or dropping an object. The more general the model becomes, the more differentiation shifts away from architecture and toward **which data you secured, and how much of it**. That is precisely why Physical AI data is special.
+## What VLAs learn from
 
-## The Battleground for Physical AI: Why "Data"?
+It is often said that "building a VLA takes large amounts of real-robot data." Earlier editions of this article said so too. Real-robot data is still an important ingredient, but it is not the only route. Data for learning robot motion now comes from three broad sources.
 
-"We want to do Physical AI — but what do we do about data?" Many companies stall right here. An **LLM** like ChatGPT trained on text lying all over the internet, but **Physical AI data** is fundamentally different in nature. And as we just saw, now that every recent VLA is bound to data, that difference has grown past academic interest into **the battleground of investment and business**.
+| Source | How it is collected | Example |
+| --- | --- | --- |
+| Robot teleoperation | A person steers a robot through the task while its video and joint values are recorded | Open X-Embodiment: over one million trajectories from 22 robot types ([arXiv:2310.08864](https://arxiv.org/abs/2310.08864)) |
+| Human demonstrations | A person holds a gripper device and does the task. No robot needed | AIRoA-0: 16,151 hours with the YUBI handheld gripper |
+| Simulation and synthesis | Virtual spaces are built and motion is generated inside them | HALO: about 300 hours across 1,000 virtual homes |
 
-### 3.1. LLM data vs. Physical AI data
+### 3.1. November 2026: two studies that learned without new real-robot data
 
-Even though we call both "AI training data," what an LLM eats and what a Physical AI eats differ from the source up. One is already stacked on the internet and pulled in by crawling; the other is obtained only by sending a robot into the field and recording it directly through sensors. That difference reshapes the whole character of collection difficulty, cost, and quality control.
+Two studies from early November 2026 were trained without collecting large amounts of new real-robot data, then tested in real spaces. [HALO](https://arxiv.org/abs/2611.06908), from researchers at Apple, learned whole-body humanoid motion from data made in virtual environments. AIRoA's [AIRoA-0](https://a-0.airoa.io/) started from the existing π0.5 model and learned bimanual manipulation from demonstrations people performed with a handheld gripper. The two differ in robot, task and how success is judged. The table below is not a ranking. It sets out **what each learned from and where it was measured**.
 
-#### 📝 LLM training data
+![Two Franka robot arms gripping the ends of a towel on a table to fold it](https://a-0.airoa.io/img/robots/franka.jpg)
+*The bimanual Franka robot AIRoA-0 used for its numeric evaluation. Towel folding is one of the evaluation tasks. | Source: [AIRoA-0 official page](https://a-0.airoa.io/)*
 
-- •Collectible en masse from the internet (web crawling)
-- •Single modality — text, images, and the like
-- •Relatively cheap to collect
-- •Often order-independent in time
+|  | HALO (Apple) | AIRoA-0 (AIRoA) |
+| --- | --- | --- |
+| What it is | A humanoid autonomy system. The paper does not call itself a VLA. A language model splits the request into subtasks, a generator turns video and an instruction into a five-second whole-body motion plan, and a tracker drives the joints | A bimanual manipulation VLA, starting from π0.5 |
+| Robot | Unitree G1 humanoid | Bimanual Franka (measured). Three other robots, including a humanoid, shown in demos only |
+| Training data | 162,698 episodes, about 300 hours, generated in 1,000 procedurally built virtual homes (walk to, sit, go through a door, crouch, crawl, push). A few key poses came from a person's phone video, motion capture and one joint log from a real G1 (Appendix A) | 16,151 hours of bimanual demonstrations recorded by people holding a YUBI gripper in each hand. No teleoperation, no reinforcement learning, no on-robot corrections (abstract). Its starting point, π0.5, was pretrained on robot data by Physical Intelligence |
+| Evaluation | Six real homes not seen in training. Six tasks, 10 trials per task per home, 360 trials in all (Table II) | A bimanual Franka at a site where none of the training data was recorded. Ten tasks, 15 trials each (Table 1) |
+| Reported result   (each study's own criterion) | 91% average on single tasks, success meaning finished without falling or getting stuck. 70% average on chained tasks | 78% average, with partial credit for partly completed tasks. π0.5 post-trained on the same task demonstrations scored 27% |
+| Limits the authors state | A person still writes the prompt and key poses for each new task. No direct sense of contact | Numbers come from one site and one robot. The dataset is marked "coming soon" on the official page (checked December 8) |
 
-#### 🤖 Physical AI training data
+Training data and evaluation settings of HALO and AIRoA-0
 
-- •**Must be collected directly in the field**
-- •**Multimodal sensor fusion** — LiDAR, IMU, thermal, and more
-- •Expensive to collect and process
-- •**Time synchronization** determines quality
-
-### 3.2. The three defining traits of Physical AI data
-
-What makes Physical AI data hard to work with narrows down to three factors: heterogeneity, the reality gap, and scarcity. They are not separate problems — they interlock, and together they become the root cause that pushes collection and refinement costs up. Let's take them one at a time.
-
-<!-- stat-card -->
-**🔀**Heterogeneity**You have to fuse sensors of different rates (Hz) and formats — cameras, LiDAR, radar, IMU, thermal. This is not a simple merge; **sensor fusion** is essential.**
-
-<!-- stat-card -->
-**🌉**The Sim-to-Real Gap**There are subtle physical differences between **synthetic data** generated in simulation and real factory or road environments. Fail to bridge that gap and the robot fails in reality.**
-
-<!-- stat-card -->
-**📉**Scarcity**Unlike text you can scrape off the internet, robot-motion and industrial field-sensor data are **absolutely in short supply**. Edge-case (exceptional situation) data in particular is extremely hard to collect because it occurs so rarely.**
-
-### 3.3. Measured evidence that data is performance
-
-"Data matters" is no longer a slogan; it is a measured fact. **Open X-Embodiment (OXE)**, which pooled trajectories from 21 institutions and 22 robot platforms, integrated more than a million real-robot manipulation episodes. Models trained on that corpus posted substantially higher success rates than models using single-robot data alone, and worked noticeably better even on new tasks absent from training. It showed that the **scale and diversity** of data translate directly into generalization performance.
-
-At the same time, the economics of data collection are changing fast. The cost of **teleoperation**, where a human physically demonstrates a task for the robot, fell from roughly $340 per hour in 2024 to $118–200 in 2026, about 60% lower. As equipment costs dropped, the bottleneck moved elsewhere: 20–30% of collected episodes are thrown out in quality filtering, and training a single skilled operator costs $1,000–3,000 per person. In other words, **the bottleneck has shifted from "equipment" to "skilled operators and data quality."**
+Sources: HALO, [arXiv:2611.06908](https://arxiv.org/abs/2611.06908) (submitted November 4, 2026). AIRoA-0, [arXiv:2611.03815](https://arxiv.org/abs/2611.03815) (submitted November 2, 2026) and the [official page](https://a-0.airoa.io/).
 
 > [!callout]
-> 💡 This shows up in investment, too. A large share of 2025 robotics investment flowed not into the robot's body but into the **AI "brain" (foundation models and general-purpose software)**. The body has converged; the contest is decided by the quantity and quality of training data. For how these technical challenges get solved at the practical level — sensor synchronization, physical-validity checks, label consistency — see
->                             **["The Physical AI Data Pipeline: Four Core Challenges and Solutions."](../../data-pipeline-for-physical-ai-01/en/)**
+> **Do not set 91% beside 78% and pick a winner.** Humanoid versus two arms, walking and sitting versus folding towels, "finished without falling" versus "partial credit": all of it differs. What the two show together is one thing. It is now possible to reach real-world tests without collecting new real-robot data at scale. The effort has moved elsewhere instead. HALO needs a person to write the prompt and key poses for every task; AIRoA-0 gathered more than 16,000 hours of human demonstrations.
 
-## The Three Core Challenges — and the Role of Data
+## Recent VLA news, November–December 2026
 
-The fundamental problems Physical AI has to solve come in three stages: **perception**, **reasoning**, and **action**. At every stage, data plays the decisive role.
+The basics above stay as they are; only this section is refreshed with new stories. The figures below were each measured by the study or company on its own terms, so they cannot be compared with one another. Each item links to the full story in the [Physical AI series](/series/physical-ai/en/). HALO and AIRoA-0 are covered in Section 3.
 
-### ① The limits of perception
+Dec 7[LoopEngine](/blog/loopengine-robot-failed-rollouts-retraining/en/)  
+Retrains deployed robot policies on pass/fail outcomes alone. Two rounds lifted the bimanual PiPER robot's average success from 70% to 95%.
 
-<!-- stat-card -->
-**Sensor noise, lighting changes, and occlusion degrade the accuracy of environmental recognition. **Embodied AI** is especially vulnerable, because its sensors are mounted on the robot's own body and exposed to physical interference such as vibration and shock.**
+Dec 7[Xiaomi-Robotics-U1](/blog/xiaomi-robotics-u1-embodied-editing/en/)  
+Edits robot camera views, changing backgrounds, lighting and distractors, and mixes them into policy training. Success on unseen real-world layouts rose from 11.1% to 82.2%.
 
-### ② The limits of reasoning
+Dec 7[Anthropic's Claude robot study](/blog/anthropic-claude-hhh-robots/en/)  
+Models that answered safely in text did not in a simulated robot, where Opus 5.5 let a pan catch fire in 78 of 100 runs. The team warns such failures can leak into robot training data.
 
-<!-- stat-card -->
-**Systems misbehave in edge cases absent from the training data. That is exactly why **robotics foundation models** draw so much attention — the goal is judgment that generalizes across diverse situations. World models such as NVIDIA Cosmos and domain randomization are the latest attempts to close this gap.**
+Dec 6[Gemini Robotics 2.5](/blog/gemini-robotics-2-5-mercedes-kitting-pilot/en/)  
+Scored 96% in a Mercedes-Benz parts-sorting pilot. Its training data size and real-to-synthetic data mix are undisclosed.
 
-### ③ The limits of action
+Dec 3[Awaken-HI](/blog/awaken-hi-human-experience-humanoid/en/)  
+EngineAI trained a humanoid model on 50,000 hours of first-person human video. Its comparisons with other models are the developer's own tests.
 
-<!-- stat-card -->
-**Physical properties of robot joints (backlash, friction, elasticity) affect control accuracy. It is why a motion that was perfect in simulation fails on the real robot, and it must ultimately be corrected with real motion data.**
+Nov 29[Praxis-1](/blog/runway-praxis-1-world-action-model/en/)  
+Runway released a 27B model that predicts video and robot motion together, under Apache 2.0. The claim that web video trains as well as robot video has not yet been tested head to head.
 
-![An industrial robot arm at work on a factory floor — joint backlash and friction shape action accuracy](../ko/image/img-02-robot-arm-factory.jpg)
-*▲ Physical properties of a robot's joints are never fully captured by simulation alone — they ultimately have to be corrected with real motion data | Source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Robotic_Arm_Polishing_Guitars_at_Martin_Guitar_Factory.jpg)*
+Nov 27[Z-sight](/blog/z-sight-latent-world-model/en/)  
+Predicts the next scene in the visual tokens the model uses to see the present, not as video. One action chunk took 109.5 milliseconds.
 
-> [!callout]
-> 🎯 The takeaway: every Physical AI challenge ultimately comes back to securing **"AI-Ready Data."** For how a nation is trying to solve this problem at the policy level, see
->                             **["Physical AI and the National Strategic Value of Data-Centric AI Startups,"](../../data-startup-physical-ai-01/en/)** along with data alliances and voucher policy.
+Nov 25[ScaleVLA](/blog/scalevla-backbone-scaling/en/)  
+Runs a robot policy on a frozen 552-billion-parameter backbone and reaches 87.8% with ten demos per task. A 2-billion backbone needed fifty for 85.6%. Inference took four GPUs.
 
-## Data Quality Is Safety
+## Korea's December robot data strategy: announced, planned, piloted
 
-As humanoids leave the lab and take their place on real factory lines, safety stops being theory and becomes a live problem. For a robot handling heavy parts in the same space as people, a malfunction is an accident. That is why **Gartner (2025)** named **safety engineering**, **AI red-teaming**, and **simulation validation** as core criteria for choosing a Physical AI partner.
+On December 3, 2026, Korea's Ministry of Trade and Industry opened a shared robot data factory at LG's data factory in Seocho, Seoul, and announced a robot data strategy ([ministry press release, in Korean](https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172489/view)). The release mixes what happened that day with what is planned, so we read it in three parts.
 
-### AI red-teaming & simulation validation
+|  | What the release says |
+| --- | --- |
+| Announced   done on Dec 3 | The data factory opened. A robot data strategy covering standardization, collection, management, use, diffusion and upgrading was announced. The ministry and LG Electronics signed an agreement (building and spreading data factories, data and technology standards, large and small firms working together, training specialists). Data produced will be given free to members of the M.AX Alliance robotics group |
+| Planned   to be done | 60,000 hours of general-purpose robot motion data across 9 industries and 30 standard processes by 2030 (the subheading says "over four years"). Standards for robot training datasets and for quality evaluation by March 2027 (dataset standard pre-announced as a KS in November 2026; quality evaluation standard planned as a group standard in February 2027). Industry-specific data factories for 10 sectors and data for 300 core processes from 2027. Data collection built into a cross-ministry program deploying about 1,700 public robots. Integration into a national manufacturing data library |
+| Piloted   field trials | One sentence about piloting "at regional companies' sites," and a plan to bring robot AI model companies into humanoid R&D and pilots. No pilot locations, companies, periods or budget are given |
 
-<!-- stat-card -->
-**🛡️** — To guarantee safety, Gartner sets **AI red-teaming** (simulated vulnerability testing) and **large-scale simulation testing** as mandatory. You have to run thousands of edge-case scenarios before real deployment.
+The core of the strategy is collecting a lot of robot motion data from real production processes. The words VLA, simulation and synthetic data do not appear in the release. That is worth setting beside the two studies in Section 3. Which conditions the 60,000 hours cover, and which they leave empty, will depend on what the quality evaluation standard due by March 2027 asks to be measured.
 
-### Edge-case data
+## The same cup task: find the missing conditions, fill them, measure again
 
-<!-- stat-card -->
-**⚠️** — **Exceptional-situation** data that could trigger an accident is extremely rare and hard to collect. But without it, a robot produces **catastrophic errors** in situations it never anticipated.
+Wherever the data comes from, the same question is left: **what is missing from it?** If there are 1,000 cup demonstrations but all show an opaque mug under bright light, the robot meets a new problem when it faces a clear glass against the light. Pebblous handles these gaps as one flow.
 
-> [!callout]
-> 🛡️ **What Pebblous DataClinic does:** it systematically generates and validates the scarce **edge-case** data so that a customer's AI model operates **safely** in the field. With a **Safety-by-Design** approach that fuses simulation and real-environment data, it filters out risk at the data stage — before the robot ever enters the factory.
+1. 1 · DIAGNOSE · DataClinicFind the empty conditionsSpread the cup demonstrations out in a high-dimensional space and find where they crowd and where they are empty. Say there are many opaque mugs under bright light and no clear glass against the light.
+2. 2 · AUGMENT · PebbloSimMake demonstrations for themGenerate demonstrations in simulation for the empty conditions: clear glass, backlight, a cluttered tray.
+3. 3 · RE-VERIFY · Data GreenhouseMeasure againDiagnose the augmented data again, and measure whether a policy trained on it got better in those conditions.
 
-## Physical AI in 2026
+If it did not improve, or a new gap appears, go back to 1. Data Greenhouse ties the three steps into one loop.
 
-2026 is the inflection point where Physical AI moves past the lab and onto industrial floors in earnest. Where the first edition emphasized market size, the clearer signals now are **the direction of the money** and **humanoids actually being deployed**. Market-size estimates diverge by 20× to 100× depending on definition, but every report agrees on one thing: a **32–47% compound annual growth rate**. So it is more accurate to watch measurable investment, installation, and price data than any single headline number.
+***Figure 2. Filling the gaps in a cup task.** Diagnosis (DataClinic) finds conditions with no demonstrations, augmentation (PebbloSim) makes demonstrations for them, and re-verification (Data Greenhouse) measures the data and the policy again. Condition names such as clear glass and backlight are illustrative.*
 
-![Jensen Huang's CES 2025 NVIDIA keynote slide showing the progression from Perception AI to Generative AI to Agentic AI to Physical AI](../ko/image/img-03-nvidia-ces-physical-ai.jpg)
-*▲ At CES 2025, NVIDIA framed the AI evolution as "Perception AI → Generative AI → Agentic AI → Physical AI (self-driving cars, general robotics)" | Source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Jensen_Huang_-_Nvidia_Keynote_-_CES_2025_Las_Vegas_(1).jpg)*
+[DataClinic](https://dataclinic.ai)'s diagnosis and its synthetic data generation for filling gaps are each covered by a US patent (US 12,481,720 · US 11,967,308; see the [ISO 5259 data quality certification roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/)). How the whole loop is run is set out in the [Data Greenhouse strategy article](/project/DataGreenhouse/data-greenhouse-strategy/en/). We do not hunt for data. We cultivate it.
 
-### 6.1. Investment is piling into the "brain"
+See for yourself
 
-Robotics investment in 2025 surpassed the 2021 peak, and by the first half of 2026 it had already approached the full prior-year total. Totals vary with the sample used, but the direction is unmistakable. Capital is concentrating not in robot bodies but in the **AI brain (foundation models and general-purpose software)**. Individual valuations bear this out: Physical Intelligence, which builds VLA models, was valued in the multi-billion-dollar range, and the humanoid company Figure AI and robotics-AI firm Skild AI closed large rounds in succession. This "not the body, the brain" trend is the market's version of **"Physical AI = a data problem."**
+- [View a sample DataClinic diagnosis report (public report 225, synthetic military vehicle data)](https://dataclinic.ai/report/225)
+- [Read about AI training data quality testing (Pebblous AI Test & Evaluation Center, KOLAS-accredited testing laboratory)](/blog/pebblous-ai-test-center-kolas/en/)
+- [Open the consultation request form (Pebblous contact page)](https://www.pebblous.ai/en/request)
 
-### 6.2. Humanoids take their place on the line
+## Further reading
 
-The most symbolic scene is the factory. **Figure 02** was deployed at BMW's plant in Spartanburg, USA, and reportedly worked on sheet-metal part loading for about 11 months, moving more than 90,000 parts with high placement accuracy. But you have to separate overheated expectations from results. **Tesla Optimus** set out a goal of 50,000–100,000 units a year, yet as of mid-2026 there is effectively no official mass-production record. **Read "plans" and "results" as one and you will misjudge the market.** In Korea, Hyundai unveiled a fully electric Atlas at CES 2026, and the RB-Y1 from Samsung Electronics–Rainbow Robotics went into a proof-of-concept at a Coupang logistics center.
+- [Physical AI series: daily robot and VLA news](/series/physical-ai/en/)
+- [Three Teams, Three Robot Brains: GR00T vs Gemini vs π](/report/vla-architecture-comparison/en/)
+- [Six Famous Robot Datasets, One Shared Format?](/report/robot-physical-ai-datasets-landscape/en/)
+- [Why Is Robot Learning Data Still Scarce When Video Is Everywhere?](/report/robot-data-interfaces-beyond-vla/en/)
+- [Physical AI hub: market and strategy reports](/project/PhysicalAI/en/)
 
-### 6.3. Korea: policy and big-company investment take concrete shape
+## FAQ
 
-Korea's moves are far more concrete than at the time of the first edition. The 2026 government R&D budget rose to roughly ₩35.5 trillion, and the AI share within it expanded to about ₩9.9 trillion — roughly triple the prior year (this is not a Physical-AI-only budget; it covers AI broadly). The government plans to establish a **(provisional) Physical AI Build-out and Diffusion Strategy** in the first half of 2026. On the industry side, Hyundai Motor Group has signaled large-scale AI and robotics investment for 2026–2030, and the **K-Humanoid Alliance** has set a goal of more than ₩1 trillion in investment and a robot AI foundation model by 2030.
+Q. What is a VLA?A VLA (Vision-Language-Action) model takes camera video, an instruction in words and the robot's own state, and outputs motion values that move the robot's joints and gripper. It finishes a task by repeatedly moving a little and looking again.
 
-> [!callout]
-> 📌 **China's share must be split by category.** For **industrial robots overall**, China's share of global new installations was confirmed at 54% in 2024 (IFR), and the share of domestic brands rose from 47% to 57%. For **humanoid robots** specifically, however, the share is reported anywhere from 78% to 90% — a different category, with a formula that varies by source. Blend the two numbers together and you arrive at a wrong conclusion.
+Q. How is a VLA different from a VLM?The inputs are similar: both take images and text. The outputs differ. A VLM answers in text; a VLA outputs motion values for a robot. Many VLAs use a VLM as their trunk and add a part that produces motion.
 
-### Key trends
+Q. Does training a VLA require large amounts of real-robot data?Not necessarily. Besides robot teleoperation logs, human demonstrations and simulation are used. In November 2026, AIRoA-0 started from π0.5 and trained on 16,151 hours of human handheld-gripper demonstrations, and HALO on about 300 hours generated in 1,000 virtual homes; both were tested in real spaces. The two differ in robot, task and success criterion, so their success rates cannot be compared directly, and each needs a different kind of human effort, such as demonstrations or hand-written key poses.
 
-Distilling the investment, commercialization, and policy currents above into a practitioner's view yields the following six trends. They look like six separate strands, but they share a single axis: whichever one you follow, you end up back at the question of which data you secure, and how much of it.
+Q. Why does a VLA move briefly and look again instead of planning to the end?If the cup is heavier than expected or slips, the first plan is wrong at once. A wrong sentence can be asked again; a dropped cup cannot be undone. So it moves a second or two at a time and corrects the plan from fresh video. Chunk length varies by model; AIRoA-0 outputs 1.6 seconds at a time.
 
-<!-- stat-card -->
-**🧠**The VLA foundation-model race**General-purpose robot models (π0, GR00T, Gemini Robotics, Helix) sit at the center of the startup funding contest. The axis of differentiation is shifting from architecture to training data.**
+Q. What are some well-known VLA models?Physical Intelligence's π0 and π0.5, NVIDIA's GR00T N series, Google DeepMind's Gemini Robotics, Figure AI's Helix, the open model OpenVLA, and AIRoA-0, released in November 2026.
 
-<!-- stat-card -->
-**🦾**Humanoid commercialization**Cases of real factory-line deployment, like Figure × BMW, have appeared. But read the gap between plans and results (e.g., Tesla Optimus) with a fact-checker's eye.**
+Q. What does Korea's robot data strategy contain?On December 3, 2026, Korea's Ministry of Trade and Industry opened a shared robot data factory and announced a robot data strategy. It plans 60,000 hours of robot motion data across 9 industries and 30 standard processes by 2030, and standards for training datasets and quality evaluation by March 2027. The press release gives no pilot locations, companies, periods or budget.
 
-<!-- stat-card -->
-**🏭**The rise of AI autonomous manufacturing**Systems that collect and analyze field data to improve the process itself. Domestic semiconductor fabs — Samsung Pyeongtaek, SK hynix Icheon — are evaluating adoption.**
-
-<!-- stat-card -->
-**🤖**Generalist robotics**A shift from fixed-function robots to VLA-based adaptive systems. Hyundai Motor Group's Boston Dynamics leads with Spot and Atlas.**
-
-<!-- stat-card -->
-**🔗**Digital twins and simulation**Factory digital twins and synthetic-data generation using NVIDIA Omniverse and Cosmos are expanding. The [Digital Twin × Physical AI report](../../digital-twin-physical-ai-market/en/) covers where the two markets intersect.**
-
-<!-- stat-card -->
-**📊**The Physical AI data pipeline**Building collection, refinement, and validation pipelines for robotics, autonomous driving, and vision AI is accelerating. The data infrastructure itself becomes a strategic asset.**
-
-## Pebblous's Physical AI Solutions
-
-<!-- stat-card -->
-****[Pebblous](https://pebblous.ai)** provides **AI-Ready Data** solutions that turn manufacturing-floor data into a form AI can learn from. As we saw, the bottleneck for the latest VLAs is not equipment but data quality and skilled operators. Pebblous's **DataClinic** works precisely at that point — systematically collecting, refining, and labeling sensor data, 3D environment data, and robot-motion data to lift model performance.** — **[Data Greenhouse](/project/DataGreenhouse/data-greenhouse-strategy/en/)** is an **autonomous data-operations infrastructure** that unifies synthetic-data generation, quality diagnosis, labeling, and deployment into a single pipeline, automatically cultivating and managing large-scale simulation data. **[PebbloSim](/project/PebbloSim/pebblosim-design-strategy/en/)** generates synthetic data in simulation environments that faithfully replicate the laws of physics, shrinking the Sim-to-Real Gap and safely producing the **edge-case data** that is otherwise so hard to obtain.
-
-![Autonomous mobile robots (AMR) moving along tracks in an automated warehouse — a live source of robot motion data](../ko/image/img-05-warehouse-amr.jpg)
-*▲ Fleets of autonomous robots running on grid tracks — collecting and refining the robot-motion and sensor data these sites generate is exactly what DataClinic does | Source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ocado_warehouse_bots.jpg)*
-
-### 7.1. Optimizing the edge infrastructure
-
-Physical AI has to run in real time not in the cloud but **inside the robot (on-device)**. Gartner names **edge / on-device inference** and **hyperefficient models** as core capabilities for Physical AI startups. In practice, edge AI inference has already become a real bottleneck — it accounts for the bulk of related hardware volume — and on-board VLAs like Figure Helix show the way forward.
-
-#### Low latency
-
-<!-- stat-card -->
-**⏱️** — Real-time processing without network delay is vital
-
-#### Lightweight data
-
-<!-- stat-card -->
-**📦** — Data slimmed to fit limited compute resources
-
-#### On-device AI
-
-<!-- stat-card -->
-**🤖** — Autonomous systems that infer on the robot itself
-
-> [!callout]
-> ⚡ **Pebblous's data optimization:** we **optimize** data to fit a robot's limited compute resources, enabling light, fast model training. We design data pipelines that reduce cloud dependence and make **hyperefficient inference on edge devices** possible.
-
-## Use Cases by Industry
-
-Gartner finds that companies offering **vertical specialization** and concrete use cases shorten a customer's **time-to-value**. Here is where Pebblous's solutions are used, in concrete scenes.
-
-![Engineers working in a semiconductor cleanroom — where AI vision inspection catches microscopic defects](../ko/image/img-04-semiconductor-cleanroom.jpg)
-*▲ In semiconductor fabs like Samsung's and SK hynix's, fused vision-sensor data feeds AI inspection systems that catch microscopic defects in real time | Source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Clean_room.jpg)*
-
-### Autonomous manufacturing
-
-<!-- stat-card -->
-**🏭** — Fusing vision-sensor data to **detect defects in real time** and fine-tune robot arms. Applied in AI inspection systems that catch micro-defects in semiconductor processes at Samsung Electronics, SK hynix, and others. — Vision inspectionRobot-arm controlQuality control
-
-### Logistics & transport
-
-<!-- stat-card -->
-**📦** — Using **simulation data** to train logistics robots in collision avoidance and path optimization. In practice, the dual-arm **RB-Y1** from Samsung Electronics–Rainbow Robotics went into a proof-of-concept at a Coupang logistics center, and the approach applies to systems where AGVs/AMRs in large warehouses autonomously move thousands of packages. — AMR/AGVPath optimizationCollision avoidance
-
-### Special-purpose drones
-
-<!-- stat-card -->
-**🚁** — Supporting autonomous-flight data processing in **bad weather and communication-dead zones (edge environments)**. Applied to missions where the robot must decide for itself with no cloud connection — power-line inspection, agricultural spraying, disaster-site reconnaissance. — Offline inferenceAdverse-weather flightFacility inspection
-
-> [!callout]
-> 🎯 **Vertical specialization:** Pebblous understands the particular demands of each industry and builds **domain-specific data pipelines** that shorten a customer's time-to-value. If you have a Physical AI project of your own, [get in touch](https://pebblous.ai/contact).
-
-## Why Pebblous Watches Physical AI
-
-The whole story so far reduces to one sentence: **the contest in Physical AI is decided not by hardware but by data.** That proposition is why Pebblous keeps a close eye on this field, and it is where the business begins.
-
-### The market is proving, with money, that data is the battleground
-
-The fact that the new generation of VLAs (π0, GR00T, and the rest) are all bound to large-scale cross-embodiment data, together with the flow of investment toward the brain rather than the body, amounts to capital testifying on behalf of the claim that "Physical AI is a data problem."
-
-### The challenges still come back to "data quality"
-
-The three challenges (heterogeneity, Sim-to-Real, scarcity) remain the bottleneck even now that the models have grown. Advances in world models, synthetic data, and domain randomization all converge on the same question: which data do you refine and feed in, and how much of it? The new economic data, showing that the teleoperation bottleneck has shifted from equipment to skilled operators and quality, re-confirms, in measured terms, Pebblous's approach of data **diagnosis and cultivation**.
-
-### Customers' practical questions converge on one thing
-
-Now that humanoids are entering automotive lines, manufacturing, logistics, and drone customers face the question, "How do we make our field data AI-Ready?" [DataClinic](https://dataclinic.ai) (diagnosis), [Data Greenhouse](/project/DataGreenhouse/data-greenhouse-strategy/en/) (cultivation), and [PebbloSim](/project/PebbloSim/pebblosim-design-strategy/en/) (synthetic and edge-case data) are the answers at each stage — and this hub is the entrance to the question.
-
-### Gathering a scattered conversation in one place
-
-This page is the gateway that connects the basic definition, the latest VLA landscape, data strategy, industry trends, and eight in-depth reports. Organizing the Physical AI data conversation so you can follow it all in one place. That is why we rewrote this article to a 2026 baseline.
-
-## Physical AI Reports
-
-The eight in-depth reports below each go deep on Physical AI's data strategy, industrial applications, the global and Korean competitive landscape, and the core datasets. From this hub, jump straight to the topic that interests you.
-
-### 📄 The Arrival of Physical AI: A Data Strategy for Manufacturing Innovation
-
-The core requirements for building a data pipeline, and the moves of leading global players.
-
-[../../data-pipeline-for-physical-ai-01/en/](../../data-pipeline-for-physical-ai-01/en/)
-
-### 📄 Physical AI and the National Strategic Value of Data-Centric AI Startups
-
-The strategic value of data-centric startups and their impact on national competitiveness.
-
-[../../data-startup-physical-ai-01/en/](../../data-startup-physical-ai-01/en/)
-
-### 📄 The Race for Physical AI Supremacy: A Data-Centric Survival Strategy
-
-The three data barriers, the GICO concept, and a 10-capability evaluation framework.
-
-[../../physical-ai-competition-strategy/en/](../../physical-ai-competition-strategy/en/)
-
-### 📄 The Strategic Opportunity in Physical AI Data Infrastructure
-
-The business opportunities opening at the data-infrastructure layer, and how to position for them.
-
-[../../physical-ai-data-infra-strategy/en/](../../physical-ai-data-infra-strategy/en/)
-
-### 📄 Digital Twin × Physical AI: Where Two Giant Markets Meet
-
-Finding the opportunity where digital twins and Physical AI intersect.
-
-[../../digital-twin-physical-ai-market/en/](../../digital-twin-physical-ai-market/en/)
-
-### 📄 Korea's ₩1,350T Physical AI Investment — and the Robot Experience Data Missing From the Budget
-
-The gap between vast investment plans and the robot experience data that is nowhere to be found.
-
-[/report/korea-880-trillion-physical-ai-data-gap/en/](/report/korea-880-trillion-physical-ai-data-gap/en/)
-
-### 📄 Physical AI Behavior Data: Why Korea Is Building Training Centers First
-
-The rationale behind a training-center strategy for securing behavior data.
-
-[/report/korea-physical-ai-behavior-data/en/](/report/korea-physical-ai-behavior-data/en/)
-
-### 📄 Six Robot Physical AI Datasets Compared
-
-DROID, OXE, GR00T, RoboCasa, MimicGen, and LIBERO compared from a data standpoint.
-
-[/report/robot-physical-ai-datasets-landscape/en/](/report/robot-physical-ai-datasets-landscape/en/)
+Q. What does Pebblous do for VLA training data?DataClinic finds the conditions missing from the data, PebbloSim makes demonstrations for those conditions, and Data Greenhouse ties diagnosis, augmentation and re-verification into one loop.
 
 ## References
 
-### Academic
+### Research
 
-- 1.Open X-Embodiment Collaboration (2023). "Open X-Embodiment: Robotic Learning Datasets and RT-X Models." arXiv:2310.08864. [Link](https://arxiv.org/abs/2310.08864)
-- 2.Physical Intelligence. "π0 / π0.5" technical reports and official blog. [Link](https://www.physicalintelligence.company/)
-- 3.NVIDIA. "Isaac GR00T — Foundation Model for Humanoid Robots." [Link](https://developer.nvidia.com/isaac/gr00t)
-- 4.Google DeepMind. "Gemini Robotics." [Link](https://deepmind.google/discover/blog/gemini-robotics/)
-- 5.Figure AI. "Helix — A Vision-Language-Action Model." [Link](https://www.figure.ai/)
+- 1.Hu, S. et al. (2026). "Perceptive Humanoid Motion from Simulation" (HALO). arXiv:2611.06908. [Link](https://arxiv.org/abs/2611.06908)
+- 2.Wu, Y.-H., Ota, K. et al. (2026). AIRoA-0 technical report. arXiv:2611.03815. [Link](https://arxiv.org/abs/2611.03815) · [Official page](https://a-0.airoa.io/)
+- 3.Open X-Embodiment Collaboration (2023). "Open X-Embodiment: Robotic Learning Datasets and RT-X Models." arXiv:2310.08864. [Link](https://arxiv.org/abs/2310.08864)
+- 4.Physical Intelligence. π0 / π0.5. [Link](https://www.physicalintelligence.company/)
+- 5.NVIDIA. Isaac GR00T. [Link](https://developer.nvidia.com/isaac/gr00t)
+- 6.Google DeepMind. Gemini Robotics. [Link](https://deepmind.google/models/gemini-robotics/)
+- 7.Figure AI. Helix. [Link](https://www.figure.ai/)
 
-### Policy · Statistics · Market
+### Policy
 
-- 6.IFR (2025). _World Robotics 2025_ — 2024 results; China 54%, 4.6M+ operational worldwide. [Link](https://ifr.org)
-- 7.Gartner (2025). "Top Strategic Technology Trends for 2026" — Physical AI, AI TRiSM. [Link](https://www.gartner.com/en/newsroom/press-releases/2025-10-20-gartner-identifies-the-top-strategic-technology-trends-for-2026)
-- 8.New Market Pitch (2025). "Physical AI Funding" — 77.6% of investment concentrated in the AI brain (software & models). [Link](https://newmarketpitch.com)
-- 9.Goldman Sachs (2025-01). "Humanoid robots market — $38B by 2035." [Link](https://www.goldmansachs.com/insights)
-- 10.Ministry of Science and ICT, Korea (2026). "AI Master Plan 2026–2028" and the (provisional) Physical AI Build-out and Diffusion Strategy. [Link](https://www.msit.go.kr)
-- 11.NVIDIA (2025). "CES 2025: Jensen Huang on Physical AI." [Link](https://blogs.nvidia.com/blog/ces-2025-jensen-huang/)
+- 8.Ministry of Trade and Industry, Korea (2026-12-03). Press release on the shared robot data factory and the robot data strategy (in Korean). [Link](https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172489/view)
 
-### Pebblous-adjacent
+### Pebblous
 
-- 12.Pebblous Blog (2025). "The Physical AI Data Pipeline: An AI-Ready Data Strategy for Manufacturing Innovation." [Link](../../data-pipeline-for-physical-ai-01/en/)
-- 13.Pebblous Blog (2025). "Physical AI and the National Strategic Value of Data-Centric AI Startups." [Link](../../data-startup-physical-ai-01/en/)
-- 14.Pebblous (2026). "What Is a World Model? The Condition for AI That Prevents a ₩2B Loss." Data Clinic Blog. [Link](https://blog.dataclinic.ai/world-model/)
-
-※ Market-size figures vary widely by research firm — definitional differences reach up to 100×. Read the market-related figures in this article as trends, not as assertions from any single source.
-
-> [!callout]
-> 📚 The Physical AI Series
-
-> This article is the gateway page for the series featured on the [Physical AI Hub](/project/PhysicalAI/en/).
->                         Explore the in-depth reports (market analysis, data pipelines, competitive strategy, digital twins, and Korea's national strategy) on the hub.
+- 9.Pebblous Blog. "ISO 5259 AI Data Quality Certification Roadmap." [Link](/project/ISO5259/iso5259-standardization-roadmap/en/)
+- 10.Pebblous Blog. "Data Greenhouse: Autonomous Data Operating System." [Link](/project/DataGreenhouse/data-greenhouse-strategy/en/)
