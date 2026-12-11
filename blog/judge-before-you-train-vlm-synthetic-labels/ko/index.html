@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Judge Before You Train 분석 — VLM 심판으로 라벨 틀린 합성 이미지 거르기 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="아마존·이스라엘 대학 연구진이 생성 이미지 가운데 의도한 클래스를 실제로 보여 주는 것만 VLM으로 골라 학습하는 방법을 공개했다. 실제 사진 2장일 때 ResNet-50 정확도가 3.1점 올랐지만, 비교 대상은 무작위로 고른 합성 이미지이고 실제 사진을 같은 양 더한 비교는 없다.">
+    <meta name="keywords" content="Judge Before You Train, VLM 심판, 합성데이터 라벨 오류, 합성 이미지 선별, 파인그레인드 분류, few-shot, Qwen2.5-VL, DataDream, BOB, FROST, 합성데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="Judge Before You Train">
+    <meta name="pb-search-keyword-forms" content="Judge Before You Train|VLM 심판">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Judge Before You Train, 틀린 합성 이미지 거르는 VLM 심판">
+    <meta property="og:description" content="생성 이미지 가운데 의도한 클래스를 실제로 보여 주는 것만 VLM으로 골라 학습하는 방법이 나왔다. 실제 사진 2장일 때 ResNet-50 정확도가 3.1점 올랐다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Judge Before You Train — VLM이 생성 이미지의 라벨 정확성을 먼저 심사해 학습 데이터를 고르는 방법">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-12">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Judge Before You Train, 틀린 합성 이미지 거르는 VLM 심판">
+    <meta name="twitter:description" content="생성 이미지 가운데 의도한 클래스를 실제로 보여 주는 것만 VLM으로 골라 학습하는 방법이 나왔다. 실제 사진 2장일 때 ResNet-50 정확도가 3.1점 올랐다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/image/index.png">
+    <meta name="twitter:image:alt" content="Judge Before You Train — VLM이 생성 이미지의 라벨 정확성을 먼저 심사해 학습 데이터를 고르는 방법">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="Judge Before You Train, 틀린 합성 이미지 거르는 VLM 심판">
+    <meta name="citation_author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="citation_publication_date" content="2026/12/12">
+    <meta name="citation_language" content="ko">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=cffe5dec">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#label-errors" class="block pl-4 themeable-toc-link transition-colors duration-200">1. BOB 생성 그림, 항공기 데이터에서 29%가 라벨 오류</a></li>
+                    <li><a href="#what-built" class="block pl-4 themeable-toc-link transition-colors duration-200">2. Judge Before You Train의 선택 절차</a></li>
+                    <li><a href="#results" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 데이터셋 넷·백본 셋 검증, 무작위 선택 대비 상승</a></li>
+                    <li><a href="#conditions" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 실제 사진 1장에선 4.7점, 10장에선 0.2점</a></li>
+                    <li><a href="#not-compared" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 실측 데이터를 같은 양 더한 비교는 부재</a></li>
+                    <li><a href="#frost" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 메타 FROST와의 차이, 학습 중 기울기로 선별</a></li>
+                    <li><a href="#why-pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">7. 페블러스가 이 일에 주목하는 이유</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            이미지 생성 모델이 만든 학습용 그림 가운데 의도한 클래스를 실제로 보여 주는 것만 시각언어모델(VLM)에게 골라내게 하는 방법이 나왔다. 아마존 프라임 비디오와 텔아비브대·히브리대 연구진이 12월 6일 arXiv에 올린 논문 「Judge Before You Train」이다. 연구진은 학습 예산보다 큰 생성 풀을 먼저 만들고, VLM이 매긴 라벨 정확성 점수와 그림끼리의 다양성을 함께 따져 예산만큼만 뽑는다. 클래스당 실제 사진이 몇 장뿐인 세부 품종 분류(파인그레인드 분류)가 대상이다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            논문에 따르면 고른 그림으로 학습한 분류기는 무작위로 고른 그림으로 학습한 분류기보다 모든 설정에서 나았다. 실제 사진이 5장일 때 세 백본의 평균 정확도는 0.4~2.0점, 2장일 때 ResNet-50은 3.1점 올랐다. 분류기로 미세조정한 VLM은 실제 사진 1장 조건에서 최대 4.7점 올랐다. 실제 사진이 적을수록 이득이 컸고, 골라 낸 작은 묶음이 거르지 않은 500장 전체보다 나은 경우가 ResNet-50 기준 12개 설정 중 7개였다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            비교 기준은 무작위로 뽑은 합성 이미지다. 실제 사진을 같은 양 더 모았을 때와의 비교는 논문에 없다. 저자들은 산업 결함 탐지나 의료 영상처럼 VLM의 세부 지식이 얕은 분야에서는 심판 자체가 약해질 수 있고, 회귀처럼 연속값을 맞히는 과제에는 아직 적용하지 못한다고 밝혔다. 2026년 12월 공개된 논문이라 외부 재현 결과는 아직 없다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="label-errors" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">BOB 생성 그림, 항공기 데이터에서 29%가 라벨 오류</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 제목은 "Judge Before You Train: Selecting Label-Correct Synthetic Data with a VLM"이다. 저자는 리아브 헨(Liav Hen), 오메르 셀라(Omer Sela) 등 7명이고, 제1저자 두 사람은 아마존 인턴 기간에 이 연구를 했다. 저자들이 겨냥한 문제는 생성 그림의 라벨이다. 생성기에 "뉴펀들랜드"를 그리라고 시키면 그림에는 뉴펀들랜드라는 라벨이 붙는다. 그러나 그림 속 개가 실제로 뉴펀들랜드인지는 아무도 확인하지 않는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 그림 2는 이런 실패 두 가지를 보여 준다. 하나는 이웃 클래스를 닮은 그림이다. 뉴펀들랜드를 의도했는데 생성된 개는 레온베르거에 가깝다. 다른 하나는 어느 클래스에도 속하지 않는 그림이다. 스코티시 테리어를 의도했는데 알아볼 수 있는 개가 그림에 없다. 저자들은 세부 품종 분류에서 클래스를 가르는 단서가 미묘하고 실제 사진이 몇 장뿐이라, 생성기가 그 단서를 놓치기 쉽다고 설명한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 오류 비율을 직접 쟀다. 생성기 BOB가 클래스당 500장씩 만든 그림에, 실제 데이터 전체로 학습한 분류기 3개로 꾸린 "위원회"가 라벨을 매겼다. 실제 사진 5장 조건에서 위원회가 틀렸다고 판정한 비율은 항공기 데이터셋 FGVC-Aircraft 29%, 조류 데이터셋 CUB-200 19%, 차량 데이터셋 Stanford Cars 13%, 반려동물 데이터셋 Oxford-IIIT Pet 11%였다. 저자들은 실제 사진을 5장에서 10장으로 늘려도 이 비율이 완만하게만 변한다고 적었다. 생성기에 실제 사진을 더 보여 주는 것만으로는 라벨 오류가 크게 줄지 않는다는 관찰이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기존 연구는 이 문제를 주로 생성기 쪽에서 풀었다. DataDream은 실제 사진 몇 장으로 생성기를 미세조정하고, BOB는 실제 사진의 배경과 자세를 가져와 다양성을 늘린다. 생성 뒤에 거르는 방법도 있었다. DISEF는 CLIP의 예측이 의도한 클래스와 맞는 그림만 남기고, SaSPA와 ALIA는 적은 실제 사진으로 학습한 분류기의 확신도로 그림을 버린다. 저자들은 이런 필터가 명백한 실패만 잡고 미묘한 클래스 혼동은 놓친다고 본다. 거르는 기준이 되는 분류기 자체가 사진 몇 장으로 학습된 탓이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        VLM을 검증에 쓴 선행 연구도 논문 2절에 정리돼 있다. CoDA는 VLM으로 생성 이미지를 확인하지만 텍스트 특징과만 견주고, 고른 그림들의 다양성은 따지지 않는다. NoiseGPT는 VLM에 대조 예시를 보여 준다는 점에서 이 논문과 발상이 닮았다. 다만 NoiseGPT가 찾는 것은 실제 데이터에 섞인 잘못된 라벨이고, 합성 그림 가운데 학습에 쓸 것을 고르는 일은 아니다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="what-built" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Judge Before You Train의 선택 절차</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 생성기를 고치지 않는다. 기존 생성기를 그대로 두고 그 위에서 고르는 단계만 더한다. 클래스마다 500장을 생성하고, 그중 학습 예산인 100장을 고른다. 고르는 기준은 두 가지다. 하나는 그림이 의도한 클래스를 보여 주는지에 대한 VLM의 점수이고, 다른 하나는 고른 그림들이 서로 얼마나 다른지다. 다양성은 자기지도 학습 모델 DINOv2의 임베딩에서 그림 쌍 사이의 평균 코사인 거리로 잰다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 점수는 곱으로 묶인다. 라벨 정확성 점수에는 지수 4를 걸어 다양성보다 무겁게 친다. 선택은 탐욕 방식이다. 지금까지 고른 묶음에 한 장을 더했을 때 묶음 전체 점수가 가장 많이 오르는 그림을 하나씩 더해 100장을 채운다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 200" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff); font-family: Pretendard, sans-serif;" role="img" aria-label="Judge Before You Train 선택 절차 도식. 생성기가 클래스당 500장을 만들고, VLM 심판이 실제 사진 두 장을 대조 예시로 받아 라벨 정확성을 채점하고, DINOv2로 다양성을 계산한 뒤, 두 점수를 묶어 탐욕 방식으로 100장을 골라 실제 사진과 함께 분류기를 학습한다">
+                            <text x="330" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary,#111827)">생성 풀 500장에서 학습용 100장을 고르는 순서</text>
+
+                            <rect x="16" y="46" width="140" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="86" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">① 생성</text>
+                            <text x="86" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">DataDream·BOB</text>
+                            <text x="86" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">클래스당 500장</text>
+
+                            <line x1="156" y1="79" x2="176" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="176" y="46" width="140" height="66" rx="6" fill="#F86825" fill-opacity="0.08" stroke="#F86825" stroke-width="1.8"/>
+                            <text x="246" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#F86825">② VLM 심판</text>
+                            <text x="246" y="88" text-anchor="middle" font-size="9" fill="#F86825">실제 사진 2장 대조</text>
+                            <text x="246" y="102" text-anchor="middle" font-size="9" fill="#F86825">라벨 정확성 점수</text>
+
+                            <line x1="316" y1="79" x2="336" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="336" y="46" width="140" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="406" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">③ 묶음 점수</text>
+                            <text x="406" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">정확성⁴ × 다양성</text>
+                            <text x="406" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">다양성은 DINOv2</text>
+
+                            <line x1="476" y1="79" x2="496" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="496" y="46" width="148" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="570" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">④ 100장 선택</text>
+                            <text x="570" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">한 장씩 탐욕 추가</text>
+                            <text x="570" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">실제 사진과 함께 학습</text>
+
+                            <line x1="16" y1="134" x2="644" y2="134" stroke="var(--border-color,#E5E7EB)" stroke-width="1"/>
+                            <text x="330" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">심판은 의도한 클래스 이름 하나의 확률만 읽는다 — 그림 한 장에 계산 한 번</text>
+                            <text x="330" y="178" text-anchor="middle" font-size="9.5" fill="var(--text-muted,#6B7280)">라벨을 다시 매기지 않고, 의도한 라벨이 맞는지만 점수로 매긴다</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 | 출처: arXiv 2612.09655 4절 재구성
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        심판은 공개된 VLM인 Qwen2.5-VL-7B다. 저자들은 그림 한 장을 채점하기 전에 VLM에게 실제 사진 두 장을 먼저 보여 준다. 하나는 의도한 클래스의 실제 사진 가운데 채점할 그림과 가장 닮은 것이고, 다른 하나는 채점할 그림이 가장 닮은 다른 클래스의 실제 사진이다. 두 장에는 정답 이름이 붙어 있고, 대화를 몇 차례 주고받은 형식으로 넣는다. 그다음 "이 사진 속 종(또는 기종)이 무엇인가, 이름만 답하라"고 묻는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        VLM은 실제로 답을 쓰지 않는다. 저자들은 의도한 클래스 이름을 이루는 토큰들의 확률을 읽어 길이로 정규화한 값을 점수로 쓴다. 클래스가 200개여도 그림 한 장에 VLM 계산은 한 번이다. 저자들은 그림에 라벨을 새로 매기는 대신 고르기만 하는 이유도 밝혔다. 그림이 어느 클래스를 닮았는지 다시 매기려면 모든 클래스를 견줄 강한 분류기가 필요하고, 그런 분류기가 없다는 것이 출발점이기 때문이다. 고르기는 의도한 클래스 하나에 대해서만 점수를 매기면 된다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">데이터셋 넷·백본 셋 검증, 무작위 선택 대비 상승</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        검증에는 세부 품종 분류의 표준 데이터셋 4개를 썼다. 항공기 100종(FGVC-Aircraft), 새 200종(CUB-200), 자동차 196종(Stanford Cars), 개·고양이 37종(Oxford-IIIT Pet)이다. 생성기는 DataDream과 BOB 두 가지이고, 둘 다 Stable Diffusion 1.5와 2.1 위에서 돌렸다. 분류기 백본은 ImageNet으로 사전학습한 ResNet-50, CLIP ViT-B/16, MAE ViT-B/16 세 가지다. 클래스당 실제 사진은 5장과 10장 조건을 기본으로 했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        비교 대상은 같은 500장 풀에서 무작위로 100장을 뽑은 경우다. 논문은 세 백본의 평균 정확도가 모든 설정에서 올랐다고 보고한다. 실제 사진 5장일 때 오름폭은 0.4~2.0점이다. ResNet-50만 보면 5장일 때 평균 1.5점, 2장일 때 3.1점 올랐다. 실제 사진만으로 학습하고 합성 그림을 쓰지 않은 결과도 표에 하한선으로 실렸다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 VLM 자체를 분류기로 미세조정한 경우도 시험했다. 이때는 실제 사진 1장과 2장 조건까지 내려갔다. 심판으로도 쓴 Qwen2.5-VL-7B를 분류기로 썼을 때, 실제 사진 1장 조건의 평균 정확도는 무작위로 고른 합성 그림으로 76.4%, VLM 심판이 고른 그림으로 81.1%였다. 실제 사진 수에 따른 이득은 아래와 같다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">클래스당 실제 사진</th>
+                                    <th class="text-right py-3 pl-2 font-semibold themeable-heading">무작위 선택 대비 이득(점)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">1장</td><td class="text-right pl-2 font-semibold">+4.7</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">2장</td><td class="text-right pl-2">+2.7</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">5장</td><td class="text-right pl-2">+0.6</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">10장</td><td class="text-right pl-2">+0.2</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ Qwen2.5-VL-7B를 분류기로 미세조정했을 때, 같은 풀에서 무작위로 고른 합성 그림 대비 평균 정확도 차이. 출처: arXiv 2612.09655 표 2
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        선택에 쓰지 않은 VLM도 이득을 봤다. 실제 사진 1장 조건에서 Gemma 3 12B는 4.0점, Ministral 3 8B는 3.3점 올랐다. 저자들은 이 결과를 심판과 분류기가 같은 모델이라 생긴 효과가 아니라는 근거로 든다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        심판의 구성 요소를 하나씩 바꾼 실험도 있다. ResNet-50, 실제 사진 5장 조건에서 Qwen 심판으로 고른 경우 평균 정확도는 78.05%, 무작위 선택은 76.51%였다. 반면 정해진 문턱 아래 그림을 버리는 기존 방식의 필터들은 가장 좋은 것이 73.65%로, 무작위 선택보다도 낮았다. DINOv2 임베딩의 거리 차이만으로 점수를 매긴 방식은 72.47%였다. 대조 예시 없이 물어도 Qwen 심판은 CLIP이나 적은 사진으로 학습한 분류기를 심판으로 쓴 경우보다 나았고, 대조 예시 두 장이 0.4점을 더했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 상한선도 쟀다. 학습·검증용 실제 데이터 전체로 미세조정한 VLM을 심판으로 쓰는 "오라클 선택"이다. 실제 사진이 몇 장뿐이라는 전제를 어기는 설정이라 참고용이다. 논문에 따르면 오라클 선택과 이 방법의 차이는 평균 1점 안쪽이었다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="conditions" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실제 사진 1장에선 4.7점, 10장에선 0.2점</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        결과를 가장 크게 움직인 조건은 클래스당 실제 사진의 수다. 3절 표에서 Qwen 분류기의 이득은 실제 사진 1장일 때 4.7점에서 2장 2.7점, 5장 0.6점, 10장 0.2점으로 줄었다. ResNet-50도 2장일 때 3.1점, 5장일 때 1.5점이었다. 저자들은 초록에서 "실제 사진이 적을수록 선택이 더 돕는다"고 정리했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 번째 조건은 학습에 넣는 합성 그림의 수다. 저자들은 고르는 수를 100장에서 500장까지 100장 단위로 바꿔 봤다. 500장은 풀 전체라 거르지 않은 것과 같다. ResNet-50 기준 12개 설정 중 7개에서 500장보다 적게 고른 묶음이 풀 전체보다 정확도가 높았고, 오라클 선택까지 넣으면 9개였다. 항공기 데이터셋 실제 사진 2장 조건에서는 400장을 고른 쪽이, 반려동물 데이터셋 실제 사진 10장 조건에서는 200장을 고른 쪽이 풀 전체를 앞섰다. 저자들은 결론에서 실제 사진 2장일 때 고른 200장이 무작위 400장을 이기고, CUB와 Pet에서는 고른 100장이 풀 전체 500장을 이길 수 있다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        움직이지 않았거나 거꾸로 간 조건도 있다. 실제 사진이 10장이면 VLM 분류기의 이득은 0.2점에 그쳤다. 3절에서 본 대로 정해진 문턱으로 그림을 버리는 기존 필터들은 무작위 선택보다도 낮았다. 오라클 심판과의 차이가 평균 1점 안쪽이었으므로, 이 네 데이터셋에서 더 좋은 심판을 구해 더 얻을 수 있는 몫도 1점 안쪽이다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="not-compared" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실측 데이터를 같은 양 더한 비교는 부재</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문의 모든 이득은 같은 합성 풀에서 무작위로 고른 경우와 견준 값이다. 고른 합성 그림 100장 대신 실제 사진 100장을 더 모았다면 정확도가 어땠는지는 논문에 없다. 실제 사진만 쓴 결과가 표에 있지만, 그것은 합성 그림을 하나도 쓰지 않은 하한선이다. 연구의 전제가 "실제 사진은 몇 장뿐이고 더 구할 수 없다"는 상황이라 이런 비교는 설계에서 빠졌다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        그래서 논문이 보여 주는 것은 같은 합성 이미지 안에서 VLM으로 고르는 편이 무작위로 고르는 편보다 낫다는 결과다. 합성 그림이 실제 사진을 얼마나 대신할 수 있는지는 이 실험의 질문 밖에 있다. 오라클 심판과의 차이가 작다는 결과도 고르는 방법끼리의 비교이고, 고른 합성 그림과 실제 사진을 견준 결과는 아니다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 한계 두 가지를 직접 적었다. 첫째, 심판과 생성기 모두 세부 지식이 있는 만큼만 일한다. 저자들은 산업 결함 탐지나 의료 영상처럼 그런 지식이 드문 분야를 예로 들었다. 둘째, 심판은 이산적인 클래스 라벨만 채점한다. 회귀 과제에서는 생성 그림이 목표값을 연속적인 양만큼 빗나가는데, 저자들은 이 경우로의 확장을 다음 과제로 남겼다. 논문 끝의 고지에 따르면 저자들은 글의 초안·그림·실험 코드 작성에 앤트로픽의 Claude를 썼고, 아이디어와 실험 설계, 결론은 저자들의 것이며 모든 결과를 직접 검토했다고 밝혔다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="frost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">메타 FROST와의 차이, 학습 중 기울기로 선별</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        어떤 합성 데이터를 학습에 쓸지를 다른 기준으로 고르는 방법도 있다. 퍼듀대와 메타 연구진이 9월 arXiv에 올린 FROST다. FROST는 라벨이 맞는지 묻지 않는다. 합성 샘플 하나로 모델을 한 걸음 학습시켰을 때 실제 데이터의 손실이 얼마나 줄지를 기울기 방향으로 추정하고, 그 값으로 샘플을 거른다. 외부 심판이나 별도 검증 세트가 필요 없고, 학습 도중 배치마다 계산한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        FROST는 언제 거를지와 무엇을 거를지를 나눈다. 먼저 배치 하나의 유용도가 최근 이력에 비춰 정상 범위 안에 있는지 본다. 범위를 벗어난 배치에서만 샘플 하나하나를 사분위 범위(IQR) 기준으로 걸러낸다. 저자들은 TracIn이라는 영향도 추정 기법에서 이 계산의 착상을 얻었다고 밝혔다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        FROST 논문 초록에 따르면 이미지 분류에서 같은 탈락 비율의 기존 선택법보다 정확도가 0.58~1.14%p 높았고, 합성 데이터의 20~30%를 걸러내고도 전체를 쓴 경우보다 나았다. 저자들은 텍스트를 SQL로 바꾸는 언어모델 미세조정과 메타 내부의 광고 순위 시스템에도 적용했다. 텍스트→SQL에서는 0.9% 올랐고, 광고 순위 시스템에서는 실제 데이터만 쓴 경우보다 정규화 엔트로피(NE)가 나빠지는 폭을 0.211%에서 0.096%로 줄였다고 저자들은 적었다. FROST가 견준 기준도 기존 선택법과 합성 데이터 전체를 쓴 경우이고, 초록에는 실제 데이터를 같은 양 더한 비교가 없다. 두 방법의 차이는 아래와 같다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">항목</th>
+                                    <th class="text-left py-3 px-2 font-semibold themeable-heading">Judge Before You Train</th>
+                                    <th class="text-left py-3 pl-2 font-semibold themeable-heading">FROST</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">묻는 것</td><td class="px-2">그림이 의도한 클래스를 보여 주는가</td><td class="pl-2">샘플이 지금 모델의 실제 데이터 손실을 줄이는가</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">판정 시점</td><td class="px-2">학습 전 한 번</td><td class="pl-2">학습 중 배치마다</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">판정 도구</td><td class="px-2">외부 VLM과 실제 사진 대조 예시</td><td class="pl-2">학습 중인 모델의 기울기</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">시험한 과제</td><td class="px-2">세부 품종 이미지 분류 4종</td><td class="pl-2">이미지 분류, 텍스트→SQL, 광고 순위</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ 두 합성 데이터 선별 방법의 비교. 출처: arXiv 2612.09655, arXiv 2609.29988
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 논문은 서로를 비교하지 않았다. 페블러스는 두 기준이 다른 질문에 답한다고 본다. 라벨이 맞아도 모델이 이미 아는 쉬운 그림이면 학습에 보탬이 적을 수 있고, 라벨이 애매해도 모델이 못 보던 변이라면 보탬이 될 수 있다. 이 차이는 두 논문 어디에도 시험되지 않았다.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="why-pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 이 일에 주목하는 이유</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 1절의 위원회 실험은 합성 데이터를 받는 쪽이 먼저 물어야 할 질문을 숫자로 바꿨다. 이 합성 데이터에서 라벨이 틀린 비율은 얼마인가. 항공기 데이터에서 29%라는 답은 생성기 이름이나 그림의 그럴듯함만으로는 나오지 않는다. 페블러스가 합성데이터를 만들고 진단할 때 다루는 질문도 같다. 특정 결함이나 특정 촬영 조건처럼 좁게 겨냥해 만든 합성 데이터일수록, 그림이 겨냥한 대상을 실제로 담았는지가 품질의 첫 항목이 된다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        한계도 같은 자리에 있다. 저자들이 VLM 심판이 약해질 수 있다고 든 산업 결함 탐지와 의료 영상은, 정밀하게 겨냥한 합성 데이터가 가장 많이 쓰이는 분야다. 공개 VLM이 항공기 기종과 새 품종은 구별해도 특정 공정의 미세한 결함은 구별하지 못할 수 있다. 페블러스는 이 논문의 수치를 산업 데이터로 옮기기 전에 심판의 정확도부터 따로 확인해야 한다고 본다. 합성 데이터를 쓰는 조직이 점검할 것은 셋으로 정리된다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>라벨 오류 비율을 아는가</strong>. 실제 데이터로 학습한 분류기 몇 개로 위원회를 꾸려 합성 데이터에 라벨을 매겨 보면, 논문 1절과 같은 방식으로 틀린 비율을 추정할 수 있다.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>심판이 그 분야를 아는가</strong>. VLM이나 분류기를 심판으로 쓴다면, 라벨을 아는 실제 샘플에서 심판의 판정이 얼마나 맞는지 먼저 측정한다.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>비교 기준이 무엇인가</strong>. 합성 데이터의 효과가 무작위 합성 데이터 대비인지, 실제 데이터를 같은 양 더한 경우 대비인지 가린다.</span>
+                        </li>
+                    </ul>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            4.7점은 실제 사진이 클래스당 1장일 때의 숫자다. 실제 사진이 10장이면 같은 방법의 이득은 0.2점이다. 실제 사진을 열 장씩 모을 수 있는 현장이라면 선택 단계를 더하는 비용과 이 차이를 함께 놓고 판단해야 한다. 반대로 사진 한두 장으로 시작해야 하는 현장에서는, 생성 그림 열 장 가운데 한 장에서 세 장이 라벨부터 틀렸다는 1절의 관찰이 더 무겁다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Hen, L., Sela, O., Ben-Cohen, A., Karmon, K., Zvik, Y., Benaim, S., Huberman-Spiegelglas, I. (2026). "<a href="https://arxiv.org/abs/2612.09655" target="_blank" rel="noopener">Judge Before You Train: Selecting Label-Correct Synthetic Data with a VLM</a>." arXiv:2612.09655. Amazon Prime Video, Tel-Aviv University, Hebrew University of Jerusalem.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Wu, Y., Lakdawala, S., Tassara Miller, R., Bai, C., Ciddu, S., Singh, S. P., Li, K., Pandey, S., Liu, C. (2026). "<a href="https://arxiv.org/abs/2609.29988" target="_blank" rel="noopener">Let Training Guide Selection: Online Synthetic Data Filtering via Real-Anchored Utility</a>." arXiv:2609.29988. Purdue University, Meta.</span></li>
+                    </ul>
+                </section>
+
+                <!-- Series / Hub Notice -->
+                <div class="themeable-card rounded-xl p-6 mt-8 mb-8" style="border-left: 4px solid #F86825;">
+                    <p class="text-sm font-bold themeable-heading mb-2">📚 합성데이터 연재</p>
+                    <p class="text-sm themeable-text leading-relaxed">
+                        생성 이미지를 학습에 섞고 거르는 일의 효과가 데이터셋마다 갈린 사례는 이전 글 <a href="/blog/flux-fill-synthetic-augmentation-object-detection/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">FLUX.1-Fill 합성 이미지 증강, 데이터셋 넷은 상승·둘은 하락</a>에서 다뤘다. 합성기가 원본에서 무엇을 배웠는지 사람이 검토하는 방법은 <a href="/blog/tabular-synthetic-data-specification/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 명세: 개인정보에서 무엇을 배웠는지 사람이 읽고 수정</a>에 있다. 연재의 모든 글은 <a href="/series/synthetic-data/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 연재 허브</a>에 모여 있다.
+                    </p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-11T11:06:29.333Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-11T11:16:52.289Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796987189334-vhf9ap",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-11T11:27:20.471Z"
+            },
+            mainTitle: "Judge Before You Train, 틀린 합성 이미지 거르는 VLM 심판",
+            subtitle: "아마존·이스라엘 대학 연구진, 엉뚱한 품종을 그린 생성 그림을 걸러 학습… 실제 사진 2장일 때 정확도 3.1점 상승",
+            pageTitle: "Judge Before You Train 분석 — VLM 심판으로 라벨 틀린 합성 이미지 거르기 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-12",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/judge-before-you-train-vlm-synthetic-labels/ko/",
+            tags: ["Judge Before You Train", "VLM 심판", "합성데이터", "라벨 오류", "파인그레인드 분류", "Qwen2.5-VL", "DataDream", "BOB", "FROST", "데이터 품질"],
+            faqs: [
+                {
+                    question: "Judge Before You Train은 무엇인가?",
+                    answer: "아마존 프라임 비디오와 텔아비브대·히브리대 연구진이 2026년 12월 arXiv에 공개한 논문이자 방법의 이름이다. 이미지 생성 모델이 만든 학습용 그림 가운데 의도한 클래스를 실제로 보여 주는 것을 시각언어모델(VLM)이 채점하고, 그 점수와 그림끼리의 다양성을 함께 따져 학습 예산만큼만 고른다. 클래스당 500장을 생성해 100장을 고르는 것이 기본 설정이다."
+                },
+                {
+                    question: "생성 그림의 라벨은 얼마나 자주 틀리나?",
+                    answer: "저자들이 실제 데이터로 학습한 분류기 3개로 위원회를 꾸려 BOB 생성 그림을 판정한 결과, 실제 사진 5장 조건에서 틀린 비율은 FGVC-Aircraft 29%, CUB-200 19%, Stanford Cars 13%, Oxford-IIIT Pet 11%였다. 실제 사진을 10장으로 늘려도 이 비율은 완만하게만 변했다."
+                },
+                {
+                    question: "VLM 심판은 그림을 어떻게 채점하나?",
+                    answer: "Qwen2.5-VL-7B에게 먼저 정답 이름이 붙은 실제 사진 두 장을 보여 준다. 의도한 클래스에서 가장 닮은 사진 하나와, 채점할 그림이 가장 닮은 다른 클래스의 사진 하나다. 그다음 그림 속 종이 무엇인지 묻고, 답을 생성하지 않은 채 의도한 클래스 이름 토큰의 확률을 길이로 정규화해 점수로 쓴다. 그림 한 장에 계산은 한 번이다."
+                },
+                {
+                    question: "정확도는 얼마나 올랐나?",
+                    answer: "같은 생성 풀에서 무작위로 고른 경우와 견줘, 세 백본의 평균 정확도가 모든 설정에서 올랐다. 실제 사진 5장일 때 0.4~2.0점, 2장일 때 ResNet-50은 3.1점이었다. VLM을 분류기로 미세조정한 경우 실제 사진 1장 조건에서 Qwen2.5-VL-7B가 4.7점, Gemma 3 12B가 4.0점, Ministral 3 8B가 3.3점 올랐다."
+                },
+                {
+                    question: "어떤 조건에서 효과가 컸고 어떤 조건에서 작았나?",
+                    answer: "실제 사진이 적을수록 효과가 컸다. Qwen 분류기의 이득은 실제 사진 1장 4.7점, 2장 2.7점, 5장 0.6점, 10장 0.2점이었다. 정해진 문턱으로 그림을 버리는 기존 필터는 오히려 무작위 선택보다 낮았다. 고른 작은 묶음이 거르지 않은 500장 전체보다 나은 경우는 ResNet-50 기준 12개 설정 중 7개였다."
+                },
+                {
+                    question: "실제 데이터를 같은 양 더한 비교가 있나?",
+                    answer: "없다. 모든 이득은 같은 합성 풀에서 무작위로 고른 경우와 견준 값이다. 실제 사진만으로 학습한 결과는 합성 그림을 쓰지 않은 하한선으로만 실렸고, 고른 합성 그림 대신 같은 수의 실제 사진을 더한 경우는 시험하지 않았다. 실제 사진을 더 구할 수 없다는 것이 연구의 전제이기 때문이다."
+                },
+                {
+                    question: "저자들이 밝힌 한계는 무엇인가?",
+                    answer: "두 가지다. 심판과 생성기 모두 세부 지식이 있는 만큼만 일하므로, 산업 결함 탐지나 의료 영상처럼 그런 지식이 드문 분야에서는 약해질 수 있다. 또 심판은 이산적인 클래스 라벨만 채점해 회귀 과제에는 아직 적용되지 않는다. 2026년 12월 공개된 논문이라 외부 재현 결과도 아직 없다."
+                },
+                {
+                    question: "메타의 FROST와는 무엇이 다른가?",
+                    answer: "FROST는 라벨이 맞는지를 묻지 않고, 합성 샘플이 학습 중인 모델의 실제 데이터 손실을 줄이는지를 기울기로 추정해 거른다. 학습 도중 배치마다 판정하고 외부 심판이 필요 없다. Judge Before You Train은 학습 전에 한 번, 외부 VLM으로 라벨 정확성을 채점한다. 두 논문은 서로를 직접 비교하지 않았다."
+                },
+                {
+                    question: "우리 합성 데이터에도 바로 쓸 수 있나?",
+                    answer: "분류 과제이고 공개 VLM이 그 분야의 클래스를 구별할 수 있다면 시도할 수 있다. 다만 저자들이 한계로 든 산업 결함이나 의료 영상 같은 분야에서는 심판의 정확도를 라벨을 아는 실제 샘플로 먼저 측정해야 한다. 실제 데이터 몇 개로 학습한 분류기 위원회로 합성 데이터의 라벨 오류 비율을 추정하는 일은 심판을 쓰기 전에도 할 수 있다."
+                }
+            ]
+        });
+    </script>
+
+    <!-- Citation download (BibTeX/RIS) — vanilla JS, no external deps -->
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
