@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Judge Before You Train: VLM Filtering of Synthetic Labels | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="A VLM keeps only generated training images that show their intended class. With two real photos per class, ResNet-50 gains 3.1 points over random synthetic picks.">
+    <meta name="keywords" content="Judge Before You Train, VLM judge, synthetic data label errors, synthetic image selection, fine-grained classification, few-shot, Qwen2.5-VL, DataDream, BOB, FROST, synthetic data quality">
+
+    <!-- Search keyword -->
+    <meta name="pb-search-keyword" content="Judge Before You Train">
+    <meta name="pb-search-keyword-forms" content="Judge Before You Train|VLM judge">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Judge Before You Train Uses a VLM to Catch Mislabeled Synthetic Images">
+    <meta property="og:description" content="A VLM scores whether each generated image shows its intended class, and only the best are kept for training. With two real photos per class, ResNet-50 accuracy rises 3.1 points.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Judge Before You Train: a VLM checks the labels of generated images before they are used for training">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-12">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Judge Before You Train Uses a VLM to Catch Mislabeled Synthetic Images">
+    <meta name="twitter:description" content="A VLM scores whether each generated image shows its intended class, and only the best are kept for training. With two real photos per class, ResNet-50 accuracy rises 3.1 points.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/judge-before-you-train-vlm-synthetic-labels/en/image/index.png">
+    <meta name="twitter:image:alt" content="Judge Before You Train: a VLM checks the labels of generated images before they are used for training">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="Judge Before You Train Uses a VLM to Catch Mislabeled Synthetic Images">
+    <meta name="citation_author" content="Pebblous Data Communication Team">
+    <meta name="citation_publication_date" content="2026/12/12">
+    <meta name="citation_language" content="en">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=cffe5dec">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#label-errors" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 29% of BOB's Aircraft Images Carry the Wrong Label</a></li>
+                    <li><a href="#what-built" class="block pl-4 themeable-toc-link transition-colors duration-200">2. How Judge Before You Train Picks Images</a></li>
+                    <li><a href="#results" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Four Datasets, Three Backbones, Gains Over Random Selection</a></li>
+                    <li><a href="#conditions" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 4.7 Points With One Real Photo, 0.2 With Ten</a></li>
+                    <li><a href="#not-compared" class="block pl-4 themeable-toc-link transition-colors duration-200">5. No Comparison With an Equal Amount of Real Data</a></li>
+                    <li><a href="#frost" class="block pl-4 themeable-toc-link transition-colors duration-200">6. Meta's FROST Filters by Gradient During Training</a></li>
+                    <li><a href="#why-pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">7. Why Pebblous Is Watching This Work</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">References</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            A new method has a vision-language model (VLM) pick out which generated training images actually show the class they were meant to show. The paper, "Judge Before You Train," was posted to arXiv on December 6 by researchers at Amazon Prime Video, Tel Aviv University and the Hebrew University of Jerusalem. The authors first generate a pool larger than the training budget, then keep only as many images as the budget allows, ranking them by a VLM's label-correctness score together with how different the images are from one another. The target is fine-grained classification, where each class has only a handful of real photos.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            According to the paper, classifiers trained on the selected images beat classifiers trained on randomly chosen images in every setting. With five real photos per class, average accuracy across three backbones rose 0.4 to 2.0 points; with two, ResNet-50 rose 3.1 points. A VLM fine-tuned as the classifier gained up to 4.7 points with a single real photo. The fewer the real photos, the larger the gain, and a smaller selected set beat the full unfiltered pool of 500 in 7 of 12 ResNet-50 settings.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The baseline is randomly chosen synthetic images. The paper does not compare against collecting the same number of extra real photos. The authors say the judge itself may weaken in fields where a VLM has thin fine-grained knowledge, such as industrial defect detection or medical imaging, and that the method does not yet cover tasks with continuous targets such as regression. The paper appeared in December 2026, and no outside replication exists yet.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="label-errors" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">29% of BOB's Aircraft Images Carry the Wrong Label</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The full title is "Judge Before You Train: Selecting Label-Correct Synthetic Data with a VLM." It has seven authors, led by Liav Hen and Omer Sela, who did the work during Amazon internships. The problem they target is the label on a generated image. Ask a generator to draw a Newfoundland and the image is labeled Newfoundland. Nobody checks whether the dog in it is really a Newfoundland.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Figure 2 of the paper shows two ways this goes wrong. In the first, the image looks like a neighboring class: the intended Newfoundland comes out closer to a Leonberger. In the second, the image belongs to no class at all: the intended Scottish Terrier contains no recognizable dog. The authors explain that in fine-grained classification the cues separating classes are subtle and only a few real photos are available, so generators easily miss them.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors measured how often this happens. A "committee" of three classifiers, each trained on the full real dataset, labeled the 500 images per class produced by the generator BOB. With five real photos per class, the committee judged 29% of the images wrong on the aircraft dataset FGVC-Aircraft, 19% on the bird dataset CUB-200, 13% on the car dataset Stanford Cars and 11% on the pet dataset Oxford-IIIT Pet. The authors note that raising the real photos from five to ten changes these rates only modestly. Showing the generator more real photos, by itself, does not make the label errors go away.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Earlier work mostly attacked the problem on the generator side. DataDream fine-tunes the generator on the few real photos, and BOB borrows backgrounds and poses from real photos to add diversity. Some methods filter after generation. DISEF keeps only images whose CLIP prediction matches the intended class, while SaSPA and ALIA discard images based on the confidence of a classifier trained on the few real photos. The authors argue that such filters catch obvious failures but miss subtle confusions between classes, because the classifier doing the filtering was itself trained on a handful of photos.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Section 2 of the paper also reviews earlier uses of VLMs for checking data. CoDA uses a VLM to verify generated images, but compares them only against text features and ignores the diversity of the chosen set. NoiseGPT resembles this paper in showing the VLM contrasting examples. NoiseGPT, however, looks for wrong labels in real data, not for which synthetic images to use for training.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="what-built" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">How Judge Before You Train Picks Images</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors leave the generator alone. They keep existing generators as they are and add only a selection step on top. For each class they generate 500 images and choose 100, the training budget. Selection weighs two things: the VLM's score for whether an image shows the intended class, and how different the chosen images are from one another. Diversity is the mean pairwise cosine distance between images in the embedding space of DINOv2, a self-supervised model.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The two scores are multiplied, with the label-correctness score raised to the fourth power so that it outweighs diversity. Selection is greedy: at each step the method adds the image that raises the score of the whole chosen set the most, until it has 100.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 200" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff); font-family: Pretendard, sans-serif;" role="img" aria-label="Judge Before You Train selection pipeline. A generator produces 500 images per class; a VLM judge, shown two real photos as contrasting examples, scores label correctness; DINOv2 measures diversity; the two scores are combined and 100 images are chosen greedily to train a classifier together with the real photos">
+                            <text x="330" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary,#111827)">Choosing 100 training images from a pool of 500</text>
+
+                            <rect x="16" y="46" width="140" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="86" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">① Generate</text>
+                            <text x="86" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">DataDream · BOB</text>
+                            <text x="86" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">500 per class</text>
+
+                            <line x1="156" y1="79" x2="176" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="176" y="46" width="140" height="66" rx="6" fill="#F86825" fill-opacity="0.08" stroke="#F86825" stroke-width="1.8"/>
+                            <text x="246" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#F86825">② VLM judge</text>
+                            <text x="246" y="88" text-anchor="middle" font-size="9" fill="#F86825">2 real photos as contrast</text>
+                            <text x="246" y="102" text-anchor="middle" font-size="9" fill="#F86825">label-correctness score</text>
+
+                            <line x1="316" y1="79" x2="336" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="336" y="46" width="140" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="406" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">③ Set score</text>
+                            <text x="406" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">correctness⁴ × diversity</text>
+                            <text x="406" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">diversity from DINOv2</text>
+
+                            <line x1="476" y1="79" x2="496" y2="79" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+
+                            <rect x="496" y="46" width="148" height="66" rx="6" fill="none" stroke="var(--text-muted,#9CA3AF)" stroke-width="1.5"/>
+                            <text x="570" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-primary,#111827)">④ Pick 100</text>
+                            <text x="570" y="88" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">greedy, one at a time</text>
+                            <text x="570" y="102" text-anchor="middle" font-size="9" fill="var(--text-secondary,#4B5563)">train with real photos</text>
+
+                            <line x1="16" y1="134" x2="644" y2="134" stroke="var(--border-color,#E5E7EB)" stroke-width="1"/>
+                            <text x="330" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary,#4B5563)">The judge reads the probability of one class name only: one forward pass per image</text>
+                            <text x="330" y="178" text-anchor="middle" font-size="9.5" fill="var(--text-muted,#6B7280)">It does not relabel images; it only scores whether the intended label is right</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ Original Pebblous diagram | Source: reconstructed from arXiv 2612.09655, Section 4
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The judge is Qwen2.5-VL-7B, an open VLM. Before scoring an image, the authors show the VLM two real photos. One is the real photo of the intended class that looks most like the image being scored. The other is a real photo from the other class the image most resembles. Both carry their correct names and are fed in as earlier turns of a conversation. The VLM is then asked what species (or aircraft model) is in the image and told to answer with the name only.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The VLM never actually writes an answer. The authors read the probabilities of the tokens that make up the intended class name and use their length-normalized value as the score. Even with 200 classes, each image costs one VLM pass. The authors also explain why they select rather than relabel. Relabeling an image by whichever class it resembles would require a strong classifier that can weigh every class, and the lack of such a classifier is where the whole problem starts. Selection only needs a score for the one intended class.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Four Datasets, Three Backbones, Gains Over Random Selection</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The evaluation used four standard fine-grained datasets: 100 aircraft models (FGVC-Aircraft), 200 bird species (CUB-200), 196 car models (Stanford Cars) and 37 cat and dog breeds (Oxford-IIIT Pet). The two generators were DataDream and BOB, each run on Stable Diffusion 1.5 and 2.1. The classifier backbones were ResNet-50, CLIP ViT-B/16 and MAE ViT-B/16, all pretrained on ImageNet. The default settings used five and ten real photos per class.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The baseline draws 100 images at random from the same pool of 500. The paper reports that average accuracy across the three backbones rose in every setting, by 0.4 to 2.0 points with five real photos. For ResNet-50 alone, the average gain was 1.5 points with five real photos and 3.1 points with two. The tables also list a floor: training on the real photos alone, with no synthetic images.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors also fine-tuned VLMs themselves as classifiers, this time going down to one and two real photos. With Qwen2.5-VL-7B, the same model used as the judge, as the classifier and one real photo per class, average accuracy was 76.4% with randomly chosen synthetic images and 81.1% with images chosen by the VLM judge. The gain by number of real photos was as follows.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">Real photos per class</th>
+                                    <th class="text-right py-3 pl-2 font-semibold themeable-heading">Gain over random selection (points)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">1</td><td class="text-right pl-2 font-semibold">+4.7</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">2</td><td class="text-right pl-2">+2.7</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">5</td><td class="text-right pl-2">+0.6</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">10</td><td class="text-right pl-2">+0.2</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ Difference in average accuracy for Qwen2.5-VL-7B fine-tuned as a classifier, against synthetic images drawn at random from the same pool. Source: arXiv 2612.09655, Table 2
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        VLMs that played no part in selection gained too. With one real photo, Gemma 3 12B rose 4.0 points and Ministral 3 8B rose 3.3 points. The authors cite this as evidence that the effect does not come from the judge and the classifier being the same model.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Ablations swapped out the judge's parts one at a time. With ResNet-50 and five real photos, selection by the Qwen judge reached 78.05% average accuracy against 76.51% for random selection. Earlier-style filters that drop images below a fixed threshold did worse than random: the best of them reached 73.65%. Scoring by distance differences in DINOv2 embeddings alone gave 72.47%. Even without contrasting examples, the Qwen judge beat CLIP and few-shot classifiers used as judges, and the two contrasting photos added another 0.4 points.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors also measured a ceiling, "oracle selection," which uses as judge a VLM fine-tuned on the full real training and validation data. It breaks the premise that only a few real photos exist, so it serves as a reference only. According to the paper, the method came within one point of oracle selection on average.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="conditions" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">4.7 Points With One Real Photo, 0.2 With Ten</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The number of real photos per class moved the results more than anything else. In the Section 3 table, the Qwen classifier's gain shrank from 4.7 points with one real photo to 2.7 with two, 0.6 with five and 0.2 with ten. ResNet-50 gained 3.1 points with two and 1.5 with five. The authors sum it up in the abstract: selection helps more when real photos are scarcer.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The second factor was how many synthetic images go into training. The authors varied the selection size from 100 to 500 in steps of 100; 500 is the whole pool, which is the same as not filtering. In 7 of 12 ResNet-50 settings, a selected set smaller than 500 was more accurate than the whole pool, and 9 of 12 counting oracle selection. On the aircraft dataset with two real photos, a selection of 400 beat the full pool; on the pet dataset with ten, a selection of 200 did. In their conclusion, the authors write that with two real photos a selected 200 beats a random 400, and that on CUB and Pet a selected 100 can beat the full pool of 500.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Some settings barely moved or went the other way. With ten real photos, the VLM classifier's gain was only 0.2 points. As Section 3 showed, the older fixed-threshold filters fell below random selection. And because the method sat within a point of the oracle judge on average, a better judge has less than a point left to win on these four datasets.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="not-compared" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">No Comparison With an Equal Amount of Real Data</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Every gain in the paper is measured against random selection from the same synthetic pool. The paper does not say how accurate the classifier would be with 100 more real photos instead of 100 selected synthetic images. The tables do include results with real photos only, but that is the floor with no synthetic images at all. The study assumes that real photos are few and no more can be had, so the comparison is outside its design.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        What the paper shows, then, is that within the same set of synthetic images, choosing with a VLM beats choosing at random. How far synthetic images can stand in for real photos is a question the experiment does not ask. The small gap to the oracle judge is likewise a comparison between selection methods, not between selected synthetic images and real photos.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors list two limitations themselves. First, both the judge and the generator work only as far as their fine-grained knowledge goes; the authors name industrial defect detection and medical imaging as fields where such knowledge is scarce. Second, the judge scores only discrete class labels. In regression, a generated image misses its target by a continuous amount, and the authors leave that extension for future work. A disclosure at the end of the paper says the authors used Anthropic's Claude to help draft the text, figures and experiment code, that the ideas, experimental design and conclusions are their own, and that they reviewed all results themselves.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="frost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Meta's FROST Filters by Gradient During Training</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Other methods choose which synthetic data to train on by a different criterion. One is FROST, posted to arXiv in September by researchers at Purdue University and Meta. FROST does not ask whether a label is right. It estimates, from gradient directions, how much one training step on a synthetic sample would lower the loss on real data, and filters samples by that value. It needs no outside judge or separate validation set, and it runs batch by batch during training.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        FROST separates when to filter from what to filter. It first checks whether a batch's usefulness falls within the normal range of recent history. Only for batches outside that range does it filter individual samples, using an interquartile range (IQR) rule. The authors say the calculation was inspired by TracIn, a technique for estimating the influence of training examples.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        According to the FROST abstract, on image classification it was 0.58 to 1.14 percentage points more accurate than earlier selection methods at the same drop rate, and it beat using all the synthetic data while filtering out 20 to 30% of it. The authors also applied it to fine-tuning a language model for text-to-SQL and to an ad-ranking system inside Meta. Text-to-SQL improved by 0.9%, and in ad ranking, the authors write, the loss in normalized entropy (NE) relative to using real data alone shrank from 0.211% to 0.096%. FROST, too, compares against earlier selection methods and against using all the synthetic data; its abstract has no comparison with adding the same amount of real data. The two methods differ as follows.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">Aspect</th>
+                                    <th class="text-left py-3 px-2 font-semibold themeable-heading">Judge Before You Train</th>
+                                    <th class="text-left py-3 pl-2 font-semibold themeable-heading">FROST</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">Question asked</td><td class="px-2">Does the image show the intended class?</td><td class="pl-2">Does the sample lower the current model's loss on real data?</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">When it decides</td><td class="px-2">Once, before training</td><td class="pl-2">Every batch, during training</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">What decides</td><td class="px-2">An outside VLM with real-photo contrast examples</td><td class="pl-2">Gradients of the model being trained</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">Tasks tested</td><td class="px-2">Four fine-grained image classification datasets</td><td class="pl-2">Image classification, text-to-SQL, ad ranking</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ Two ways of selecting synthetic data. Sources: arXiv 2612.09655, arXiv 2609.29988
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Neither paper compares itself with the other. Pebblous reads the two criteria as answering different questions. An image with the right label may add little if it is an easy case the model already knows, and an image with an ambiguous label may help if it shows a variation the model has not seen. Neither paper tests this difference.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="why-pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Why Pebblous Is Watching This Work</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The committee experiment in Section 1 of the paper turns into a number the first question anyone receiving synthetic data should ask: what share of the labels in this synthetic data is wrong? The answer of 29% on aircraft does not follow from the generator's name or from how convincing the images look. It is the same question Pebblous works on when it builds and diagnoses synthetic data. The more narrowly synthetic data is aimed, at a specific defect or a specific capture condition, the more its quality starts with whether each image actually contains what it was aimed at.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The limitation sits in the same place. Industrial defect detection and medical imaging, the fields the authors name as ones where a VLM judge may weaken, are where precisely targeted synthetic data is used most. An open VLM that tells aircraft models and bird species apart may not tell apart the fine defects of a particular manufacturing process. Pebblous's view is that before carrying this paper's numbers over to industrial data, the judge's own accuracy has to be checked separately. Organizations using synthetic data can check three things.
+                    </p>
+
+                    <ul class="space-y-3 mb-6" style="list-style:none;margin-left:0;">
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>Do you know the label error rate?</strong> Assemble a committee of a few classifiers trained on real data and have it label the synthetic data. That estimates the error rate the same way Section 1 of the paper did.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>Does the judge know the domain?</strong> If a VLM or classifier serves as the judge, first measure how often its verdicts are right on real samples whose labels you know.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>What is the baseline?</strong> Find out whether a claimed gain from synthetic data is measured against random synthetic data or against adding the same amount of real data.</span>
+                        </li>
+                    </ul>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            The 4.7-point figure applies when there is one real photo per class. With ten, the same method gains 0.2 points. A team that can collect ten real photos per class should weigh that difference against the cost of adding a selection step. A team that has to start from one or two photos should weigh more heavily the Section 1 finding that, depending on the dataset, roughly one to three in every ten generated images carried the wrong label to begin with.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">References</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Hen, L., Sela, O., Ben-Cohen, A., Karmon, K., Zvik, Y., Benaim, S., Huberman-Spiegelglas, I. (2026). "<a href="https://arxiv.org/abs/2612.09655" target="_blank" rel="noopener">Judge Before You Train: Selecting Label-Correct Synthetic Data with a VLM</a>." arXiv:2612.09655. Amazon Prime Video, Tel-Aviv University, Hebrew University of Jerusalem.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Wu, Y., Lakdawala, S., Tassara Miller, R., Bai, C., Ciddu, S., Singh, S. P., Li, K., Pandey, S., Liu, C. (2026). "<a href="https://arxiv.org/abs/2609.29988" target="_blank" rel="noopener">Let Training Guide Selection: Online Synthetic Data Filtering via Real-Anchored Utility</a>." arXiv:2609.29988. Purdue University, Meta.</span></li>
+                    </ul>
+                </section>
+
+                <!-- Series / Hub Notice -->
+                <div class="themeable-card rounded-xl p-6 mt-8 mb-8" style="border-left: 4px solid #F86825;">
+                    <p class="text-sm font-bold themeable-heading mb-2">📚 Synthetic Data Series</p>
+                    <p class="text-sm themeable-text leading-relaxed">
+                        A case where mixing generated images into training helped on some datasets and hurt on others is covered in the earlier post <a href="/blog/flux-fill-synthetic-augmentation-object-detection/en/" class="text-orange-500 hover:text-orange-400 font-semibold">FLUX.1-Fill Augmentation Helps Object Detection on Four Datasets, Hurts Two</a>. A way for people to review what a synthesizer learned from the original data is in <a href="/blog/tabular-synthetic-data-specification/en/" class="text-orange-500 hover:text-orange-400 font-semibold">Private Tabular Synthetic Data Gets a Spec Reviewers Can Read and Edit</a>. Every post in the series is collected on the <a href="/series/synthetic-data/en/" class="text-orange-500 hover:text-orange-400 font-semibold">Synthetic Data series hub</a>.
+                    </p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-11T11:06:29.333Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-11T11:16:52.289Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1796987189334-vhf9ap",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-11T11:27:20.471Z"
+            },
+            mainTitle: "Judge Before You Train Uses a VLM to Catch Mislabeled Synthetic Images",
+            subtitle: "Amazon-led researchers drop generated images of the wrong class; with two real photos, ResNet-50 gains 3.1 points",
+            pageTitle: "Judge Before You Train: VLM Filtering of Synthetic Labels | Pebblous",
+            category: "tech",
+            publishDate: "2026-12-12",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/judge-before-you-train-vlm-synthetic-labels/en/",
+            tags: ["Judge Before You Train", "VLM judge", "synthetic data", "label errors", "fine-grained classification", "Qwen2.5-VL", "DataDream", "BOB", "FROST", "data quality"],
+            faqs: [
+                {
+                    question: "What is Judge Before You Train?",
+                    answer: "It is both a paper and a method, posted to arXiv in December 2026 by researchers at Amazon Prime Video, Tel Aviv University and the Hebrew University of Jerusalem. A vision-language model (VLM) scores whether each generated training image shows its intended class, and the method combines that score with diversity among the images to keep only as many as the training budget allows. The default setting generates 500 images per class and keeps 100."
+                },
+                {
+                    question: "How often are the labels on generated images wrong?",
+                    answer: "The authors had a committee of three classifiers trained on real data judge images from the generator BOB. With five real photos per class, the share judged wrong was 29% on FGVC-Aircraft, 19% on CUB-200, 13% on Stanford Cars and 11% on Oxford-IIIT Pet. Raising the real photos to ten changed these rates only modestly."
+                },
+                {
+                    question: "How does the VLM judge score an image?",
+                    answer: "Qwen2.5-VL-7B is first shown two real photos with their correct names: the most similar photo from the intended class, and a photo from the other class the image most resembles. It is then asked what species is in the image. Without generating an answer, the method reads the probability of the intended class name's tokens, normalized by length, as the score. Each image takes one pass."
+                },
+                {
+                    question: "How much did accuracy improve?",
+                    answer: "Compared with random selection from the same generated pool, average accuracy across three backbones rose in every setting: 0.4 to 2.0 points with five real photos, and 3.1 points for ResNet-50 with two. With VLMs fine-tuned as classifiers and one real photo, Qwen2.5-VL-7B gained 4.7 points, Gemma 3 12B 4.0 and Ministral 3 8B 3.3."
+                },
+                {
+                    question: "When did the method help most, and when least?",
+                    answer: "It helped more when real photos were scarcer. The Qwen classifier gained 4.7 points with one real photo, 2.7 with two, 0.6 with five and 0.2 with ten. Earlier filters that drop images below a fixed threshold did worse than random selection. A smaller selected set beat the full unfiltered pool of 500 in 7 of 12 ResNet-50 settings."
+                },
+                {
+                    question: "Is there a comparison with adding the same amount of real data?",
+                    answer: "No. Every gain is measured against random selection from the same synthetic pool. Results with real photos only appear as a floor with no synthetic images, and the paper does not test adding the same number of real photos instead of selected synthetic ones. The study assumes more real photos cannot be obtained."
+                },
+                {
+                    question: "What limitations do the authors acknowledge?",
+                    answer: "Two. The judge and the generator work only as far as their fine-grained knowledge goes, so they may weaken in fields where such knowledge is scarce, such as industrial defect detection or medical imaging. And the judge scores only discrete class labels, so it does not yet apply to regression. The paper appeared in December 2026 and has not yet been replicated by others."
+                },
+                {
+                    question: "How is it different from Meta's FROST?",
+                    answer: "FROST does not ask whether a label is right. It estimates from gradients whether a synthetic sample lowers the model's loss on real data, and filters on that, batch by batch during training, without an outside judge. Judge Before You Train scores label correctness once, before training, using an outside VLM. The two papers do not compare against each other."
+                },
+                {
+                    question: "Can we use it on our own synthetic data?",
+                    answer: "If the task is classification and an open VLM can tell the classes in your domain apart, it is worth trying. In fields the authors flag, such as industrial defects or medical imaging, first measure the judge's accuracy on real samples with known labels. Estimating the label error rate of your synthetic data with a committee of classifiers trained on a few real samples can be done even before using a judge."
+                }
+            ]
+        });
+    </script>
+
+    <!-- Citation download (BibTeX/RIS) — vanilla JS, no external deps -->
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
