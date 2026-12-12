@@ -1,15 +1,15 @@
 ---
-title: Anthropic
-subtitle: A revised Anthropic risk report puts in-house AI progress at 2.17 times its old pace and delays the next big training run at least six weeks
+title: Anthropic Delays Training Its Next AI Model, Saying It Can No Longer Call the Risk Low
+subtitle: Its revised Model 7 risk report raises the risk of AI automating AI research from low to uncertain and puts in-house AI progress at 2.17 times its old pace
 date: 2026-12-12
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Anthropic
+# Anthropic Delays Training Its Next AI Model, Saying It Can No Longer Call the Risk Low
 
-_A revised Anthropic risk report puts in-house AI progress at 2.17 times its old pace and delays the next big training run at least six weeks_
+_Its revised Model 7 risk report raises the risk of AI automating AI research from low to uncertain and puts in-house AI progress at 2.17 times its old pace_
 
 ## Executive Summary
 
