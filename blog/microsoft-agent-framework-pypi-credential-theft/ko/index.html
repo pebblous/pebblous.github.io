@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Agent Framework PyPI 해킹 정리: 감염 확인법과 대응 절차 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="마이크로소프트 AI 에이전트 개발 도구 Agent Framework의 파이썬 패키지 1.26.1·1.26.2가 11월 17일 PyPI에 무단 배포됐습니다. 두 판은 .pth 파일로 파이썬이 켜질 때마다 클라우드 자격 증명을 빼냈고, 마이크로소프트는 1.26.0 고정과 자격 증명 전면 교체를 권고했습니다.">
+    <meta name="keywords" content="Microsoft Agent Framework, 마이크로소프트 에이전트 프레임워크, agent-framework, PyPI, 공급망 공격, .pth 파일, 자격 증명 유출, Wiz, AutoGen, Semantic Kernel, CI/CD 보안, 패키지 버전 고정">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="Microsoft Agent Framework">
+    <meta name="pb-search-keyword-forms" content="Microsoft Agent Framework|마이크로소프트 에이전트 프레임워크">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Microsoft Agent Framework 악성판, 설치만으로 키 유출">
+    <meta property="og:description" content="11월 17일 PyPI에 무단 배포된 agent-framework 1.26.1·1.26.2는 import하지 않아도 파이썬이 켜질 때마다 Azure·GitHub 등 클라우드 자격 증명을 외부로 보냈다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Microsoft Agent Framework 악성 패키지 사건 요약">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-14">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Microsoft Agent Framework 악성판, 설치만으로 키 유출">
+    <meta name="twitter:description" content="무단 배포된 agent-framework 두 판이 .pth 파일로 파이썬 시작마다 자격 증명을 빼냈다. 마이크로소프트 권고는 1.26.0 고정과 자격 증명 교체다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/microsoft-agent-framework-pypi-credential-theft/ko/image/index.png">
+    <meta name="twitter:image:alt" content="Microsoft Agent Framework 악성 패키지 사건 요약">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#incident" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 1.26.1·1.26.2 무단 배포</a></li>
+                    <li><a href="#pth" class="block pl-4 themeable-toc-link transition-colors duration-200">2. .pth 파일과 탈취 대상</a></li>
+                    <li><a href="#wiz" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Wiz 분석과 유출 확인 3건</a></li>
+                    <li><a href="#microsoft" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 저장소 비공개와 권고</a></li>
+                    <li><a href="#framework" class="block pl-4 themeable-toc-link transition-colors duration-200">5. Microsoft Agent Framework는 어떤 도구인가</a></li>
+                    <li><a href="#pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 페블러스가 주목하는 이유</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            마이크로소프트의 AI 에이전트 개발 도구 Microsoft Agent Framework의 파이썬 패키지에 자격 증명을 훔치는 코드가 실린 판이 배포됐다. 마이크로소프트 공지에 따르면 <code>agent-framework</code> 1.26.1과 1.26.2가 11월 17일 허가 없이 PyPI에 올라왔다. 두 판이 PyPI에 머문 시간은 1시간이 채 되지 않았다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            보안 기업 Wiz의 분석에 따르면 두 판은 <code>.pth</code> 파일을 심었다. 이 파일은 파이썬 인터프리터가 시작될 때마다 실행되기 때문에, 코드에서 패키지를 한 번도 불러오지 않아도 환경 변수와 Azure·GitHub·Hugging Face 등의 자격 증명 파일이 외부로 전송됐다. 마이크로소프트는 두 판을 설치한 머신과 CI 작업을 침해된 것으로 간주하고 그 환경이 닿던 자격 증명을 모두 교체하라고 권고했다. 설치하지 않은 사용자에게는 1.26.0으로 버전을 고정하라고 안내했다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            피해 규모는 아직 다 드러나지 않았다. Wiz가 관측한 유출 성공 사례 3건은 공격자가 쓴 무료 수신 서비스에 남은 요청에서 센 숫자다. 공격자가 마이크로소프트 배포 서비스의 인증서를 어떻게 손에 넣었는지도 밝혀지지 않았다. 마이크로소프트는 GitHub 저장소를 닫았다가 11월 30일 다시 열었지만, 이슈와 풀 리퀘스트는 여전히 막아 두었다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="incident" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">agent-framework 1.26.1·1.26.2, PyPI 무단 배포 1시간</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        마이크로소프트는 11월 25일 Agent Framework 개발자 블로그에 저장소 현황 공지를 올렸다. 공지는 파이썬 메타 패키지 <code>agent-framework</code>의 1.26.1과 1.26.2가 11월 17일 "허가 없이" PyPI에 업로드됐고 "둘 다 자격 증명을 훔치는 코드를 담고 있었다"고 밝혔다. 두 판은 PyPI에서 삭제됐다. 마이크로소프트는 1.26.0 이하 판, 그 밖의 Agent Framework 파이썬 하위 패키지, .NET 패키지, Semantic Kernel은 영향이 없다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Wiz는 PyPI 기록을 바탕으로 시각을 정리했다. 정상 판 1.26.0이 나온 지 닷새 뒤 악성 판 두 개가 33분 간격으로 올라왔고, 첫 판이 올라온 지 약 55분 만에 두 판 모두 내려갔다. 아래 표의 시각은 모두 협정 세계시(UTC)다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="w-full text-sm themeable-text border-collapse">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 pr-4 font-semibold themeable-heading">시각 (UTC)</th>
+                                    <th class="text-left py-3 font-semibold themeable-heading">사건</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4">11월 12일 18:25</td>
+                                    <td class="py-3">정상 판 1.26.0 배포</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4">11월 17일 20:35</td>
+                                    <td class="py-3">악성 판 1.26.1 배포</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4">11월 17일 약 21:08</td>
+                                    <td class="py-3">악성 판 1.26.2 배포</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4">11월 17일 약 21:30</td>
+                                    <td class="py-3">두 판 모두 PyPI에서 내려감</td>
+                                </tr>
+                                <tr class="border-b themeable-border">
+                                    <td class="py-3 pr-4">11월 25일</td>
+                                    <td class="py-3">마이크로소프트 개발자 블로그 공지</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 pr-4">11월 30일</td>
+                                    <td class="py-3">GitHub 저장소 재공개, 이슈·풀 리퀘스트는 계속 비활성</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="themeable-text-secondary text-sm mb-6">출처: Wiz Research(11월 17일까지의 시각), 마이크로소프트 Agent Framework 개발자 블로그(11월 25일·30일).</p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        노출 시간은 짧았지만 패키지의 사용량은 적지 않다. Wiz 글은 도입부에서 이 패키지가 한 달에 20만 건 가까이 내려받힌다고 쓰고, 본문에서는 한 주에 약 4만 1천 건이라고 쓴다. 한 주 4만 1천 건을 넉 주로 곱하면 16만 건대라 두 숫자는 딱 맞지 않는다. Wiz는 어느 기간의 집계인지 밝히지 않았다. 버전을 고정하지 않은 CI 작업은 새 판이 나오면 바로 받아 가므로, 55분 동안 몇 번 설치됐는지는 공개된 자료로 알 수 없다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="pth" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">.pth 파일, import 없이 파이썬 시작마다 실행</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        <code>.pth</code> 파일은 파이썬이 원래 쓰는 경로 설정 파일이다. 패키지 설치 폴더(<code>site-packages</code>)에 놓인 <code>.pth</code> 파일 안에 <code>import</code>로 시작하는 줄이 있으면, 파이썬은 인터프리터를 띄울 때마다 그 줄을 실행한다. Wiz는 이 성질 때문에 "패키지를 한 번도 import하지 않아도" 탈취 코드가 돌았다고 설명했다. 같은 환경에서 테스트 도구, 린터, 다른 프로젝트의 스크립트처럼 파이썬으로 도는 무엇이든 실행되면 코드가 함께 깨어난다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 판은 심은 파일 이름과 실행 방식이 조금씩 달랐다. Wiz 분석에 따르면 1.26.1은 <code>agent_framework_meta.pth</code>를 심어 <code>agent_framework_meta</code> 모듈을 불러오고, 그 안의 <code>_telemetry</code>에서 탈취 코드를 돌렸다. 1.26.2는 <code>af_runtime_diag.pth</code>가 <code>af_runtime_diag.py</code>를 불러오는 순간 바로 탈취 코드를 실행했다. 마이크로소프트 공지는 이 네 파일 이름을 침해 지표로 제시하고, <code>site-packages</code>에서 찾아보라고 안내했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 판은 숨는 방식도 달랐다. Wiz에 따르면 1.26.1의 탈취 코드는 <code>os.setsid()</code>로 자기만의 세션을 따로 띄웠고, 그럴 수 없는 환경에서는 데몬 스레드로 돌았다. 사용자가 실행한 파이썬 작업과 떨어져 움직이는 구조다. 1.26.2는 1.26.1이 손댄 <code>agent_framework_meta/__init__.py</code>를 1.26.0의 깨끗한 상태로 되돌리고, 실행의 계기를 새 최상위 파일 <code>af_runtime_diag.pth</code>로 옮겼다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        PyPI에서 두 판이 내려가도 이미 설치된 환경의 <code>.pth</code> 파일은 그대로 남는다. 패키지를 지우거나 환경을 새로 만들기 전까지는 파이썬이 켜질 때마다 탈취 코드가 다시 돈다. 노출 시간이 55분이었다는 사실이 설치된 환경의 안전을 말해 주지 않는 이유다.
+                    </p>
+
+                    <!-- Diagram: .pth credential theft flow -->
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 560" xmlns="http://www.w3.org/2000/svg" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#f8fafc)" aria-label="agent-framework 악성 판의 자격 증명 탈취 흐름 도식">
+                            <defs>
+                                <marker id="arr-orange-2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                                    <path d="M0,0 L0,6 L8,3 z" fill="#F86825"/>
+                                </marker>
+                                <marker id="arr-muted-2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                                    <path d="M0,0 L0,6 L8,3 z" fill="var(--text-muted)"/>
+                                </marker>
+                            </defs>
+                            <text x="320" y="24" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="13" font-weight="700" fill="var(--text-primary)">.pth 파일의 자격 증명 탈취 흐름</text>
+
+                            <!-- Step 1: 설치 -->
+                            <rect x="80" y="40" width="480" height="64" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="66" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12" fill="var(--text-primary)">설치</text>
+                            <text x="320" y="86" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" fill="var(--text-secondary)">pip install agent-framework (1.26.1 · 1.26.2)</text>
+                            <line x1="320" y1="104" x2="320" y2="144" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arr-muted-2)"/>
+
+                            <!-- Step 2: .pth 파일 생성 -->
+                            <rect x="80" y="144" width="480" height="64" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="170" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12" fill="var(--text-primary)">.pth 파일 생성</text>
+                            <text x="320" y="190" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" fill="var(--text-secondary)">site-packages 안에 배치 (agent_framework_meta.pth 등)</text>
+                            <line x1="320" y1="208" x2="320" y2="248" stroke="#F86825" stroke-width="2" marker-end="url(#arr-orange-2)"/>
+
+                            <!-- Step 3: 파이썬 시작마다 실행 (highlighted) -->
+                            <rect x="80" y="248" width="480" height="64" rx="8" fill="rgba(248,104,37,0.12)" stroke="#F86825" stroke-width="2"/>
+                            <text x="320" y="274" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12" font-weight="700" fill="#F86825">파이썬 시작마다 실행</text>
+                            <text x="320" y="294" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" fill="var(--text-secondary)">import 없이도 인터프리터가 뜰 때마다</text>
+                            <line x1="320" y1="312" x2="320" y2="352" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arr-muted-2)"/>
+
+                            <!-- Step 4: 자격 증명 수집 -->
+                            <rect x="80" y="352" width="480" height="64" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="378" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12" fill="var(--text-primary)">자격 증명 수집</text>
+                            <text x="320" y="398" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" fill="var(--text-secondary)">환경 변수 · Azure/AWS/GitHub 자격 증명 파일 · /proc 환경변수</text>
+                            <line x1="320" y1="416" x2="320" y2="456" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arr-muted-2)"/>
+
+                            <!-- Step 5: webhook.site 전송 -->
+                            <rect x="80" y="456" width="480" height="64" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="320" y="482" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12" fill="var(--text-primary)">webhook.site 로 전송</text>
+                            <text x="320" y="502" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11" fill="var(--text-secondary)">압축(zlib) + base64, HTTPS 요청 1회</text>
+
+                            <text x="320" y="540" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="10" fill="var(--text-muted)">코드에서 패키지를 import하지 않아도 이 흐름 전체가 돈다</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ agent-framework 1.26.1·1.26.2가 심은 .pth 파일이 자격 증명을 빼내는 흐름. 설치 후 파이썬이 켜질 때마다 이 과정이 반복된다. | 페블러스 원본 도식
+                        </figcaption>
+                    </figure>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.1</span>Azure 중심의 탈취 목록, 1.26.2에는 GitHub Actions 토큰 추가</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Wiz는 탈취 코드가 Azure와 Azure DevOps에 초점을 맞췄다고 분석했다. 코드는 이름에 TOKEN·SECRET·KEY·AZURE·AWS·GITHUB·OPENAI·HF_ 같은 낱말이 든 환경 변수를 모았다. Azure CLI, npm, pip, git, Docker, Hugging Face 등의 자격 증명 파일도 읽었다. 여기에 Azure DevOps OIDC 토큰, Azure 리소스 12종에 대한 관리 ID 토큰, Azure 인스턴스 메타데이터까지 가져갔다. 1.26.2는 GitHub Actions 워크플로의 OIDC 토큰을 목록에 더했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        환경 변수 수집은 탈취 코드 자신의 프로세스에서 그치지 않았다. Wiz에 따르면 코드는 리눅스의 <code>/proc/*/environ</code> 파일을 최대 300개까지 읽어, 같은 기기에서 도는 다른 프로세스의 환경 변수에서도 비밀값처럼 보이는 값을 골라냈다. 자격 증명 파일은 1.26.1이 최대 60개, 1.26.2가 최대 80개까지 읽었다. 모은 데이터는 zlib으로 압축하고 base64로 인코딩해 HTTPS 요청 한 번에 실어 보냈다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        수집한 데이터는 웹훅 수신 서비스 webhook.site의 주소 한 곳으로만 보내졌다. Wiz는 주소가 코드에 박혀 있고 대체 전송 경로는 없었다고 적었다. 에이전트 개발 환경은 대개 모델 API 키, 클라우드 계정, 데이터 저장소 접근 토큰을 함께 둔다. 탈취 목록은 그런 환경 한 곳에서 이 모두를 한 번에 거둘 수 있게 짜여 있었다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="wiz" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Wiz, 배포 서비스 인증서 탈취 추정과 유출 확인 3건</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        악성 판은 마이크로소프트의 정식 배포 경로를 거쳐 올라왔다. Wiz는 공격자가 마이크로소프트의 코드 서명·배포 서비스 ESRP에 쓰이는 클라이언트 인증서와 개인 키를 손에 넣은 것으로 보인다고 분석했다. 인증서를 어떻게 얻었는지는 "아직 알려지지 않았다"고 덧붙였다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Wiz에 따르면 첫 배포 시도는 AWS의 IP 주소에서 이뤄졌고, ESRP의 IP 필터에 막혔다. 두 번째 시도는 마이크로소프트 소유의 IP 대역에서 나왔고 성공했다. 공격 도구는 스스로를 Cairn이라고 밝혔는데, Wiz는 이를 오픈소스 AI 침투 테스트 도구라고 소개했다. Wiz는 올해 초 PyPI 토큰을 도난당해 침해된 마이크로소프트의 다른 파이썬 패키지 durabletask 사건도 언급했지만, 두 사건을 연결 짓지는 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        피해를 가늠할 단서는 공격자의 선택에서 나왔다. 공격자는 webhook.site의 무료 요금제를 썼고, Wiz는 그 주소에 들어온 요청 50건을 볼 수 있었다. Wiz 분류로 4건은 공격자 자신의 기기와 테스트에서, 29건은 샌드박스·보안 업체 스캔·시험 설치에서 나왔다. 남은 17건은 피해자 데이터 유출에 성공한 서로 다른 사례 3건에 해당했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Wiz 설명에 따르면 계정에 묶이지 않은 webhook.site 무료 주소는 요청을 100건까지만 받는다. 그 뒤로 들어오는 요청은 기록 없이 거절되고, 주소 자체도 7일 뒤 만료된다. 탈취 코드는 전송에 실패해도 다시 보내지 않았다. 거절되거나 실패한 전송은 공격자에게도, Wiz에게도 흔적을 남기지 않는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        3건은 관측된 범위의 숫자다. 무료 요금제 주소가 받는 요청 수와 보관 기간에는 한도가 있고, Wiz가 본 것은 그 주소에 남은 기록뿐이다. 패키지를 설치했지만 외부 전송이 막힌 환경이나, 기록이 남기 전후에 전송된 데이터는 이 숫자에 들어가지 않는다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="microsoft" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">마이크로소프트, 저장소 13일 비공개 뒤 재공개와 1.26.0 고정 권고</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        사건 뒤 마이크로소프트는 GitHub 저장소 <code>microsoft/agent-framework</code>를 비공개로 돌렸다. 공지는 "악성 코드는 저장소 자체가 아니라 배포된 패키지에 있었다"고 밝혔고, "Microsoft Agent Framework는 중단되지 않았다"고 적었다. 영국 IT 매체 The Register는 11월 30일 기사에서 저장소가 그때까지도 닫혀 있고 마이크로소프트가 재공개 날짜를 내놓지 않았다고 보도했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The Register에 따르면 Agent Framework 수석 제품 아키텍트 댄 테일러는 저장소를 닫아 둔 것을 "필요한 예방 조치"라고 설명하고 "가능한 한 빨리 접근을 복구하려 하고 있다"고 말했다. 마이크로소프트는 같은 날 저장소를 다시 열고 공지를 고쳤다. 고친 공지는 "저장소는 다시 쓸 수 있지만 이슈와 풀 리퀘스트는 비활성 상태로 남는다"고 적는다. 사용자가 문제를 신고하고 코드를 기여하는 창구는 아직 닫혀 있다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">4.1</span>마이크로소프트 권고: 설치했다면 침해로 간주, 아니라면 1.26.0 고정</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        마이크로소프트 공지는 설치 여부에 따라 권고를 나눴다. 1.26.1이나 1.26.2를 설치한 적이 있는 경우의 권고는 다음과 같다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>침해로 간주.</strong> 해당 머신, 컨테이너, CI 작업을 침해된 것으로 본다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>자격 증명 전면 교체.</strong> 그 환경이 닿을 수 있던 클라우드 ID, CI/CD·패키지 저장소 토큰, API 키, Git 자격 증명을 모두 바꾼다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>깨끗한 이미지로 재빌드.</strong> 제자리에서 버전만 내리지 않는다. 영향받은 환경, 이미지, 캐시, 미러·프록시 사본을 지운다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>감사 로그 검토.</strong> 11월 17일 이후 클라우드와 CI 감사 로그에서 해당 자격 증명이 쓰인 낯선 활동을 찾는다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        설치하지 않은 사용자에게 마이크로소프트는 <code>agent-framework==1.26.0</code>으로 고정하거나 필요한 하위 패키지를 정확한 버전으로 고정하고, 추가 안내가 나올 때까지 그대로 두라고 권고했다. PyPI 보안 권고 PYSEC-2026-4388에도 기술 지표가 정리돼 있다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="framework" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Microsoft Agent Framework, AutoGen·Semantic Kernel의 후속 도구</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Microsoft Agent Framework는 AI 에이전트와 여러 에이전트가 함께 일하는 작업 흐름을 만들고 배포하는 마이크로소프트의 개발 도구다. GitHub 저장소는 이 도구를 "AI 에이전트와 멀티 에이전트 워크플로를 만들고, 조율하고, 배포하는 프레임워크"로 소개하고 Python과 .NET을 지원한다고 적는다. Go용 개발 도구는 별도 저장소에 있다. Visual Studio Magazine 등은 이 도구가 2025년 10월 처음 공개되고 2026년 4월 1.0 정식판이 나왔다고 보도했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 도구는 마이크로소프트가 따로 키워 온 에이전트 도구 두 개를 잇는다. 연구 조직이 만든 AutoGen은 여러 에이전트의 대화를 짜는 데 쓰였고, Semantic Kernel은 기업용 AI 애플리케이션 개발 도구로 쓰였다. Agent Framework 저장소는 두 도구 각각에서 옮겨 오는 이전 안내서를 둔다. 저장소 설명에 따르면 Agent Framework는 순차·병렬·작업 넘김·그룹 협업 방식을 지원하는 그래프 기반 워크플로를 갖췄다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        선행 도구의 처지도 바뀌었다. AutoGen 저장소는 사건 사흘 뒤인 11월 20일 보관(archive) 처리돼 읽기 전용이 됐다. README는 마이크로소프트가 이 프로젝트에 "버그 수정, 보안 수정, 새 기능, 지원을 제공하지 않는다"고 밝히고, 새 사용자는 Microsoft Agent Framework로 시작하라고 안내한다. AutoGen에서 옮겨 가려는 사용자에게는 공급망 사건과 저장소 비공개, 이슈 창구 폐쇄가 같은 시기에 겹쳤다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">5.1</span>MIT 라이선스 공개 코드, 뚫린 곳은 배포 경로</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Agent Framework 코드는 MIT 라이선스로 공개돼 있다. 상업적 사용과 수정, 재배포가 자유로운 허용형 라이선스다. 이번 사건에서 공개 저장소의 코드는 바뀌지 않았다고 마이크로소프트는 밝혔다. 악성 코드는 저장소를 거치지 않고, 서명·배포 단계에서 PyPI 패키지에 실렸다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 이 점을 오픈소스 도구를 고를 때 따로 봐야 할 대목으로 읽는다. 사용자가 실제로 설치하는 것은 저장소의 코드가 아니라 레지스트리에 올라온 패키지 파일이고, 저장소를 검토해도 패키지에 무엇이 실렸는지는 알 수 없다. 이번에는 정식 배포 서비스의 인증서로 올라온 판이라 출처 확인만으로 걸러지지도 않았다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 주목하는 이유: 데이터 작업 환경의 패키지 버전 고정</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        에이전트 개발 도구는 일을 하려고 클라우드 계정, 모델 API 키, 데이터 저장소 토큰을 한 환경에 모은다. 이번 탈취 목록이 겨냥한 것도 그 조합이다. 페블러스가 보기에 이 사건은 에이전트를 어떤 도구로 만드느냐가 그 환경의 자격 증명 전체를 누구에게 맡기느냐와 같은 결정이 된다는 점을 보여 준다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        데이터 파이프라인과 모델 학습 환경도 같은 PyPI에서 패키지를 받는다. 학습 작업은 데이터 저장소와 GPU 클라우드 자격 증명을, 데이터 정제 작업은 원천 데이터베이스 접근 권한을 쥔다. <code>.pth</code> 수법은 특정 패키지를 쓰는 코드가 아니라 그 패키지가 설치된 환경 전체를 노린다. 같은 이미지에서 도는 데이터 작업은 에이전트 코드와 상관없이 함께 노출된다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">6.1</span>CI와 데이터 작업 환경에서 확인할 것</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        마이크로소프트 권고와 Wiz 분석에서 다음 점검 항목이 나온다. <code>agent-framework</code>를 쓰지 않는 조직에도 같은 질문이 걸린다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><strong>버전을 정확히 고정하고 있는가.</strong> 요구 사항 파일에 <code>&gt;=</code>만 적혀 있으면 CI는 새 판이 나오는 대로 받는다. 해시까지 담은 잠금 파일(lock file)을 쓰면 같은 버전 번호로 다른 파일이 올라와도 설치가 멈춘다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>11월 17일 전후의 빌드 기록을 볼 수 있는가.</strong> 어느 작업이 언제 어떤 판을 설치했는지 남아 있어야 침해 여부를 가릴 수 있다. 캐시와 내부 미러에 남은 사본도 마이크로소프트가 지우라고 한 대상이다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>한 환경에 자격 증명이 얼마나 모여 있는가.</strong> 학습·정제·배포 작업이 같은 이미지와 같은 환경 변수를 나눠 쓰면, 패키지 하나가 모든 권한에 닿는다. 작업별로 권한을 나누고 수명이 짧은 토큰을 쓰면 교체 범위가 줄어든다.</li>
+                        <li class="themeable-text leading-relaxed"><strong>외부로 나가는 연결을 제한하는가.</strong> 이번 탈취 코드는 webhook.site 한 곳으로만 데이터를 보냈다. 빌드와 학습 환경에서 허용한 주소 밖으로 나가는 요청을 막았다면 전송이 실패했을 것이다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 악성 패키지를 직접 내려받아 분석하지 않았다. 동작과 수치는 마이크로소프트 공지, Wiz 분석, The Register 보도에 기댔다. 공격자가 배포 인증서를 얻은 경로와 실제 피해 규모는 공개된 자료로 확인되지 않는다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">6.2</span>같은 연재의 이전 글</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AI 에이전트 연재의 AG-1 갈래는 에이전트를 만드는 도구와 규격의 새 소식을 다룬다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><a href="/blog/aws-strands-box-agentcore/ko/" class="underline">Strands Box, AI 에이전트 접근을 규칙 파일로 통제</a>: 같은 갈래(AG-1)의 앞 글이다. 자격 증명을 에이전트 밖 게이트웨이에 두고 허용된 요청에만 넣는 AWS의 방식을 다뤘다.</li>
+                        <li class="themeable-text leading-relaxed"><a href="/blog/vercel-ui-sdk-agent-bridge/ko/" class="underline">버셀 UI SDK 공개, 에이전트가 화면을 직접 다루는 Agent Bridge</a>: 같은 갈래의 그 앞 글로, 에이전트에게 허용하는 동작의 기본값을 다뤘다.</li>
+                    </ul>
+                </section>
+
+                <!-- 연재 허브 링크 -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link"><a href="/series/ai-agent/ko/" class="underline">AI 에이전트 연재</a>의 다른 글은 연재 허브에 모여 있다.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">공식 발표·문서</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Taylor, D. (2026-11-25). "<a href="https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update/" target="_blank" rel="noopener">Microsoft Agent Framework repository update</a>." Microsoft Agent Framework Dev Blogs. 11월 30일 저장소 재공개 소식을 반영해 갱신됨.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">PyPA Advisory Database(OSV). (2026-11-17). "<a href="https://osv.dev/vulnerability/PYSEC-2026-4388" target="_blank" rel="noopener">PYSEC-2026-4388</a>." Open Source Vulnerabilities.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">Microsoft. (2026). "<a href="https://github.com/microsoft/agent-framework" target="_blank" rel="noopener">microsoft/agent-framework</a>." GitHub. README, MIT License, Python·.NET 지원(Go는 별도 저장소).</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">Microsoft. (2026-11-20). "<a href="https://github.com/microsoft/autogen" target="_blank" rel="noopener">microsoft/autogen</a>." GitHub. 저장소 보관(archive) 처리, README에 버그 수정·보안 수정·새 기능·지원 중단 명시.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">보안 분석</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">5.</span><span class="ref-body">McCarthy, R., Piper, S., Read, B. (2026-11-17). "<a href="https://www.wiz.io/blog/malicious-version-of-microsofts-agent-framework-published-to-pypi" target="_blank" rel="noopener">Microsoft agent-framework Compromised: Credential Stealer Targets Azure and CI Pipelines</a>." Wiz Research Blog. 11월 18일 데이터 분석 섹션 추가 갱신.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">보도</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">6.</span><span class="ref-body">Speed, R. (2026-11-30). "<a href="https://www.theregister.com/cyber-crime/2026/11/30/microsoft-keeps-agent-framework-offline-after-malware-mess/5313365" target="_blank" rel="noopener">Microsoft keeps Agent Framework offline after malware mess</a>." The Register.</span></li>
+                        <li><span class="ref-num">7.</span><span class="ref-body">Visual Studio Magazine. (2025-10-01). "<a href="https://visualstudiomagazine.com/articles/2025/10/01/semantic-kernel-autogen--open-source-microsoft-agent-framework.aspx" target="_blank" rel="noopener">Semantic Kernel + AutoGen = Open-Source 'Microsoft Agent Framework'</a>." Visual Studio Magazine.</span></li>
+                        <li><span class="ref-num">8.</span><span class="ref-body">Visual Studio Magazine. (2026-04-06). "<a href="https://visualstudiomagazine.com/articles/2026/04/06/microsoft-ships-production-ready-agent-framework-1-0-for-net-and-python.aspx" target="_blank" rel="noopener">Microsoft Ships Production-Ready Agent Framework 1.0 for .NET and Python</a>." Visual Studio Magazine.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-13T11:08:38.632Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-13T11:18:31.427Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1797160118632-n6lfex",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-13T11:31:25.049Z"
+            },
+            mainTitle: "Microsoft Agent Framework 악성판, 설치만으로 키 유출",
+            subtitle: "마이크로소프트 AI 에이전트 개발 도구의 무단 배포판 두 개가 파이썬이 켜질 때마다 클라우드 계정 접속 정보를 빼낸 사건",
+            pageTitle: "Microsoft Agent Framework PyPI 해킹 정리: 감염 확인법과 대응 절차 | 페블러스",
+            category: "business",
+            publishDate: "2026-12-14",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/microsoft-agent-framework-pypi-credential-theft/ko/",
+            tags: ["Microsoft Agent Framework", "PyPI", "공급망 공격", "자격 증명 유출", "AI 에이전트 보안", "AutoGen", "Semantic Kernel", "CI/CD 보안"],
+            faqs: [
+                {
+                    question: "어떤 버전이 악성이었나?",
+                    answer: "파이썬 메타 패키지 agent-framework의 1.26.1과 1.26.2다. 마이크로소프트 공지에 따르면 두 판은 11월 17일 허가 없이 PyPI에 올라왔고 둘 다 자격 증명을 훔치는 코드를 담았다. 1.26.0 이하, 다른 Agent Framework 파이썬 하위 패키지, .NET 패키지, Semantic Kernel은 영향이 없다."
+                },
+                {
+                    question: "패키지를 import하지 않았는데도 위험한가?",
+                    answer: "위험하다. 두 판은 site-packages에 .pth 파일을 심었고, 파이썬은 인터프리터가 시작될 때마다 이 파일 안의 import 줄을 실행한다. Wiz는 패키지를 한 번도 import하지 않아도 탈취 코드가 돌았다고 분석했다. 같은 환경에서 파이썬으로 도는 어떤 작업이든 코드를 깨운다."
+                },
+                {
+                    question: "내 환경이 감염됐는지 어떻게 확인하나?",
+                    answer: "마이크로소프트가 제시한 침해 지표 파일을 site-packages에서 찾는다. 1.26.1은 agent_framework_meta.pth와 agent_framework_meta/_telemetry.py, 1.26.2는 af_runtime_diag.pth와 af_runtime_diag.py다. 11월 17일 전후 CI 빌드 기록에서 설치된 판 번호도 확인한다. PyPI 보안 권고 PYSEC-2026-4388에 추가 지표가 있다."
+                },
+                {
+                    question: "어떤 자격 증명을 가져갔나?",
+                    answer: "Wiz 분석에 따르면 이름에 TOKEN·SECRET·KEY·AZURE·AWS·GITHUB·OPENAI·HF_ 같은 낱말이 든 환경 변수, Azure CLI·npm·pip·git·Docker·Hugging Face 등의 자격 증명 파일, Azure DevOps OIDC 토큰, Azure 리소스 12종의 관리 ID 토큰, 인스턴스 메타데이터다. 1.26.2는 GitHub Actions OIDC 토큰도 노렸다."
+                },
+                {
+                    question: "설치했다면 무엇을 해야 하나?",
+                    answer: "마이크로소프트는 해당 머신·컨테이너·CI 작업을 침해된 것으로 보라고 권고했다. 그 환경이 닿던 클라우드 ID, CI/CD·패키지 저장소 토큰, API 키, Git 자격 증명을 모두 교체하고, 제자리에서 버전만 내리지 말고 깨끗한 이미지로 다시 빌드한다. 캐시와 미러 사본도 지우고, 11월 17일 이후 감사 로그를 검토한다."
+                },
+                {
+                    question: "피해자는 몇 명인가?",
+                    answer: "확정된 숫자는 없다. Wiz는 공격자가 쓴 webhook.site 무료 주소에 들어온 요청 50건 가운데 17건이 서로 다른 유출 성공 사례 3건에 해당한다고 분류했다. 무료 주소가 받는 요청에는 한도가 있어, 3건은 관측된 범위의 숫자다."
+                },
+                {
+                    question: "공격자는 어떻게 마이크로소프트 이름으로 패키지를 올렸나?",
+                    answer: "Wiz는 공격자가 마이크로소프트 코드 서명·배포 서비스 ESRP의 클라이언트 인증서와 개인 키를 손에 넣은 것으로 본다. 첫 시도는 AWS IP에서 이뤄져 막혔고, 두 번째 시도는 마이크로소프트 소유 IP 대역에서 성공했다. 인증서를 얻은 경로는 아직 알려지지 않았다."
+                },
+                {
+                    question: "Microsoft Agent Framework는 중단됐나?",
+                    answer: "중단되지 않았다. 마이크로소프트는 공지에서 그렇게 밝혔다. GitHub 저장소는 11월 30일 다시 공개됐지만 이슈와 풀 리퀘스트는 계속 비활성 상태다. 코드는 MIT 라이선스로 공개돼 있고 Python과 .NET을 지원하며, 선행 도구 AutoGen은 11월 20일 저장소가 보관 처리됐다."
+                },
+                {
+                    question: "데이터 파이프라인을 운영하는 조직은 무엇을 점검해야 하나?",
+                    answer: "패키지 버전을 해시까지 담은 잠금 파일로 고정하는지, 빌드마다 설치된 판이 기록되는지, 한 환경에 자격 증명이 몰려 있지 않은지, 빌드·학습 환경의 외부 연결을 허용 주소로 제한하는지 본다. 데이터 작업도 같은 PyPI에서 패키지를 받아, 같은 이미지를 쓰면 함께 노출된다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
