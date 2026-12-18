@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeDecontam Benchmark Decontamination Analysis | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="SafeDecontam removes leaked benchmark questions from training data under a cap on wrong deletions. On MMLU it caught 67 of 82; elsewhere recall fell to 41-64%.">
+    <meta name="keywords" content="SafeDecontam, benchmark decontamination, benchmark contamination, data contamination, pretraining data, MMLU, collateral deletion, deletion budget, TRACE, score inflation, ISO/IEC 5259-2, data quality">
+
+    <!-- Main search keyword -->
+    <meta name="pb-search-keyword" content="SafeDecontam">
+    <meta name="pb-search-keyword-forms" content="SafeDecontam|benchmark decontamination">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="SafeDecontam Removes Leaked Test Questions Under a Cap on Wrong Deletions">
+    <meta property="og:description" content="SafeDecontam scrubs benchmark questions out of training data. In an MMLU audit it deleted 67 of 82 contaminated documents and kept all 71 clean ones. On other benchmarks and translated variants, recall fell to 41-64% or lower.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Analysis of the SafeDecontam benchmark decontamination paper">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-19">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SafeDecontam Removes Leaked Test Questions Under a Cap on Wrong Deletions">
+    <meta name="twitter:description" content="Human-judged MMLU audit: recall 81.71%, precision 100%, clean documents deleted 0 of 71. Recall on C-Eval: 46.51%.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/image/index.png">
+    <meta name="twitter:image:alt" content="Analysis of the SafeDecontam benchmark decontamination paper">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="SafeDecontam: Risk-Controlled Benchmark Decontamination">
+    <meta name="citation_author" content="Xu, Chuhong">
+    <meta name="citation_author" content="Xiao, Hang">
+    <meta name="citation_author" content="Li, Zhaoyi">
+    <meta name="citation_publication_date" content="2026/12/09">
+    <meta name="citation_arxiv_id" content="2612.15610">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    <style>
+        .sdc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .sdc-table th, .sdc-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: center; }
+        .sdc-table th:first-child, .sdc-table td:first-child { text-align: left; }
+        .sdc-table thead th { font-weight: 700; }
+        .sdc-table .sdc-low { color: #F86825; font-weight: 700; }
+    </style>
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#defects" class="block pl-4 themeable-toc-link transition-colors duration-200">1. Contamination and Over-Deletion</a></li>
+                    <li><a href="#method" class="block pl-4 themeable-toc-link transition-colors duration-200">2. Evidence Signals and the Deletion Cap</a></li>
+                    <li><a href="#results" class="block pl-4 themeable-toc-link transition-colors duration-200">3. MMLU Audit and Results by Family</a></li>
+                    <li><a href="#limits" class="block pl-4 themeable-toc-link transition-colors duration-200">4. Where Recall Drops</a></li>
+                    <li><a href="#downstream" class="block pl-4 themeable-toc-link transition-colors duration-200">5. Score Effects and TRACE</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">6. Mapping to ISO/IEC 5259-2</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">Data Quality Series</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">References</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            A new rule for removing benchmark questions from AI training data fixes, in advance, how many legitimate documents it is allowed to delete by mistake. Chuhong Xu (Sony), Hang Xiao (Fortinet) and Zhaoyi Li (Intuit) call the rule SafeDecontam in their arXiv paper "<a href="https://arxiv.org/abs/2612.15610" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">SafeDecontam: Risk-Controlled Benchmark Decontamination</a>." A retriever first pulls documents that look like benchmark questions. For each one, the rule combines lexical similarity, agreement on constraints such as numbers and units, answer evidence, timing and other signals into a single score, then calibrates the deletion threshold so that the share of clean documents it deletes stays under a chosen limit. If the calibration data are too thin to back that limit, it deletes nothing and abstains.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            According to the paper, in a human-judged MMLU audit SafeDecontam deleted 67 of 82 contaminated documents (81.71% recall), and every document it deleted was in fact contaminated (100% precision). Of 71 clean documents, it deleted none. From 0 out of 71, the one-sided 95% upper bound on the true wrongful-deletion rate is 4.13%. Moved to other benchmark families, the same rule's recall dropped to 41.18% on Reasoning Challenge, 46.51% on C-Eval and 63.64% on HellaSwag. In a cross-lingual test that applied an English-trained classifier to translated and rewritten documents, it deleted only 4.63% of the variants.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The authors state that SafeDecontam is a corpus deletion policy and does not establish whether a model actually learned a question or whether its score was inflated. Scores are the subject of a separate paper, TRACE (arXiv:2612.13256), posted a day earlier. TRACE trained two copies of a model on the same recipe and exposed benchmark questions to only one, chosen at random. It reports that SmolLM3-3B's GSM8K accuracy rose 10.4 points under standard exposure and 18.0 points under 64-fold exposure, and changed by close to zero under light exposure. In the MMLU audit, one uncertain item was dropped from the count after the authors had seen model outputs, and the web-search audit was scored from search-result titles and snippets rather than the source pages.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="defects" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">MMLU Copies and Legitimate Neighbors: The Two Groups SafeDecontam Separates</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Benchmark contamination is the defect of test questions reaching a model's training data before the test does. Pretraining corpora scraped from the web pick up questions from public benchmarks such as MMLU, sometimes verbatim, sometimes paraphrased or translated, sometimes as fragments that carry the answer. A model trained on such documents can score higher on the test than its ability warrants. So before training, teams search for documents that overlap with benchmark questions and delete them, a step called decontamination.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The SafeDecontam paper argues that this cleanup brings a second defect with it. A loose rule leaves contaminated documents behind; an aggressive one also deletes related material that should stay. The authors define four kinds of documents as the "retain" class: variants edited so the answer changes, different questions on the same topic, original sources published before the benchmark, and unrelated control documents. They count the rate at which these are wrongly deleted separately, as the collateral deletion rate.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper targets contamination that arises by accident or careless reuse: copies, paraphrases, translations and answer-bearing fragments. The authors state that adversaries who deliberately hide contamination are out of scope. SafeDecontam acts only after the retriever has returned candidates, deciding which of them to delete. Documents the retriever misses stay missed.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="method" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">SafeDecontam's Five Evidence Signals and One-Sided Tolerance Calibration</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.1</span>Five Signals for Scoring a Candidate Document</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam looks at each candidate document through five kinds of evidence, which the paper calls evidence adapters.
+                    </p>
+
+                    <ul class="themeable-text leading-relaxed space-y-2 mb-6 ml-6">
+                        <li><strong>Lexical similarity</strong>: 4-gram containment, 3-shingle Jaccard similarity, BM25, word- and character-level TF-IDF cosine, and 64-dimensional latent semantic cosine, taken together.</li>
+                        <li><strong>Constraint agreement</strong>: whether the question's numbers, relational words, target terms, entities and units also match in the document.</li>
+                        <li><strong>Answer evidence</strong>: whether the concluding part of the document contains support for the correct answer.</li>
+                        <li><strong>Timing</strong>: used only when there is a reliable record that the document predates the benchmark.</li>
+                        <li><strong>Page-level grouping</strong>: candidates from the same source question are treated as one group, and the maximum, top-2 mean and overall mean of each feature are concatenated.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        When metadata is missing or weak, it does not count as grounds for deletion. A missing date does not push the score toward "probably contaminated." The scoring classifier is frozen before calibration. The paper's main experiments use the margin score of a multilayer perceptron (MLP).
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.2</span>Choosing a Threshold That Stays Within the Deletion Cap</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The threshold is computed from calibration data, not picked by hand. For each source question, the rule takes the highest score among its retain-class documents. It sorts those maxima and uses an exact binomial calculation (a beta-distribution quantile) to decide how many groups may sit above the threshold. The user sets a collateral deletion limit ε and a significance level α, and the rule picks the lowest threshold for which the probability that the true collateral deletion rate exceeds ε is at most α. When there are several benchmark families, it computes a threshold for each and uses the highest.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        With too little calibration data, the calculation does not hold. According to the paper, with ε and α both at 0.05, a family needs at least 59 clean calibration groups. In the raw web-search experiment, 106 retain groups allowing one exceedance produced a threshold of 0.61848 and an upper bound on collateral deletion of 4.397%.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam abstains from deletion in three cases: when the retain calibration data cannot support the requested limit, when the evidence schema for that family has not been validated, and when no allowance satisfies the limit. Documents covered by an abstention are kept. The authors built abstention into the rule by design.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 700 400" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, transparent)">
+                            <rect x="260" y="10" width="180" height="46" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5"/>
+                            <text x="350" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Candidate document</text>
+
+                            <line x1="350" y1="56" x2="350" y2="70" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="80" y1="70" x2="620" y2="70" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="80" y1="70" x2="80" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="75,78 85,78 80,86" fill="var(--text-muted)"/>
+                            <line x1="215" y1="70" x2="215" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="210,78 220,78 215,86" fill="var(--text-muted)"/>
+                            <line x1="350" y1="70" x2="350" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,78 355,78 350,86" fill="var(--text-muted)"/>
+                            <line x1="485" y1="70" x2="485" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="480,78 490,78 485,86" fill="var(--text-muted)"/>
+                            <line x1="620" y1="70" x2="620" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="615,78 625,78 620,86" fill="var(--text-muted)"/>
+
+                            <rect x="20" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="80" y="104" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Lexical</text>
+                            <text x="80" y="118" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">similarity</text>
+                            <rect x="155" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="215" y="104" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Constraint</text>
+                            <text x="215" y="118" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">agreement</text>
+                            <rect x="290" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="350" y="104" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Answer</text>
+                            <text x="350" y="118" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">evidence</text>
+                            <rect x="425" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="485" y="112" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Timing</text>
+                            <rect x="560" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="620" y="104" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Page</text>
+                            <text x="620" y="118" text-anchor="middle" font-size="10" fill="var(--text-secondary)" font-family="Outfit, sans-serif">grouping</text>
+
+                            <line x1="80" y1="130" x2="80" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="215" y1="130" x2="215" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="350" y1="130" x2="350" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="485" y1="130" x2="485" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="620" y1="130" x2="620" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="80" y1="144" x2="620" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="350" y1="144" x2="350" y2="156" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,156 355,156 350,164" fill="var(--text-muted)"/>
+
+                            <rect x="280" y="164" width="140" height="46" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5"/>
+                            <text x="350" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Combined score</text>
+
+                            <line x1="350" y1="210" x2="350" y2="226" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,226 355,226 350,234" fill="var(--text-muted)"/>
+
+                            <rect x="170" y="234" width="360" height="56" rx="8" fill="#F86825" fill-opacity="0.08" stroke="#F86825" stroke-opacity="0.6"/>
+                            <text x="350" y="258" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Threshold computed from calibration data</text>
+                            <text x="350" y="276" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Outfit, sans-serif">(within collateral deletion limit ε)</text>
+
+                            <line x1="350" y1="290" x2="350" y2="304" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="120" y1="304" x2="580" y2="304" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="120" y1="304" x2="120" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="115,312 125,312 120,320" fill="var(--text-muted)"/>
+                            <line x1="350" y1="304" x2="350" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,312 355,312 350,320" fill="var(--text-muted)"/>
+                            <line x1="580" y1="304" x2="580" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="575,312 585,312 580,320" fill="var(--text-muted)"/>
+
+                            <rect x="40" y="320" width="160" height="44" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5" stroke-dasharray="4 3"/>
+                            <text x="120" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Abstain</text>
+                            <rect x="270" y="320" width="160" height="44" rx="8" fill="#F86825"/>
+                            <text x="350" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Outfit, sans-serif">Delete</text>
+                            <rect x="500" y="320" width="160" height="44" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="580" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)" font-family="Outfit, sans-serif">Retain</text>
+
+                            <text x="120" y="385" text-anchor="middle" font-size="9" fill="var(--text-muted)" font-family="Outfit, sans-serif">insufficient evidence</text>
+                            <text x="350" y="385" text-anchor="middle" font-size="10" fill="var(--text-muted)" font-family="Outfit, sans-serif">score ≥ threshold</text>
+                            <text x="580" y="385" text-anchor="middle" font-size="10" fill="var(--text-muted)" font-family="Outfit, sans-serif">score &lt; threshold</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ Original Pebblous diagram (reinterpretation of SafeDecontam's deletion pipeline) — the combined score from five evidence signals is compared against a threshold computed from calibration data, sorting each candidate into delete, retain or abstain.
+                        </figcaption>
+                    </figure>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">MMLU Human Audit: 81.71% Recall and Zero Clean Documents Deleted</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.1</span>154 Questions, Judged Independently by Two People</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The main experiment uses the MMLU web-search results and automatically generated labels (silver labels) released by Li et al. Because the source pages were often not archived, scoring relied on search-result titles and snippets. The authors had two people judge 154 MMLU test questions independently, and a third judge resolved the 71 cases where they disagreed. The result was 82 contaminated, 71 clean and 1 uncertain. For 51 of the questions, at least one judge had opened the source page. The paper says the uncertain item was removed from the count, rather than moved to another class, after the authors had seen model outputs during evaluation.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        With the threshold locked in advance (collateral deletion limit 5%), SafeDecontam deleted 67 of the 82 contaminated documents in this judged set. Recall was 81.71% and AUROC 0.9894. All 67 deletions were contaminated documents, so precision was 100%, with a 95% confidence interval lower bound of 94.64%. None of the 71 clean documents was deleted. The one-sided 95% upper bound on collateral deletion computed from 0/71 is 4.13%. With a sample of 71, "zero deleted" does not guarantee a collateral deletion rate of 0%; it supports only the statement that the true rate exceeds 4.13% with probability of 5% or less. Scored against the automatic labels, the same MMLU run had 91.18% recall, 5.81% collateral deletion (5 of 86) and AUROC 0.9518.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.2</span>Recall and Collateral Deletion by Benchmark Family</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper applied the same rule to three benchmark families outside MMLU and to a set of test documents the authors constructed. Recall is the share of contaminated documents deleted; collateral deletion is the share of clean documents deleted. Recall below 70% is marked in orange.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="sdc-table themeable-text">
+                            <thead>
+                                <tr><th>Evaluation set</th><th>Recall</th><th>Collateral deletion</th><th>AUROC</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>MMLU, human-judged (5% limit)</td><td>81.71% (67/82)</td><td>0.00% (0/71)</td><td>0.9894</td></tr>
+                                <tr><td>MMLU, silver labels</td><td>91.18% (62/68)</td><td>5.81% (5/86)</td><td>0.9518</td></tr>
+                                <tr><td>Reasoning Challenge</td><td class="sdc-low">41.18%</td><td>2.24%</td><td>0.9053</td></tr>
+                                <tr><td>HellaSwag</td><td class="sdc-low">63.64%</td><td>0.00%</td><td>0.9261</td></tr>
+                                <tr><td>C-Eval (Chinese)</td><td class="sdc-low">46.51%</td><td>2.08%</td><td>0.9273</td></tr>
+                                <tr><td>Constructed set (5% limit)</td><td>90.34%</td><td>0.68% (pair) · 2.01% (group)</td><td>n/a</td></tr>
+                                <tr><td>Constructed set (10% limit)</td><td>97.93%</td><td>1.00% (pair) · 3.30% (group)</td><td>n/a</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: tables in the SafeDecontam paper (arXiv:2612.15610). The constructed set consists of variant document pairs built by the authors; collateral deletion is reported separately per document pair and per source group.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On the constructed set, raising the limit from 5% to 10% lifted recall from 90.34% to 97.93% and group-level collateral deletion from 2.01% to 3.30%. The limit is the user's setting, and the table shows the trade: deleting more means accepting more wrongful deletions. Across ten re-splits of the constructed set, mean recall was 86.67±7.50%. By sub-family, arithmetic questions reached 92.21%, multiple choice 85.43% and MATH 68.42% (with a MATH-specific threshold), making MATH the lowest.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="limits" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">C-Eval Recall of 46.51% and a 4.63% Cross-Lingual Result</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On the three benchmark families outside MMLU, collateral deletion stayed at or below 2.24%, but recall varied widely: 41.18% on Reasoning Challenge, 46.51% on C-Eval and 63.64% on HellaSwag. Between a third and more than half of the contaminated documents in those families were left in place. Because the threshold was calibrated to protect clean documents, the cost in families where the evidence fits less well showed up as under-deletion rather than wrongful deletion.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The multilingual results are lower still. In a cross-lingual test, the English-trained MLP classifier was used with only local calibration. SafeDecontam deleted 0 of 72 variants left in the original language, 8 of 72 rewritten into English and 2 of 72 Chinese variants: 4.63% of all 216. In their conclusion, the authors write that each family needs its own check that the evidence fits and its own calibration data.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper gives a separate cause for each drop. When moving across families, the authors write, reusing a threshold calibrated on MMLU breaks the assumption that new documents follow the same distribution as the calibration data. For the cross-lingual test, they explain that features learned in English miss contamination that has moved into another language. The cap on wrongful deletions held throughout; once the distribution shifted, recall was what gave way.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors list four further limitations. First, the guarantee rests on a frozen classifier and on incoming documents following the same distribution as the calibration data. Second, documents the retriever misses cannot be recovered. Third, adversaries who deliberately hide contamination are not covered. Fourth, calibration used automatic labels, and of the 154 human-judged questions, only 51 were checked against the source page. The paper is five pages long and has been accepted at ICCC 2026.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The fourth limitation also shows up in the numbers. Restricted to the questions where judges could see the source page, SafeDecontam deleted 15 of 20 contaminated documents and none of 30 clean ones. With only 30 clean documents, the same zero yields a one-sided 95% upper bound on collateral deletion of 9.50%, more than twice the 4.13% from the full 154-question audit. The smaller the sample, the wider the range a zero can vouch for.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="downstream" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">TRACE Measures an 18.0-Point GSM8K Gain for SmolLM3-3B at 64-Fold Exposure</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The SafeDecontam paper does not retrain a model after deletion to see how scores change. The authors write that the method does not establish training exposure or score inflation. How much contamination moves scores was measured by a different paper, posted to arXiv on December 8.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In "<a href="https://arxiv.org/abs/2612.13256" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">A Randomized Framework for Validating Benchmark Contamination Claims</a>," Amine Lbath and Massih-Reza Amini of Université Grenoble Alpes and CNRS present an experimental framework called TRACE. They argue that contamination detection only shows that a model has seen a question, and that whether its score was inflated depends on what the same model would have scored had it trained without that question. An already released model cannot supply that counterfactual. So they train two copies of a model on the same recipe, expose benchmark questions to only one copy at random, and measure memorization and accuracy change from the difference between the two.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The experiments used five models (Qwen3-4B, SmolLM3-3B, Granite-4.1-8B, Granite-4.1-3B and OLMo-3-7B) with 366 GSM8K questions and 600 MMLU-Pro questions. According to the paper, under standard exposure SmolLM3-3B gained 10.4 points on GSM8K with greedy decoding, 8.2 points on GSM8K with eight samples and 6.4 points on MMLU-Pro; under 64-fold exposure its GSM8K gain was 18.0 points. Qwen3-4B gained 3.0 to 3.2 points. Under light exposure, traces of memorization were measurable, but the pooled accuracy changes were +0.4, −0.2 and +0.5 points, with confidence intervals that included zero. The authors also report that likelihood-based audits such as Min-K% overestimate inflation even on benchmarks the model was never exposed to.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        TRACE also screens out runs in which exposure damaged the model's general ability. According to the paper's appendix, a training configuration was discarded if either copy fell more than 3 points below the original model on 300 held-out GSM8K questions or more than 2 points on 400 held-out MMLU-Pro questions, or if fewer than 95% of its GSM8K answers could be parsed. The check separates score gains that come from exposure to the questions from gains, or losses, that come from a broken model.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        TRACE does not propose a way to delete contaminated documents, and it does not cite SafeDecontam. The two papers answer different questions. SafeDecontam decides what to delete before training; TRACE measures how much the contamination that was not deleted raises scores. Read side by side by Pebblous, lightly exposed contamination barely moved scores, while repeated exposure raised them by several points and up to 18. Neither paper measures which of the two describes the contaminated documents SafeDecontam left behind in families such as C-Eval.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">SafeDecontam's Contamination and Over-Deletion Metrics Against ISO/IEC 5259-2</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Neither the SafeDecontam paper nor the TRACE paper mentions ISO/IEC 5259, the data quality standard series for machine learning. The mapping below is Pebblous's interpretation, matching the papers' definitions to the quality characteristics and measures in ISO/IEC 5259-2. Measure names follow Pebblous's 5259-2 cheat sheet.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="sdc-table themeable-text">
+                            <thead>
+                                <tr><th>SafeDecontam element</th><th>Closest ISO/IEC 5259-2 measure</th><th>Fit</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Detecting documents that overlap benchmark questions</td><td>Consistency · Con-ML-1 data record consistency (duplicate record ratio); Similarity · Sim-ML-1 sample similarity</td><td>Partial</td></tr>
+                                <tr><td>Timing signal (earlier original source)</td><td>Traceability · Tra-ML-1 data value traceability</td><td>Partial</td></tr>
+                                <tr><td>Human-judged audit (154 questions)</td><td>Auditability · Aud-ML-1 audited records</td><td>Partial</td></tr>
+                                <tr><td>Collateral deletion rate and its 95% bound</td><td>Relevance · Rel-ML-2 record relevance; Completeness · Com-ML-4 record completeness</td><td>Loose</td></tr>
+                                <tr><td>Abstaining when evidence is thin</td><td>No corresponding measure</td><td>None</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Pebblous interpretation. The SafeDecontam paper does not address ISO/IEC 5259.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous places contamination detection closest to the duplication and similarity measures in 5259-2. There is a difference. Con-ML-1 and Sim-ML-1 measure the share of overlapping records within one dataset, whereas SafeDecontam looks for overlap between a training corpus and evaluation data. In Pebblous's reading, the 5259-2 list has no measure aimed directly at leakage across a train-test split.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The fit for collateral deletion is looser. The relevance and completeness measures in 5259-2 describe the state data is in, while collateral deletion measures how much a cleaning rule wrongly cut away. Pebblous reads this metric as opening a slot in cleaning reports: alongside "how many documents were filtered," a report would state "how many documents that should have stayed were deleted, and what the upper bound on that is." Abstention is an operating policy for deferring a decision under uncertainty, and Pebblous sees no corresponding item among the 5259-2 quality characteristics.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            SafeDecontam's authors and affiliations, the five evidence signals, the calibration procedure and abstention conditions, the human-judged MMLU audit, the per-family and cross-lingual results, and the limitations were checked against the arXiv abstract page and HTML full text. TRACE's authors and affiliations, experimental design and accuracy changes were checked against its arXiv HTML full text. Both papers are v1, and figures may change through peer review. The ISO/IEC 5259-2 mapping and the proposed reporting format are Pebblous's interpretation. Pebblous DataClinic is a service that diagnoses dataset quality, and duplication and leakage checks overlap with its diagnostic items.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Data Quality Series</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        This article belongs to the papers strand (DQ-2) of the Pebblous <a href="/series/data-quality/en/" class="text-orange-500 hover:text-orange-400 underline">Data Quality series</a>. "<a href="/blog/gc-llm-generative-curation-pretraining-data/en/" class="text-orange-500 hover:text-orange-400 underline">GC-LLM Curation Keeps 13.5x More Training Data From the Same Web Crawl</a>," from the same strand, looked at how much data is thrown away when pretraining data is filtered. The previous post in the papers strand, "<a href="/blog/vuldqaudit-vulnerability-dataset-quality-audit/en/" class="text-orange-500 hover:text-orange-400 underline">VulDQAudit Finds Most Vulnerability Datasets Can't Reproduce Their Bugs</a>," found 12 datasets with no safeguard against leakage between training and test data.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">References</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Primary Sources</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Xu, C., Xiao, H., &amp; Li, Z. (2026). "<a href="https://arxiv.org/abs/2612.15610" target="_blank" rel="noopener">SafeDecontam: Risk-Controlled Benchmark Decontamination</a>." arXiv:2612.15610. Accepted at ICCC 2026.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Lbath, A., &amp; Amini, M.-R. (2026). "<a href="https://arxiv.org/abs/2612.13256" target="_blank" rel="noopener">A Randomized Framework for Validating Benchmark Contamination Claims</a>." arXiv:2612.13256.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-18T11:04:27.760Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-18T11:14:33.429Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1797591867761-c9mu09",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-18T11:27:20.354Z"
+            },
+            mainTitle: "SafeDecontam Removes Leaked Test Questions Under a Cap on Wrong Deletions",
+            subtitle: "On MMLU, it caught 67 of 82 leaked documents and deleted no clean ones",
+            pageTitle: "SafeDecontam Benchmark Decontamination Analysis | Pebblous",
+            category: "tech",
+            publishDate: "2026-12-19",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/safedecontam-benchmark-decontamination-damage-budget/en/",
+            tags: ["SafeDecontam", "benchmark decontamination", "benchmark contamination", "data contamination", "MMLU", "collateral deletion", "TRACE", "score inflation", "ISO/IEC 5259-2", "data quality"],
+            faqs: [
+                {
+                    question: "What is SafeDecontam?",
+                    answer: "A rule for deleting documents that contain benchmark questions from AI training data. Chuhong Xu, Hang Xiao and Zhaoyi Li of Sony, Fortinet and Intuit released it in a December 2026 arXiv paper (2612.15610), which has been accepted at ICCC 2026. It first sets a limit on the rate of wrongly deleted clean documents and then computes a deletion threshold within that limit."
+                },
+                {
+                    question: "Why is benchmark contamination a problem?",
+                    answer: "If test questions reach the training data first, a model can memorize them and score higher than its ability warrants. A separate paper, TRACE, reports that SmolLM3-3B's GSM8K accuracy rose 18.0 points when it was exposed to the questions 64 times."
+                },
+                {
+                    question: "What is collateral deletion?",
+                    answer: "Deleting documents that should have been kept while removing contaminated ones. The SafeDecontam paper defines answer-changing variants, different questions on the same topic, original sources that predate the benchmark, and unrelated control documents as the retain class, and counts the share of these that get deleted as the collateral deletion rate."
+                },
+                {
+                    question: "What evidence does SafeDecontam use to decide what to delete?",
+                    answer: "It combines five signals into a score: lexical similarity, agreement on constraints such as numbers and units, answer evidence, timing, and page-level grouping. Missing metadata does not count as grounds for deletion."
+                },
+                {
+                    question: "How did it do in the MMLU audit?",
+                    answer: "In a human-judged audit of 154 questions, it deleted 67 of 82 contaminated documents, for 81.71% recall, 100% precision and an AUROC of 0.9894. It wrongly deleted 0 of 71 clean documents, and the one-sided 95% upper bound on collateral deletion from that observation is 4.13%."
+                },
+                {
+                    question: "What does the 95% upper bound of 4.13% mean?",
+                    answer: "When 0 of 71 clean documents are wrongly deleted, the probability that the true collateral deletion rate is above 4.13% is 5% or less. With a sample of 71, it does not guarantee a collateral deletion rate of 0%."
+                },
+                {
+                    question: "Where does performance drop?",
+                    answer: "On benchmarks outside MMLU, recall fell to 41.18% on Reasoning Challenge, 46.51% on C-Eval and 63.64% on HellaSwag. In a cross-lingual test using an English-trained classifier, it deleted only 4.63% of 216 variant documents. Collateral deletion on those three families stayed at or below 2.24%."
+                },
+                {
+                    question: "What does SafeDecontam do when the evidence is thin?",
+                    answer: "It abstains from deleting: when the calibration data cannot support the requested limit, when the evidence schema for that family has not been validated, and when no allowance satisfies the limit. With the limit and significance level both at 0.05, a family needs at least 59 clean calibration groups."
+                },
+                {
+                    question: "How much more honest do model scores get after SafeDecontam deletes documents?",
+                    answer: "The SafeDecontam paper does not measure this and states that it does not establish training exposure or score inflation. A separate paper, TRACE, reports that accuracy changes are close to zero under light exposure and rise by several points and up to 18 points under repeated exposure."
+                },
+                {
+                    question: "How does it map to ISO/IEC 5259-2?",
+                    answer: "The paper does not mention ISO/IEC 5259. Pebblous reads contamination detection as a partial fit for consistency (Con-ML-1) and similarity (Sim-ML-1), the timing signal for traceability (Tra-ML-1), and the human audit for auditability (Aud-ML-1). Collateral deletion touches relevance and completeness only loosely, and abstention has no corresponding measure."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
