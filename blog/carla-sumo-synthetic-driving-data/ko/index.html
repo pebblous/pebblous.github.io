@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARLA·SUMO 합성 주행 데이터 검증, 판별기 F1 1.00과 혼합 학습 성능 하락 분석 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="주행 시뮬레이터 CARLA·SUMO로 만든 관성 센서 데이터를 실제 UAH-DriveSet과 견준 연구에서 랜덤포레스트 판별기가 합성 세트 넷을 모두 F1 1.00으로 가려냈다. 실제 데이터에 합성을 섞자 운전 상태 분류 F1은 0.79에서 0.74(SUMO)·0.66(CARLA)으로 내려갔다.">
+    <meta name="keywords" content="CARLA, SUMO, 합성 주행 데이터, 합성 센서 데이터 검증, 판별기 테스트, UAH-DriveSet, IMU 합성 데이터, 운전 행동 분류, 시뮬레이터 현실성, 합성데이터">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="CARLA">
+    <meta name="pb-search-keyword-forms" content="CARLA|SUMO|합성 주행 데이터">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="CARLA 가상 주행 데이터, 실제에 섞자 오히려 성능 하락">
+    <meta property="og:description" content="랜덤포레스트 판별기가 CARLA·SUMO 합성 센서 데이터를 모두 가려냈고, 실제 주행 기록에 합성을 섞자 운전 상태 분류 F1이 0.79에서 0.66까지 내려갔다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="CARLA·SUMO 합성 주행 데이터 — 시뮬레이터가 만든 관성 센서 기록을 실제 주행 기록과 견준 연구">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-19">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="CARLA 가상 주행 데이터, 실제에 섞자 오히려 성능 하락">
+    <meta name="twitter:description" content="랜덤포레스트 판별기가 CARLA·SUMO 합성 센서 데이터를 모두 가려냈고, 실제 주행 기록에 합성을 섞자 운전 상태 분류 F1이 0.79에서 0.66까지 내려갔다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/carla-sumo-synthetic-driving-data/ko/image/index.png">
+    <meta name="twitter:image:alt" content="CARLA·SUMO 합성 주행 데이터 — 시뮬레이터가 만든 관성 센서 기록을 실제 주행 기록과 견준 연구">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="CARLA 가상 주행 데이터, 실제에 섞자 오히려 성능 하락">
+    <meta name="citation_author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="citation_publication_date" content="2026/12/19">
+    <meta name="citation_language" content="ko">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#what-built" class="block pl-4 themeable-toc-link transition-colors duration-200">1. CARLA·SUMO가 만든 정상·공격 운전 센서 기록</a></li>
+                    <li><a href="#how-verified" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 현실성·유용성·다양성·일관성, 네 기준의 시험</a></li>
+                    <li><a href="#discriminator" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 랜덤포레스트 판별기, 합성 세트 넷 모두 적발</a></li>
+                    <li><a href="#downstream" class="block pl-4 themeable-toc-link transition-colors duration-200">4. UAH 운전 상태 분류, 합성 혼합 뒤 F1 하락</a></li>
+                    <li><a href="#no-real-baseline" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 실제 데이터를 같은 양 더한 비교는 부재</a></li>
+                    <li><a href="#authors-view" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 저자들의 진단, CARLA 급가감속과 SUMO 추종 모델</a></li>
+                    <li><a href="#why-pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">7. 페블러스 관심의 이유</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            주행 시뮬레이터 CARLA와 SUMO로 만든 차량 관성 센서 데이터가 실제 주행 기록과 쉽게 구별되고, 실제 데이터에 섞어도 운전 상태 분류 성능을 올리지 못했다는 연구가 나왔다. 브라질 캄피나스 주립대(Unicamp)와 세미아리드 연방대(UFERSA) 연구진이 2026년 12월 11일 arXiv에 올린 논문이다. 저자들은 두 시뮬레이터로 정상 운전과 공격적 운전의 가속도·회전 기록을 만들고, 스마트폰으로 수집한 실제 데이터셋 UAH-DriveSet과 현실성·유용성·다양성·일관성 네 기준으로 견줬다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            실제와 합성을 가려내도록 학습시킨 랜덤포레스트 판별기는 CARLA·SUMO 합성 세트 넷을 모두 F1 1.00으로 맞혔다. 실제 데이터만으로 학습한 운전 상태 분류기의 F1은 0.79였는데, 합성 데이터 20%를 더하자 SUMO 쪽은 0.74, CARLA 쪽은 0.66으로 내려갔다. 섞는 양을 60%·100%로 늘려도 점수는 거의 그대로였고, 주행 파라미터를 언어 모델 Gemma 2로 만들든 고정값으로 주든 저자들은 의미 있는 차이를 찾지 못했다. 점수를 가장 크게 가른 조건은 어느 시뮬레이터를 썼느냐였다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            논문은 20%·60%·100%가 무엇에 대한 비율인지 밝히지 않았고, 실제 데이터를 같은 양 더 모아 학습한 대조 실험도 없다. 실제 데이터는 운전자 6명 가운데 5명분을 합쳐 무작위로 나눴고, 시뮬레이터마다 비교에 쓴 센서 채널이 달랐다. 저자들은 시뮬레이터에 센서 잡음·진동·스마트폰 거치 위치가 빠진 점을 실제와 쉽게 구별된 이유 가운데 하나로 들었다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="what-built" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">CARLA·SUMO가 만든 정상·공격 운전 센서 기록</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 제목은 "Evaluating the Realism, Utility, Diversity and Coherence of Synthetic Inertial Driving Data from CARLA and SUMO"다. 저자는 헤난 플로렌시우(Renan Florencio)와 파울라 도르노페르 파루 코스타(Paula Dornhofer Paro Costa, 이상 Unicamp 전기컴퓨터공학부), 시우비우 페르난지스(Silvio Fernandes, UFERSA 컴퓨터과학과) 세 명이다. 논문은 arXiv에 로보틱스(cs.RO) 분야로 등록됐고, 저자들은 생성 파이프라인 코드를 GitHub 저장소 H-IAAC/simulated_driving_behavior에 공개했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들이 만든 것은 차가 어떻게 움직였는지를 적은 관성 센서 기록이다. 관성 센서(IMU)는 가속도계와 자이로스코프로 차의 가속과 회전을 측정한다. 운전자가 차분하게 모는지 거칠게 모는지를 가리는 분류기는 이런 기록으로 학습하는데, 실제 주행을 많이 모으기 어렵다는 이유로 시뮬레이터 데이터가 대안으로 거론돼 왔다. 저자들은 그 대안이 실제로 쓸 만한지 시험했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 정리한 선행 연구 가운데는 CARLA 데이터로 운전 행동 분류기를 곧바로 학습시킨 사례도 있다. 같은 저자들은 2025년 브라질 학술대회 ENIAC에 낸 논문에서 두 시뮬레이터의 관성 센서 값이 실제 센서를 제대로 흉내 내지 못한다고 이미 보고했다. 다만 그때는 합성 데이터를 실제 데이터셋에 보태 분류기 성능이 어떻게 바뀌는지까지는 시험하지 않았다. 이번 논문에서 저자들은 그 시험을 했고, 데이터와 코드를 함께 공개했다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.1</span>CARLA Town01 경로 10개, 파라미터 두 방식</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        CARLA는 언리얼 엔진 위에서 돌아가는 3D 자율주행 시뮬레이터로, 물리 엔진이 차의 움직임을 계산한다. SUMO는 도로망 위 차량 흐름을 다루는 2D 교통 시뮬레이터이고 물리 엔진이 없다. 저자들은 CARLA의 Town01 지도와 같은 지도의 SUMO 판을 쓰고, 그 위에 경로 10개를 정했다. 배경 차량은 늘 10대 안팎을 유지했고 신호등은 모두 껐다. 센서 값은 초당 10번 기록했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        차의 운전 성향은 파라미터로 정했다. CARLA에서는 교통 관리자(Traffic Manager)의 차량 파라미터 7개를, SUMO에서는 차간 거리 유지 모델 EIDM과 차선 변경 모델 SL2015의 파라미터 일부를 조정했다. 파라미터를 정하는 방식은 두 가지다. 하나는 사람이 정한 고정값이고, 다른 하나는 구글의 언어 모델 Gemma 2 9B IT가 제안한 범위에서 뽑은 값이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        두 방식은 경로마다 값이 바뀌느냐에서 갈린다. 고정값은 정상·공격 성향마다 한 벌씩 정해 모든 경로에 똑같이 썼다. LLM 방식에서 저자들은 Gemma 2에게 시뮬레이터의 파라미터 목록과 허용 범위·기본값을 주고, 운전 성향별로 각 파라미터의 최솟값과 최댓값을 내게 했다. 저자들은 그 범위로 정규분포를 만들고 성향과 경로마다 값을 뽑아 파라미터 20벌을 얻었다. 논문은 같은 공격 운전자라도 모는 방식이 조금씩 다르다는 점을 흉내 내 다양성을 넓히려는 설계였다고 설명한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        고정값을 보면 성향 차이를 어떻게 숫자로 옮겼는지 드러난다. 논문 표 2에 따르면 SUMO에서 앞차와의 최소 간격은 정상 2.5m, 공격 1.0m이고, 가속 능력은 2.6m/s²에서 3.5m/s²로 올렸다. CARLA(표 3)의 공격 운전자는 정지 표지를 20% 확률로 무시하고 좌우 차선을 각각 20% 확률로 바꾼다. 정상 운전자는 정지 표지를 무시하지 않고, 차선 변경 확률은 5%다. SUMO 파라미터는 모두 29개인데, 저자들은 CARLA와 맞출 수 있는 일부만 조정했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        그래서 합성 세트는 시뮬레이터 둘과 파라미터 방식 둘을 곱한 네 벌이 됐다. 생성 분량은 CARLA가 고정값 194분·LLM값 201분, SUMO가 고정값 216분·LLM값 293분이다. 저자들은 CARLA에서 차가 멈추면 주행이 일찍 끝나는 경우가 있었다고 적었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">1.2</span>비교 기준, 스마트폰으로 모은 UAH-DriveSet</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실제 데이터는 스페인 알칼라 대학이 공개한 UAH-DriveSet이다. 운전자 6명이 차량 6대로 고속도로와 일반도로를 달리며 정상·공격·졸음 상태를 연기했고, 스마트폰 앱 DriveSafe가 가속도계·자이로스코프(3축, 초당 10번)와 GPS(초당 1번)를 기록했다. 저자들은 운전 행동 라벨이 붙은 공개 데이터셋이 사실상 이것 하나뿐이고 이 분야에서 가장 자주 인용되는 데이터셋 가운데 하나라는 점을 선정 이유로 들었다. 저자들은 졸음을 빼고 정상과 공격 두 상태만 썼다. 시뮬레이터 안에서 졸음 운전을 흉내 내기 어렵다는 이유에서다. 논문에 따르면 5명분을 하나로 합친 뒤 학습용 약 250분, 검증용 약 60분으로 나눴다. 한 운전자를 통째로 검증용으로 떼어 두는 방식은 쓰지 않았다. 모든 기록은 척도를 맞춘 뒤 10초 길이 구간으로 잘랐고, 앞뒤 구간은 5초씩 겹친다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 400" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#fff)">
+                            <rect x="30" y="20" width="270" height="46" rx="8" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="165" y="48" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="15" font-weight="600" fill="var(--text-primary)">CARLA (3D, 물리 엔진)</text>
+
+                            <rect x="340" y="20" width="270" height="46" rx="8" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="475" y="48" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="15" font-weight="600" fill="var(--text-primary)">SUMO (2D, 교통 흐름)</text>
+
+                            <line x1="165" y1="66" x2="80" y2="96" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="165" y1="66" x2="240" y2="96" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="475" y1="66" x2="400" y2="96" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="475" y1="66" x2="560" y2="96" stroke="var(--text-muted)" stroke-width="1.5"/>
+
+                            <rect x="20" y="96" width="120" height="46" rx="6" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="80" y="115" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="12" font-weight="600" fill="var(--text-secondary)">carla_fixed</text>
+                            <text x="80" y="131" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" fill="var(--text-muted)">고정값 · 194분</text>
+
+                            <rect x="180" y="96" width="120" height="46" rx="6" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="240" y="115" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="12" font-weight="600" fill="var(--text-secondary)">carla_llm</text>
+                            <text x="240" y="131" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" fill="var(--text-muted)">Gemma 2 · 201분</text>
+
+                            <rect x="340" y="96" width="120" height="46" rx="6" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="400" y="115" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="12" font-weight="600" fill="var(--text-secondary)">sumo_fixed</text>
+                            <text x="400" y="131" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" fill="var(--text-muted)">고정값 · 216분</text>
+
+                            <rect x="500" y="96" width="120" height="46" rx="6" fill="var(--card-bg)" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="560" y="115" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="12" font-weight="600" fill="var(--text-secondary)">sumo_llm</text>
+                            <text x="560" y="131" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" fill="var(--text-muted)">Gemma 2 · 293분</text>
+
+                            <rect x="190" y="180" width="260" height="46" rx="8" fill="rgba(248,104,37,0.06)" stroke="#F86825" stroke-width="1.5"/>
+                            <text x="320" y="199" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="13" font-weight="700" fill="#F86825">실제 UAH-DriveSet</text>
+                            <text x="320" y="215" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="11" fill="#F86825">운전자 5명 · 정상·공격</text>
+
+                            <line x1="80" y1="142" x2="320" y2="280" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="3,3"/>
+                            <line x1="240" y1="142" x2="320" y2="280" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="3,3"/>
+                            <line x1="400" y1="142" x2="320" y2="280" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="3,3"/>
+                            <line x1="560" y1="142" x2="320" y2="280" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="3,3"/>
+                            <line x1="320" y1="226" x2="320" y2="280" stroke="#F86825" stroke-width="2"/>
+
+                            <rect x="100" y="280" width="440" height="56" rx="8" fill="var(--card-bg)" stroke="#F86825" stroke-width="2"/>
+                            <text x="320" y="303" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="14" font-weight="700" fill="var(--text-primary)">네 시험 — 판별 점수 · TRTS</text>
+                            <text x="320" y="321" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="14" font-weight="700" fill="var(--text-primary)">예측 점수 · t-SNE 2D</text>
+
+                            <line x1="140" y1="365" x2="170" y2="365" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="3,3"/>
+                            <text x="178" y="369" font-family="Pretendard, sans-serif" font-size="11" fill="var(--text-muted)">합성 데이터 경로</text>
+                            <line x1="340" y1="365" x2="370" y2="365" stroke="#F86825" stroke-width="2"/>
+                            <text x="378" y="369" font-family="Pretendard, sans-serif" font-size="11" fill="#F86825">실제 데이터 경로</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 — 두 시뮬레이터 × 두 파라미터 방식이 만든 합성 세트 넷을 실제 UAH-DriveSet과 네 시험으로 견주는 구조. 출처: arXiv 2612.19481
+                        </figcaption>
+                    </figure>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="how-verified" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">현실성·유용성·다양성·일관성, 네 기준의 시험</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 합성 데이터를 네 기준으로 평가했다. 현실성은 합성 데이터가 실제 데이터의 통계적 경향을 따라가는지, 유용성은 분류기 학습에 실제로 보탬이 되는지, 다양성은 실제 데이터가 퍼진 범위를 합성 데이터가 얼마나 덮는지, 일관성은 정상과 공격 두 상태가 합성 데이터 안에서도 갈리는지를 묻는다. 시험은 네 가지를 썼다. 시험마다 랜덤포레스트·SVC·XGBoost 세 분류기를 모두 돌려 가장 좋은 점수를 보고했다. 분류기마다 하이퍼파라미터를 탐색한 뒤 가장 좋은 모델을 여덟 번 다시 돌렸는데, 저자들에 따르면 여덟 번 모두 결과가 같아 표준편차는 싣지 않았다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">시험</th>
+                                    <th class="text-left py-3 px-2 font-semibold themeable-heading">무엇을 하나</th>
+                                    <th class="text-left py-3 pl-2 font-semibold themeable-heading">담당 기준</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3 font-semibold">판별 점수(DS)</td><td class="px-2">한 구간이 실제인지 합성인지 가리는 분류기를 학습시킨다. 잘 가릴수록 합성이 덜 현실적이다</td><td class="pl-2">현실성</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3 font-semibold">TRTS</td><td class="px-2">실제 데이터로 운전 상태 분류기를 학습시키고 합성 데이터로 시험한다</td><td class="pl-2">현실성·유용성</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3 font-semibold">예측 점수(PS)</td><td class="px-2">실제·합성을 섞어 학습시키고 실제 검증 데이터로 시험한다</td><td class="pl-2">유용성·일관성</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3 font-semibold">t-SNE 2D</td><td class="px-2">실제·합성 구간을 2차원 지도에 찍어 겹치는지 본다(시간·주파수 영역)</td><td class="pl-2">현실성·다양성</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ 논문이 쓴 네 시험과 각 시험이 맡은 평가 기준. 출처: arXiv 2612.19481
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        분류기에는 특징을 따로 뽑지 않고 10초 구간의 원시 값을 그대로 넣었다. 저자들은 특징 추출을 향후 과제로 남겼다. 비교에 쓴 센서 채널은 데이터마다 다르다. 논문에 따르면 SUMO는 가속도 크기·속도·각도, CARLA는 3축 가속도계·자이로스코프·가속도 크기·각도를 썼고, UAH-DriveSet에는 3축 가속도계·자이로스코프·속도·각도가 있다. 절대 위치 좌표는 시뮬레이터마다 좌표계가 달라 모두 버렸다. 저자들은 공정한 비교를 위해 시뮬레이터에 없는 센서를 뺐다고 적었지만, CARLA 목록에 속도가 없고 SUMO 목록에 자이로스코프가 없어 두 비교에 같은 채널 집합을 썼는지는 논문만으로 확인되지 않는다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="discriminator" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">랜덤포레스트 판별기, 합성 세트 넷 모두 적발</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        판별 시험의 결과는 네 합성 세트 모두 같았다. 랜덤포레스트 판별기는 sumo_fixed, sumo_llm, carla_fixed, carla_llm 각각을 실제 UAH-DriveSet 구간과 섞어 놓았을 때 F1·정확도·재현율·정밀도를 모두 1.00으로 기록했다. F1은 정밀도와 재현율을 합친 점수로, 1.00은 한 구간도 틀리지 않았다는 값이다. 파라미터를 고정값으로 주든 Gemma 2가 만들든, 3D 물리 엔진이 있든 없든 판별기는 합성 구간을 모두 골라냈다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        t-SNE 지도도 같은 방향을 가리켰다. 논문은 SUMO 합성 구간이 실제 구간과 겹치는 영역이 거의 없었고, CARLA는 겹치는 영역이 전혀 없었다고 보고한다. 시간 영역과 주파수 영역에서 그린 지도 모두 그랬다. 저자들은 실제와 합성의 분리가 뚜렷하다고 적었다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 320" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#fff)">
+                            <ellipse cx="150" cy="180" rx="95" ry="75" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="5,4"/>
+                            <ellipse cx="300" cy="180" rx="75" ry="70" fill="none" stroke="#F86825" stroke-width="1.5" stroke-dasharray="5,4"/>
+                            <ellipse cx="520" cy="180" rx="100" ry="75" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                            <g fill="var(--text-muted)">
+                                <circle cx="100" cy="150" r="4"/><circle cx="130" cy="140" r="4"/><circle cx="160" cy="155" r="4"/>
+                                <circle cx="190" cy="170" r="4"/><circle cx="220" cy="185" r="4"/><circle cx="90" cy="185" r="4"/>
+                                <circle cx="120" cy="205" r="4"/><circle cx="150" cy="215" r="4"/><circle cx="180" cy="220" r="4"/>
+                                <circle cx="210" cy="200" r="4"/><circle cx="70" cy="165" r="4"/><circle cx="200" cy="145" r="4"/>
+                                <circle cx="140" cy="170" r="4"/><circle cx="235" cy="195" r="4"/>
+                            </g>
+                            <g fill="#F86825">
+                                <circle cx="270" cy="150" r="4"/><circle cx="300" cy="140" r="4"/><circle cx="330" cy="155" r="4"/>
+                                <circle cx="250" cy="180" r="4"/><circle cx="280" cy="200" r="4"/><circle cx="310" cy="210" r="4"/>
+                                <circle cx="340" cy="190" r="4"/><circle cx="295" cy="165" r="4"/><circle cx="320" cy="175" r="4"/>
+                                <circle cx="260" cy="210" r="4"/><circle cx="305" cy="215" r="4"/><circle cx="335" cy="160" r="4"/>
+                                <circle cx="285" cy="150" r="4"/><circle cx="245" cy="190" r="4"/>
+                            </g>
+                            <g fill="var(--text-muted)">
+                                <circle cx="460" cy="150" r="4"/><circle cx="490" cy="140" r="4"/><circle cx="520" cy="155" r="4"/>
+                                <circle cx="550" cy="170" r="4"/><circle cx="580" cy="185" r="4"/><circle cx="440" cy="185" r="4"/>
+                                <circle cx="470" cy="205" r="4"/><circle cx="500" cy="215" r="4"/><circle cx="530" cy="220" r="4"/>
+                                <circle cx="560" cy="200" r="4"/><circle cx="430" cy="165" r="4"/><circle cx="540" cy="145" r="4"/>
+                                <circle cx="480" cy="170" r="4"/><circle cx="600" cy="195" r="4"/>
+                            </g>
+
+                            <text x="150" y="92" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="13" font-weight="700" fill="var(--text-secondary)">SUMO 합성</text>
+                            <text x="150" y="270" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="11" fill="var(--text-muted)">(거의 겹치지 않음)</text>
+                            <text x="300" y="92" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="13" font-weight="700" fill="#F86825">실제 UAH-DriveSet</text>
+                            <text x="520" y="92" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="13" font-weight="700" fill="var(--text-secondary)">CARLA 합성</text>
+                            <text x="520" y="270" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="11" fill="var(--text-muted)">(겹침 없음)</text>
+
+                            <circle cx="260" cy="300" r="5" fill="#F86825"/>
+                            <text x="272" y="304" font-family="Pretendard, sans-serif" font-size="11" fill="var(--text-secondary)">실제 구간</text>
+                            <circle cx="360" cy="300" r="5" fill="var(--text-muted)"/>
+                            <text x="372" y="304" font-family="Pretendard, sans-serif" font-size="11" fill="var(--text-secondary)">합성 구간</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 (논문 t-SNE 결과 재해석) — 점 배치는 개념적 예시이며 실제 좌표가 아니다. 출처: arXiv 2612.19481
+                        </figcaption>
+                    </figure>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.1</span>실제로 배운 분류기, 합성 시험에서 0.5 안팎</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        TRTS 시험에서는 실제 데이터로 배운 분류기가 합성 구간의 운전 상태를 거의 맞히지 못했다. 세 분류기 가운데 XGBoost가 모든 세트에서 가장 좋았는데, 그 F1이 sumo_llm 0.54, sumo_fixed 0.50, carla_llm 0.50, carla_fixed 0.43이었다. 정상과 공격 두 상태를 가리는 문제라 무작위로 찍어도 0.5 안팎이 나온다. 실제 주행에서 배운 정상·공격의 차이가 시뮬레이터가 만든 정상·공격 구간에는 거의 나타나지 않았다. 논문은 LLM 파라미터가 TRTS 점수를 약간 올렸다고 적었는데, 차이는 SUMO에서 0.04, CARLA에서 0.07이다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="downstream" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">UAH 운전 상태 분류, 합성 혼합 뒤 F1 하락</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        예측 점수 시험은 합성 데이터가 실제 분류기를 돕는지를 직접 묻는다. 저자들은 실제 UAH-DriveSet 학습 데이터에 합성 데이터를 20%·60%·100% 더해 운전 상태 분류기를 학습시키고, 실제 검증 데이터로 점수를 냈다. 100%는 시뮬레이터에서 얻은 분량이 모자라면 가용한 최대치를 썼다고 논문은 적었다. 합성 데이터만으로 학습한 경우도 함께 시험했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실제 데이터만 쓴 기준 분류기(SVC)의 F1은 0.79였다. 합성 데이터를 더한 열두 조합은 모두 이보다 낮았다. 논문 표 6의 값을 시뮬레이터와 비율별로 다시 배열하면 아래와 같다. 각 칸은 세 분류기 가운데 가장 좋은 F1이다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b-2 themeable-border">
+                                    <th class="text-left py-3 pr-3 font-semibold themeable-heading">학습 데이터</th>
+                                    <th class="text-right py-3 px-2 font-semibold themeable-heading">합성 20%</th>
+                                    <th class="text-right py-3 px-2 font-semibold themeable-heading">합성 60%</th>
+                                    <th class="text-right py-3 px-2 font-semibold themeable-heading">합성 100%</th>
+                                    <th class="text-right py-3 pl-2 font-semibold themeable-heading">합성만</th>
+                                </tr>
+                            </thead>
+                            <tbody class="themeable-text">
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">실제 UAH만 (기준)</td><td class="text-right px-2 font-semibold" colspan="4" style="text-align:center;">0.79</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">UAH + SUMO 고정값</td><td class="text-right px-2">0.74</td><td class="text-right px-2">0.73</td><td class="text-right px-2">0.73</td><td class="text-right pl-2">0.34</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">UAH + SUMO LLM값</td><td class="text-right px-2">0.73</td><td class="text-right px-2">0.73</td><td class="text-right px-2">0.73</td><td class="text-right pl-2">0.42</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">UAH + CARLA 고정값</td><td class="text-right px-2">0.66</td><td class="text-right px-2">0.61</td><td class="text-right px-2">0.64</td><td class="text-right pl-2">0.38</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 pr-3">UAH + CARLA LLM값</td><td class="text-right px-2">0.66</td><td class="text-right px-2">0.65</td><td class="text-right px-2">0.63</td><td class="text-right pl-2">0.44</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">
+                        ▲ 실제 검증 데이터로 측정한 운전 상태(정상·공격) 분류 F1. 각 칸은 랜덤포레스트·SVC·XGBoost 가운데 최고값이다. "합성만"은 실제 데이터 없이 합성 데이터로만 학습한 경우. 출처: arXiv 2612.19481 표 6
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">4.1</span>움직인 조건, 시뮬레이터 종류</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        점수를 가장 크게 가른 것은 어느 시뮬레이터의 데이터를 섞었느냐다. SUMO를 섞은 여섯 조합은 0.73~0.74에 모였고, CARLA를 섞은 여섯 조합은 0.61~0.66에 흩어졌다. 기준 0.79에서 SUMO는 0.05~0.06, CARLA는 0.13~0.18 내려간 셈이다. 물리 엔진을 갖춘 3D 시뮬레이터 쪽이 실제 분류기를 더 크게 흔들었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">4.2</span>거의 안 움직인 조건, 섞는 비율</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        섞는 비율은 점수를 거의 바꾸지 못했다. SUMO는 20%에서 100%까지 0.73~0.74 사이에 머물렀고, CARLA도 비율을 올린다고 꾸준히 떨어지지는 않았다(고정값 0.66→0.61→0.64). 점수가 크게 내려간 지점은 합성 데이터를 처음 넣은 20%였다. 실제 데이터 없이 합성만으로 학습하면 F1이 0.34~0.44였고 정확도는 0.48~0.50이었다. 두 운전 상태를 무작위로 찍는 수준이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 가운데 SUMO 고정값만으로 학습한 줄은 F1 0.34, 정확도 0.50, 재현율 0.50인데 정밀도만 0.75로 튄다. 저자들은 이 차이를 설명하지 않았다. 페블러스가 계산해 보면, 분류기가 모든 구간을 한 상태로만 판정하고 한 번도 예측하지 않은 쪽의 정밀도를 1로 쳐 두 상태를 평균할 때 이 네 값이 함께 나온다. 이 해석이 맞다면 이 분류기는 운전 상태를 전혀 가르지 못했다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">4.3</span>안 움직인 조건, Gemma 2가 만든 파라미터</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        언어 모델로 주행 파라미터를 만든 시도는 결과를 바꾸지 못했다. 논문은 "고정 파라미터와 LLM 생성 파라미터 사이에 유의미한 차이는 관찰되지 않았다"고 적었다. 실제 데이터에 섞은 조합에서는 같은 시뮬레이터, 같은 비율일 때 두 방식의 F1 차이가 0.04를 넘지 않는다. 합성만으로 학습한 경우에는 LLM값 쪽이 SUMO에서 0.08, CARLA에서 0.06 높았지만, 네 점수 모두 정확도 0.48~0.50의 무작위 수준이다. 저자들은 LLM 파라미터가 다양성도 넓히지 못했다고 보고했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 다양성이 넓어지지 않은 원인으로 가설 셋을 내놓았다. 시뮬레이터 안에서 파라미터를 바꿔도 차의 실제 움직임이 그만큼 달라지지 않았을 수 있다. 최대 가속도나 차선 변경 확률처럼 실험 없이 짐작하기 어려운 값에 대해 언어 모델이 그럴듯한 범위를 내지 못했을 수도 있다. Town01 지도가 원하는 운전 행동이 드러나지 못하게 막았을 가능성도 있다. 저자들은 어느 쪽인지 가리려면 여러 지도·파라미터·프롬프트로 실험을 크게 늘려야 한다고 적었고, 한계 절에서는 실제 주행 데이터로 파라미터를 보정하면 더 의미 있는 결과가 나올 수 있다고 덧붙였다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="no-real-baseline" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">실제 데이터를 같은 양 더한 비교는 부재</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문의 혼합 실험은 실제 데이터 250분에 합성 데이터를 더한 경우와 더하지 않은 경우를 견준다. 실제 주행 기록을 같은 분량만큼 더 모아 학습시킨 대조군은 없다. 그래서 0.79에서 내려간 폭이 합성 데이터가 나빠서 생긴 것인지, 학습 데이터가 늘면서 생긴 다른 효과가 섞인 것인지는 이 실험만으로 가를 수 없다. 반대로 실제 데이터를 더 모았을 때 0.79가 얼마나 올라가는지, 합성 데이터가 그 몫을 얼마나 대신할 수 있는지도 알 수 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        비교의 틀에 관한 빈칸도 있다. 논문은 20%·60%·100%가 실제 학습 데이터 대비 더한 분량인지, 전체에서 합성이 차지하는 몫인지 정의하지 않았고, 학습 데이터 총량이 늘었는지도 적지 않았다. 검증 데이터는 학습에 쓴 운전자 5명의 기록에서 무작위로 떼어 낸 것이라, 같은 운전자의 다른 구간이 학습과 검증에 함께 들어갔을 수 있다. 실제 데이터만 쓴 0.79는 이런 조건에서 나온 값이다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="authors-view" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">저자들의 진단, CARLA 급가감속과 SUMO 추종 모델</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 SUMO와 CARLA 모두 운전 행동 분류 성능을 끌어올릴 만한 현실성과 유용성을 보여 주지 못했다고 결론 내렸다. 저자들에 따르면 CARLA는 3D 물리 엔진을 갖췄는데도 센서 출력이 실제와 멀었다. 급가속과 급감속이 잦았고 앞차를 따라갈 때 값의 변동이 컸다. SUMO는 2D 시뮬레이터지만 차간 거리 유지와 차선 변경을 다루는 제어 모델이 더 정교해 상대적으로 그럴듯한 값을 냈다고 저자들은 설명했다. 저자들은 SUMO 쪽이 파라미터 조정과 후처리로 나아질 여지도 더 크다고 봤다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 실제 데이터셋과 같은 경로를 시뮬레이터에서 달릴 수 없었던 점을 한계로 들면서, 이를 다른 경로로 옮겨 가는 능력을 암묵적으로 시험한 것으로도 볼 수 있다고 적었다. UAH-DriveSet의 운전자가 6명뿐이고 정상·공격 운전을 연기했기 때문에 실제 데이터에 과장된 패턴이 섞였을 수 있다는 점도 한계로 밝혔다. 시뮬레이터 센서에는 잡음, 차체 진동, 스마트폰 거치 위치의 영향이 없다. 저자들은 이 차이가 실제와 합성을 쉽게 가르는 원인일 수 있고, 후처리로 보완할 수 있지만 시뮬레이터마다 따로 해야 한다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 표 1은 CARLA가 가우시안 잡음을 조절해 넣는 기능을 갖췄고 SUMO에는 그런 기능이 기본으로 없다고 정리했다. 반면 한계 절은 수집한 시뮬레이터 센서에 잡음이 들어 있지 않다고 적었다. 페블러스는 두 서술을 함께 읽어, 이 실험에서는 CARLA의 잡음 기능을 켜지 않았던 것으로 본다. 판별기의 F1 1.00 가운데 얼마가 운전 행동의 차이에서, 얼마가 잡음의 유무에서 나왔는지는 이 논문만으로 가를 수 없다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 결론에서 실패 원인 후보로 차량 제어 논리의 한계, 낮은 센서 충실도, 실제와 시뮬레이션의 시나리오 불일치를 꼽았다. 시뮬레이터 데이터에만 기대면 차량 관성 패턴에 큰 편향이 생길 수 있으니, 가상 환경에서 학습한 모델은 실제 데이터로 검증해야 한다는 것이 저자들의 결론이다. 후속 과제로 저자들은 후처리한 합성 데이터의 재검증, 더 엄밀한 파라미터 정의, 학습 전 특징 추출, 생성 모델과의 비교를 들었다. 저자들은 공개한 파이프라인을 다른 지도·파라미터·데이터셋에 적용할 수 있는 기준선으로 제시했다.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="why-pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스 관심의 이유</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        시뮬레이터 데이터는 분량을 늘리기 쉬워서, 실제 데이터가 부족한 팀일수록 먼저 손이 간다. 이 논문에서 CARLA·SUMO 합성 데이터는 수백 분 분량이 있었지만 판별기를 한 번도 속이지 못했고, 실제 분류기에 섞자 점수를 내렸다. 페블러스는 합성 데이터를 학습에 넣기 전에 분량과 별개로 아래 네 가지를 따로 측정해야 한다고 본다. 논문의 네 기준을 실무 점검 항목으로 옮긴 것이다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>현실성 — 판별기 시험을 통과하는가</strong>. 실제와 합성 구간을 섞어 가려내는 분류기를 학습시킨다. 이 논문처럼 F1이 1.00에 가까우면, 분류기가 실제 신호보다 합성 데이터의 흔적을 먼저 배울 위험이 크다.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>유용성 — 실제 검증 데이터에서 점수가 오르는가</strong>. 실제만 쓴 기준과 합성을 섞은 경우를 실제 검증 데이터로 견준다. 가능하면 실제 데이터를 같은 양 더한 대조군과 다른 운전자·장비로 떼어 둔 검증 세트도 둔다.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>다양성 — 실제 분포를 덮는가</strong>. t-SNE 같은 저차원 지도에서 합성 구간이 실제 구간 위에 놓이는지, 따로 섬을 이루는지 본다. 파라미터를 다양하게 뽑았다는 사실만으로는 분포가 넓어지지 않는다는 결과가 이 논문에 있다.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="text-orange-500 mt-1">•</span>
+                            <span class="themeable-text leading-relaxed"><strong>일관성 — 라벨 차이가 합성 안에서도 살아 있는가</strong>. 실제 데이터로 배운 분류기로 합성 데이터를 시험한다(TRTS). 이 논문처럼 0.5 안팎이면 합성 데이터의 '공격 운전' 라벨이 실제의 공격 운전과 다른 것을 담고 있을 수 있다.</span>
+                        </li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        네 측정 전에 비교 조건도 맞춰야 한다. 이 논문에서는 시뮬레이터마다 쓴 센서 채널이 달랐고, 시뮬레이터 센서에는 잡음과 거치 위치의 영향이 없었다. 페블러스는 센서 합성 데이터의 판별기 시험 결과를 읽을 때, 합성이 실제와 다른 이유가 운전 행동인지 센서 특성인지부터 가려야 한다고 본다.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            이 결과를 시뮬레이터 데이터 전반에 넓히기는 어렵다. 실제 데이터는 운전자 6명의 연기 주행이고, 시뮬레이터 지도는 Town01 하나이며, 분류기는 특징 추출 없이 원시 구간을 받았다. 그래도 판별기가 네 합성 세트를 모두 완벽하게 가려냈다는 결과는 재현하기 쉬운 시험이다. 시뮬레이터나 생성 모델로 센서 데이터를 만드는 팀이라면, 학습에 넣기 전에 같은 판별기 시험을 한 번 돌려 볼 만하다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Florencio, R., Fernandes, S., Paro Costa, P. D. (2026). "<a href="https://arxiv.org/abs/2612.19481" target="_blank" rel="noopener">Evaluating the Realism, Utility, Diversity and Coherence of Synthetic Inertial Driving Data from CARLA and SUMO</a>." arXiv:2612.19481 (<a href="https://arxiv.org/html/2612.19481" target="_blank" rel="noopener">HTML</a>). Unicamp, UFERSA.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">H-IAAC. "<a href="https://github.com/H-IAAC/simulated_driving_behavior" target="_blank" rel="noopener">simulated_driving_behavior</a>." GitHub 저장소 — 논문의 합성 데이터 생성·평가 파이프라인.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">Florencio, R., Fernandes, S., Costa, P. (2025). "<a href="https://sol.sbc.org.br/index.php/eniac/article/view/38827" target="_blank" rel="noopener">Fooling the model, failing the road: benchmarking inertial sensor fidelity in driving simulators</a>." Anais do XXII Encontro Nacional de Inteligência Artificial e Computacional (ENIAC), pp. 1479–1490. doi:10.5753/eniac.2025.12416.</span></li>
+                    </ul>
+                </section>
+
+                <!-- Series / Hub Notice -->
+                <div class="themeable-card rounded-xl p-6 mt-8 mb-8" style="border-left: 4px solid #F86825;">
+                    <p class="text-sm font-bold themeable-heading mb-2">📚 합성데이터 연재</p>
+                    <p class="text-sm themeable-text leading-relaxed">
+                        생성 모델이 만든 이미지가 분류기에게 지나치게 어려운 쪽으로 쏠렸다는 연구는 이전 글 <a href="/blog/synthetic-data-hardness-generative-artifacts/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 난이도 점수, 어려운 샘플과 생성 결함의 구분 불가</a>에서 다뤘다. 합성 데이터가 실제 데이터를 보탤 때 언제 이득이었는지는 <a href="/blog/synthetic-pretraining-esp32-microcontroller/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">초소형 칩 AI의 합성 사전학습, 실제 사진 모자랄 때만 이득</a>에 있다. 연재의 모든 글은 <a href="/series/synthetic-data/ko/" class="text-orange-500 hover:text-orange-400 font-semibold">합성데이터 연재 허브</a>에 모여 있다.
+                    </p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-18T11:06:33.913Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-18T11:14:34.532Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1797591993914-9t5ycg",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-18T11:33:07.050Z"
+            },
+            mainTitle: "CARLA 가상 주행 데이터, 실제에 섞자 오히려 성능 하락",
+            subtitle: "감별 프로그램이 가상 센서 기록을 전부 골라냈고, 실제 기록에 섞자 난폭 운전 판별 점수가 0.79에서 0.66까지 하락",
+            pageTitle: "CARLA·SUMO 합성 주행 데이터 검증, 판별기 F1 1.00과 혼합 학습 성능 하락 분석 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-19",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/carla-sumo-synthetic-driving-data/ko/",
+            tags: ["CARLA", "SUMO", "합성 주행 데이터", "합성데이터", "합성 센서 데이터", "UAH-DriveSet", "자율주행 시뮬레이터", "데이터 검증", "자연과학"],
+            faqs: [
+                {
+                    question: "이 연구는 무엇을 시험했나?",
+                    answer: "브라질 Unicamp·UFERSA 연구진이 2026년 12월 11일 arXiv에 올린 논문(2612.19481)은 주행 시뮬레이터 CARLA와 SUMO로 만든 정상·공격 운전의 관성 센서 데이터가 실제 데이터셋 UAH-DriveSet을 대신하거나 보탤 수 있는지 시험했다. 평가 기준은 현실성·유용성·다양성·일관성 넷이다."
+                },
+                {
+                    question: "판별기는 합성 데이터를 얼마나 잘 가려냈나?",
+                    answer: "실제와 합성 구간을 가리도록 학습한 랜덤포레스트 판별기는 CARLA·SUMO, 고정 파라미터·LLM 파라미터로 만든 합성 세트 넷을 모두 F1·정확도·재현율·정밀도 1.00으로 가려냈다. t-SNE 지도에서도 SUMO는 실제와 겹치는 영역이 거의 없었고 CARLA는 전혀 없었다."
+                },
+                {
+                    question: "실제 데이터에 합성 데이터를 섞으면 성능이 올랐나?",
+                    answer: "내려갔다. 실제 데이터만 쓴 운전 상태 분류기의 F1은 0.79였는데, 합성 데이터 20%를 더하자 SUMO 쪽 최고 0.74, CARLA 쪽 최고 0.66이었다. 60%·100%로 늘려도 SUMO는 0.73, CARLA는 0.61~0.65에 머물렀다. 합성만으로 학습하면 0.34~0.44였다."
+                },
+                {
+                    question: "CARLA와 SUMO 가운데 어느 쪽이 나았나?",
+                    answer: "이 실험에서는 SUMO를 섞은 쪽이 덜 떨어졌다(0.73~0.74, CARLA는 0.61~0.66). 저자들은 CARLA가 3D 물리 엔진을 갖췄는데도 급가속·급감속이 잦고 차량 추종 시 변동이 컸으며, SUMO는 2D지만 차간 거리 유지·차선 변경 모델이 더 정교해 그럴듯한 값을 냈다고 설명했다."
+                },
+                {
+                    question: "언어 모델로 주행 파라미터를 만들면 달라졌나?",
+                    answer: "논문은 고정 파라미터와 Gemma 2 9B IT가 만든 파라미터 사이에 유의미한 차이가 없었다고 적었다. 실제 데이터에 섞은 조합에서 F1 차이는 0.04 이하였고, 다양성도 넓어지지 않았다. 저자들은 파라미터 변화가 차의 움직임에 제대로 반영되지 않았거나, 언어 모델이 그럴듯한 값 범위를 내지 못했거나, 지도가 원하는 행동을 막았을 가능성을 들었고, 실제 데이터로 파라미터를 보정하는 방안을 제시했다."
+                },
+                {
+                    question: "실제 데이터를 같은 양 더한 비교가 있나?",
+                    answer: "없다. 혼합 실험은 실제 데이터에 합성 데이터를 더한 경우와 더하지 않은 경우만 견준다. 실제 주행 기록을 같은 분량만큼 더 모아 학습시킨 대조군이 없어, 합성 데이터가 실제 데이터를 얼마나 대신할 수 있는지는 이 논문으로 알 수 없다. 20%·60%·100%가 무엇 대비 비율인지도 정의되지 않았다."
+                },
+                {
+                    question: "이 결과의 한계는 무엇인가?",
+                    answer: "실제 데이터는 운전자 6명이 정상·공격 운전을 연기한 기록이고, 학습·검증은 5명분을 합쳐 무작위로 나눴다. 시뮬레이터 지도는 CARLA Town01 하나이고, 시뮬레이터마다 비교에 쓴 센서 채널이 달랐다. 시뮬레이터 센서에는 잡음·진동·스마트폰 거치 위치의 영향이 빠져 있다. 분류기에는 특징 추출 없이 원시 구간을 넣었다."
+                },
+                {
+                    question: "합성 센서 데이터를 쓰는 팀은 무엇을 점검하면 되나?",
+                    answer: "페블러스는 네 가지를 권한다. 실제와 합성을 가리는 판별기가 얼마나 쉽게 맞히는지, 실제 검증 데이터에서 혼합 학습의 점수가 오르는지(가능하면 실제 데이터를 같은 양 더한 대조군과 함께), 저차원 지도에서 합성이 실제 분포를 덮는지, 실제로 배운 분류기가 합성 데이터의 라벨을 맞히는지를 각각 측정한다."
+                }
+            ]
+        });
+    </script>
+
+    <!-- Citation download (BibTeX/RIS) — vanilla JS, no external deps -->
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+</body>
+
+</html>
