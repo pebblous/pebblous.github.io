@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeDecontam이란? 벤치마크 오염 제거 규칙의 삭제 한도와 계열별 재현율 분석 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="SafeDecontam은 학습 데이터에서 벤치마크 문항이 섞인 문서를 지우되, 멀쩡한 문서를 잘못 지울 한도를 미리 정하는 규칙입니다. MMLU 점검에서 오염 문서 82건 중 67건을 지우고 깨끗한 문서는 하나도 지우지 않았지만, 다른 시험에서는 재현율이 41~64%로 떨어졌습니다.">
+    <meta name="keywords" content="SafeDecontam, 벤치마크 오염 제거, 벤치마크 오염, 데이터 오염, 사전학습 데이터, MMLU, 과삭제, 삭제 한도, TRACE, 점수 부풀림, ISO/IEC 5259-2, 데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="SafeDecontam">
+    <meta name="pb-search-keyword-forms" content="SafeDecontam|벤치마크 오염 제거">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="시험 문제 지우는 SafeDecontam, 잘못 지울 한도 지정">
+    <meta property="og:description" content="학습 데이터에서 벤치마크 문항이 섞인 문서를 지우는 SafeDecontam. MMLU 점검에서 오염 문서 82건 중 67건을 지우고 깨끗한 문서 71건은 모두 남겼다. 다른 시험과 다국어 변형에서는 재현율이 41~64%로 내려갔다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SafeDecontam 벤치마크 오염 제거 규칙 논문 분석">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-19">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="시험 문제 지우는 SafeDecontam, 잘못 지울 한도 지정">
+    <meta name="twitter:description" content="MMLU 사람 판정 점검에서 재현율 81.71%, 정밀도 100%, 깨끗한 문서 삭제 0/71. C-Eval 재현율은 46.51%.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/safedecontam-benchmark-decontamination-damage-budget/ko/image/index.png">
+    <meta name="twitter:image:alt" content="SafeDecontam 벤치마크 오염 제거 규칙 논문 분석">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="SafeDecontam: Risk-Controlled Benchmark Decontamination">
+    <meta name="citation_author" content="Xu, Chuhong">
+    <meta name="citation_author" content="Xiao, Hang">
+    <meta name="citation_author" content="Li, Zhaoyi">
+    <meta name="citation_publication_date" content="2026/12/09">
+    <meta name="citation_arxiv_id" content="2612.15610">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    <style>
+        .sdc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .sdc-table th, .sdc-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: center; }
+        .sdc-table th:first-child, .sdc-table td:first-child { text-align: left; }
+        .sdc-table thead th { font-weight: 700; }
+        .sdc-table .sdc-low { color: #F86825; font-weight: 700; }
+    </style>
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#defects" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 오염 문서와 과삭제</a></li>
+                    <li><a href="#method" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 증거 신호와 삭제 한도</a></li>
+                    <li><a href="#results" class="block pl-4 themeable-toc-link transition-colors duration-200">3. MMLU 점검과 계열별 결과</a></li>
+                    <li><a href="#limits" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 재현율이 떨어지는 자리</a></li>
+                    <li><a href="#downstream" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 점수 영향과 TRACE</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">6. ISO/IEC 5259-2 대응</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">데이터 품질 연재</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            AI 학습 데이터에서 시험 문제가 섞인 문서를 지울 때, 멀쩡한 문서를 잘못 지울 한도를 미리 정해 두는 규칙이 나왔다. Chuhong Xu(소니), Hang Xiao(포티넷), Zhaoyi Li(인튜이트)는 arXiv 논문 「<a href="https://arxiv.org/abs/2612.15610" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">SafeDecontam: Risk-Controlled Benchmark Decontamination</a>」에서 이 규칙을 SafeDecontam이라 이름 붙였다. 검색기가 벤치마크 문항과 닮았다고 찾아 온 후보 문서마다 어휘 유사도, 숫자·단위 같은 제약의 일치, 정답 근거, 시기 등을 점수로 묶고, 깨끗한 문서를 지울 비율이 정한 한도를 넘지 않도록 삭제 기준선을 보정한다. 보정 자료가 한도를 보증하기에 모자라면 지우지 않고 판단을 보류한다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            논문에 따르면 사람이 판정한 MMLU 점검에서 SafeDecontam은 오염 문서 82건 중 67건(재현율 81.71%)을 지웠고, 지운 문서는 모두 실제 오염 문서였다(정밀도 100%). 깨끗한 문서 71건 가운데 잘못 지운 것은 0건이었다. 71건 중 0건이라는 관측에서 실제 잘못 지우는 비율의 95% 단측 상한은 4.13%다. 같은 규칙을 다른 벤치마크 계열로 옮기자 재현율은 Reasoning Challenge 41.18%, C-Eval 46.51%, HellaSwag 63.64%로 내려갔다. 영어 자료로 학습한 판별기를 번역·변형 문서에 쓴 교차언어 시험에서는 변형 문서의 4.63%만 지웠다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            저자들은 SafeDecontam이 코퍼스 삭제 정책이며, 모델이 그 문항을 실제로 학습했는지나 점수가 부풀었는지는 입증하지 않는다고 밝혔다. 점수 쪽은 하루 앞서 공개된 별개의 논문 TRACE(arXiv:2612.13256)가 다뤘다. TRACE는 같은 레시피로 학습한 모델 두 벌에 문항을 무작위로 나눠 노출하는 실험에서 SmolLM3-3B의 GSM8K 정확도가 표준 노출에서 10.4점, 64회 노출에서 18.0점 올랐고, 적게 노출했을 때는 0에 가까웠다고 보고했다. MMLU 점검에서 판정이 불확실한 1건은 모델 출력을 본 뒤 집계에서 빠졌고, 웹 검색 감사는 원문 페이지 대신 검색 결과의 제목과 요약문으로 채점됐다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="defects" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">MMLU 문항 사본과 멀쩡한 관련 문서, SafeDecontam이 가르는 두 부류</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        벤치마크 오염은 모델을 평가할 시험 문항이 학습 데이터에 먼저 들어가는 결함이다. 웹에서 긁어 모은 사전학습 코퍼스에는 MMLU 같은 공개 시험의 문항이 그대로, 혹은 말을 바꾸거나 번역된 꼴로, 혹은 정답이 적힌 조각으로 섞여 들어간다. 이런 문서로 학습한 모델은 시험 점수가 실력보다 높게 나올 수 있다. 그래서 학습 전에 시험 문항과 겹치는 문서를 찾아 지우는 정제(디컨태미네이션)를 한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam 논문은 이 정제에 두 번째 결함이 따라온다고 본다. 느슨한 규칙은 오염 문서를 남기고, 공격적인 규칙은 지우면 안 되는 관련 자료까지 지운다. 저자들이 '보존(retain)' 부류로 정의한 문서는 네 가지다. 정답이 바뀌도록 고친 변형 문항, 같은 주제를 다루는 다른 문항, 벤치마크보다 먼저 나온 원출처, 무관한 대조 문서다. 저자들은 이 문서들을 잘못 지우는 비율을 과삭제율(collateral deletion rate)로 따로 센다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 겨냥하는 대상은 실수나 무심한 재사용으로 생긴 오염이다. 사본, 바꿔 쓴 글, 번역, 정답이 담긴 조각이 여기에 든다. 오염을 일부러 숨기려는 상대는 다루지 않는다고 저자들은 범위를 밝혔다. SafeDecontam은 검색기가 후보 문서를 가져온 다음 단계에서 지울지 말지만 정한다. 검색기가 놓친 문서는 되살리지 못한다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="method" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">SafeDecontam의 다섯 증거 신호와 단측 공차 보정</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.1</span>후보 문서에 점수를 매기는 다섯 신호</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam은 후보 문서 하나를 다섯 갈래의 증거로 본다. 논문은 이를 증거 어댑터라고 부른다.
+                    </p>
+
+                    <ul class="themeable-text leading-relaxed space-y-2 mb-6 ml-6">
+                        <li><strong>어휘 유사도</strong>: 4-gram 포함도, 3-shingle 자카드 유사도, BM25, 단어·문자 TF-IDF 코사인, 64차원 잠재 의미 코사인을 함께 본다.</li>
+                        <li><strong>제약 일치</strong>: 문항의 숫자, 관계어, 목표 낱말, 개체, 단위가 문서에도 같은지 확인한다.</li>
+                        <li><strong>정답 근거</strong>: 문서의 결론부에 정답을 뒷받침하는 내용이 있는지 센다.</li>
+                        <li><strong>시기</strong>: 문서가 벤치마크보다 먼저 나왔다는 믿을 만한 기록이 있을 때만 쓴다.</li>
+                        <li><strong>페이지 단위 묶기</strong>: 같은 출처 문항에서 나온 후보를 한 묶음으로 보고, 피처의 최댓값·상위 2개 평균·전체 평균을 이어 붙인다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        메타데이터가 없거나 약하면 그 자리는 삭제 근거로 치지 않는다. 날짜가 없다는 사실이 '오염일 것'이라는 쪽으로 점수를 올리지 않는다는 규칙이다. 점수를 내는 판별기는 보정 전에 고정한다. 논문의 주 실험은 다층 퍼셉트론(MLP)의 마진 점수를 썼다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">2.2</span>삭제 한도를 넘지 않는 기준선 고르기</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기준선은 사람이 미리 고른 숫자가 아니라 보정 자료에서 계산한다. 출처 문항마다 보존 부류 문서들이 받은 점수 중 가장 높은 값을 하나씩 모은다. 이 최댓값들을 줄 세운 뒤, 기준선 위로 올라가는 묶음이 몇 개까지 허용되는지 정확한 이항 계산(베타 분포 분위수)으로 정한다. 사용자가 과삭제 한도 ε와 유의수준 α를 정하면, 실제 과삭제율이 ε를 넘을 확률이 α 이하가 되는 범위에서 가장 낮은 기준선을 고른다. 벤치마크 계열이 여럿이면 계열마다 따로 계산하고 그중 가장 높은 기준선을 쓴다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        보정 자료가 적으면 이 계산이 성립하지 않는다. 논문에 따르면 ε와 α를 모두 0.05로 둘 때 한 계열에 깨끗한 보정 묶음이 최소 59개 필요하다. 원시 웹 검색 실험에서는 보존 묶음 106개로 초과 1개를 허용해 기준선 0.61848, 과삭제 상한 4.397%가 나왔다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam은 세 경우에 삭제를 보류한다. 보존 보정 자료가 요청한 한도를 받치지 못할 때, 그 계열에 쓸 증거 스키마가 검증되지 않았을 때, 한도를 만족하는 허용치가 하나도 없을 때다. 보류한 문서는 지우지 않고 남는다. 저자들은 이 보류를 규칙의 일부로 설계했다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 700 400" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, transparent)">
+                            <rect x="260" y="10" width="180" height="46" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5"/>
+                            <text x="350" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">후보 문서</text>
+
+                            <line x1="350" y1="56" x2="350" y2="70" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="80" y1="70" x2="620" y2="70" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="80" y1="70" x2="80" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="75,78 85,78 80,86" fill="var(--text-muted)"/>
+                            <line x1="215" y1="70" x2="215" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="210,78 220,78 215,86" fill="var(--text-muted)"/>
+                            <line x1="350" y1="70" x2="350" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,78 355,78 350,86" fill="var(--text-muted)"/>
+                            <line x1="485" y1="70" x2="485" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="480,78 490,78 485,86" fill="var(--text-muted)"/>
+                            <line x1="620" y1="70" x2="620" y2="78" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="615,78 625,78 620,86" fill="var(--text-muted)"/>
+
+                            <rect x="20" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="80" y="113" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">어휘 유사도</text>
+                            <rect x="155" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="215" y="113" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">제약 일치</text>
+                            <rect x="290" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="350" y="113" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">정답 근거</text>
+                            <rect x="425" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="485" y="113" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">시기</text>
+                            <rect x="560" y="86" width="120" height="44" rx="6" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="620" y="113" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">페이지 묶기</text>
+
+                            <line x1="80" y1="130" x2="80" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="215" y1="130" x2="215" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="350" y1="130" x2="350" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="485" y1="130" x2="485" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="620" y1="130" x2="620" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="80" y1="144" x2="620" y2="144" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="350" y1="144" x2="350" y2="156" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,156 355,156 350,164" fill="var(--text-muted)"/>
+
+                            <rect x="280" y="164" width="140" height="46" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5"/>
+                            <text x="350" y="192" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">통합 점수</text>
+
+                            <line x1="350" y1="210" x2="350" y2="226" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,226 355,226 350,234" fill="var(--text-muted)"/>
+
+                            <rect x="170" y="234" width="360" height="56" rx="8" fill="#F86825" fill-opacity="0.08" stroke="#F86825" stroke-opacity="0.6"/>
+                            <text x="350" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">보정 자료로 계산한 기준선</text>
+                            <text x="350" y="276" text-anchor="middle" font-size="12" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">(과삭제 한도 ε 이내)</text>
+
+                            <line x1="350" y1="290" x2="350" y2="304" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="120" y1="304" x2="580" y2="304" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.5"/>
+                            <line x1="120" y1="304" x2="120" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="115,312 125,312 120,320" fill="var(--text-muted)"/>
+                            <line x1="350" y1="304" x2="350" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="345,312 355,312 350,320" fill="var(--text-muted)"/>
+                            <line x1="580" y1="304" x2="580" y2="312" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="575,312 585,312 580,320" fill="var(--text-muted)"/>
+
+                            <rect x="40" y="320" width="160" height="44" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.5" stroke-dasharray="4 3"/>
+                            <text x="120" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">보류</text>
+                            <rect x="270" y="320" width="160" height="44" rx="8" fill="#F86825"/>
+                            <text x="350" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Pretendard, sans-serif">삭제</text>
+                            <rect x="500" y="320" width="160" height="44" rx="8" fill="none" stroke="var(--text-muted)" stroke-opacity="0.4"/>
+                            <text x="580" y="347" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard, sans-serif">보존</text>
+
+                            <text x="120" y="385" text-anchor="middle" font-size="10" fill="var(--text-muted)" font-family="Pretendard, sans-serif">증거 부족</text>
+                            <text x="350" y="385" text-anchor="middle" font-size="10" fill="var(--text-muted)" font-family="Pretendard, sans-serif">점수 ≥ 기준선</text>
+                            <text x="580" y="385" text-anchor="middle" font-size="10" fill="var(--text-muted)" font-family="Pretendard, sans-serif">점수 &lt; 기준선</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 (SafeDecontam 삭제 판정 파이프라인 재해석) — 다섯 증거 신호를 통합한 점수를 보정 자료로 정한 기준선과 비교해 삭제·보존·보류 중 하나로 가른다.
+                        </figcaption>
+                    </figure>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">MMLU 사람 판정 점검, 재현율 81.71%에 깨끗한 문서 삭제 0건</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.1</span>154문항을 두 명이 따로 판정</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        주 실험은 Li 등이 공개한 MMLU 웹 검색 결과와 자동 생성 라벨(silver label)을 썼다. 원문 페이지가 보관되지 않은 경우가 많아 채점은 검색 결과의 제목과 요약문으로 했다. 저자들은 MMLU 시험 문항 154개를 두 명이 각자 판정하게 했고, 판정이 엇갈린 71건은 세 번째 판정자가 정리했다. 결과는 오염 82건, 깨끗함 71건, 불확실 1건이다. 원문 페이지를 연 판정자가 한 명이라도 있었던 문항은 51개였다. 불확실 1건은 평가 중 모델 출력을 본 뒤 다른 부류로 옮기지 않고 집계에서 뺐다고 논문은 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기준선을 미리 잠근 채(과삭제 한도 5%) 이 판정 자료에 적용하자 SafeDecontam은 오염 82건 중 67건을 지웠다. 재현율은 81.71%, AUROC는 0.9894다. 지운 67건은 모두 오염 문서여서 정밀도는 100%였고, 95% 신뢰구간 하한은 94.64%다. 깨끗한 문서 71건 가운데 지운 것은 없었다. 0/71에서 계산한 과삭제율의 95% 단측 상한은 4.13%다. 표본이 71건이라 '0건'이 '과삭제율 0%'를 보증하지는 않고, 실제 비율이 4.13%를 넘을 가능성이 5% 이하라는 데까지 말할 수 있다. 같은 MMLU를 자동 라벨로 채점하면 재현율 91.18%, 과삭제율 5.81%(86건 중 5건), AUROC 0.9518이었다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">3.2</span>계열별 재현율과 과삭제율</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 MMLU 밖의 벤치마크 세 계열과, 저자들이 만든 시험용 문서 묶음에도 같은 규칙을 적용했다. 재현율은 오염 문서 중 지운 비율, 과삭제율은 깨끗한 문서 중 지운 비율이다. 재현율 70% 미만은 주황색으로 표시했다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="sdc-table themeable-text">
+                            <thead>
+                                <tr><th>평가 자료</th><th>재현율</th><th>과삭제율</th><th>AUROC</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>MMLU 사람 판정(5% 한도)</td><td>81.71% (67/82)</td><td>0.00% (0/71)</td><td>0.9894</td></tr>
+                                <tr><td>MMLU 자동 라벨</td><td>91.18% (62/68)</td><td>5.81% (5/86)</td><td>0.9518</td></tr>
+                                <tr><td>Reasoning Challenge</td><td class="sdc-low">41.18%</td><td>2.24%</td><td>0.9053</td></tr>
+                                <tr><td>HellaSwag</td><td class="sdc-low">63.64%</td><td>0.00%</td><td>0.9261</td></tr>
+                                <tr><td>C-Eval(중국어)</td><td class="sdc-low">46.51%</td><td>2.08%</td><td>0.9273</td></tr>
+                                <tr><td>구성 문서 묶음(5% 한도)</td><td>90.34%</td><td>0.68%(쌍) · 2.01%(묶음)</td><td>—</td></tr>
+                                <tr><td>구성 문서 묶음(10% 한도)</td><td>97.93%</td><td>1.00%(쌍) · 3.30%(묶음)</td><td>—</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">출처: SafeDecontam 논문(arXiv:2612.15610) 본문 표. 구성 문서 묶음은 저자들이 만든 변형 문서 쌍이며, 과삭제율은 문서 쌍 단위와 출처 묶음 단위로 따로 보고됐다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        구성 문서 묶음에서 한도를 5%에서 10%로 늘리자 재현율은 90.34%에서 97.93%로 올랐고, 묶음 단위 과삭제율도 2.01%에서 3.30%로 올랐다. 한도는 사용자가 정하는 값이고, 더 많이 지우려면 더 많이 잘못 지우는 쪽을 감수해야 한다는 것이 표에서 보인다. 구성 묶음을 열 번 다시 나눠 잰 재현율 평균은 86.67±7.50%였다. 하위 계열별로는 산수 문항 92.21%, 객관식 85.43%, MATH 68.42%(MATH 전용 기준선)로 MATH가 가장 낮았다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="limits" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">C-Eval 재현율 46.51%, 교차언어 시험 4.63%</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        표에서 과삭제율은 어느 계열에서나 2.24% 이하였지만 재현율은 계열마다 크게 달랐다. MMLU를 벗어나면 Reasoning Challenge 41.18%, C-Eval 46.51%, HellaSwag 63.64%로, 오염 문서의 절반가량이 남았다. 기준선이 깨끗한 문서를 지키는 쪽으로 보정됐기 때문에, 증거가 덜 맞는 계열에서는 대가가 잘못 지우기보다 덜 지우기로 나타났다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        다국어 쪽 결과는 더 낮다. 영어 자료로 학습한 MLP 판별기를 현지 보정만 거쳐 쓴 교차언어 시험에서, SafeDecontam은 원문 그대로인 변형 72건 중 0건, 영어로 바꿔 쓴 변형 72건 중 8건, 중국어 변형 72건 중 2건을 지웠다. 216건 전체로 4.63%다. 저자들은 계열마다 증거가 맞는지 따로 확인하고 계열별 보정 자료를 갖춰야 한다고 결론에 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 두 하락의 원인을 따로 짚었다. 계열을 옮겨 갈 때는 MMLU에서 보정한 기준선을 다른 계열에 그대로 쓰는 것 자체가 '보정 자료와 같은 분포'라는 가정을 깨뜨린다고 저자들은 적었다. 교차언어 시험에 대해서는 영어로 학습한 피처가 다른 언어로 옮겨 간 오염을 놓친다고 설명했다. 과삭제 한도를 지키도록 만든 장치가 분포가 바뀐 자리에서는 재현율을 지켜 주지 못한다는 뜻이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들이 밝힌 나머지 한계는 네 가지다. 첫째, 한도 보장은 판별기를 고정하고 앞으로 들어올 문서가 보정 자료와 같은 분포라는 가정에 기댄다. 둘째, 검색기가 놓친 문서는 되살리지 못한다. 셋째, 오염을 일부러 숨기는 적대적 상대는 다루지 않는다. 넷째, 보정에는 자동 라벨을 썼고, 사람 판정 154문항 중 원문 페이지까지 확인한 문항은 51개였다. 논문은 5쪽 분량이고 ICCC 2026 채택 논문이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        넷째 한계는 수치로도 드러난다. 판정자가 원문 페이지를 확인할 수 있었던 문항만 따로 떼어 보면, SafeDecontam은 오염 20건 중 15건을 지우고 깨끗한 30건 중에서는 하나도 지우지 않았다. 깨끗한 문서가 30건뿐이라 같은 0건에서 계산한 과삭제율의 95% 단측 상한은 9.50%로, 154문항 전체에서 얻은 4.13%의 두 배를 넘는다. 표본이 작아지면 '0건'이 보증하는 범위도 그만큼 넓어진다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="downstream" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">TRACE 실험, SmolLM3-3B 64회 노출에 GSM8K 18.0점 상승</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam 논문은 문서를 지운 뒤 모델을 다시 학습해 점수가 얼마나 달라지는지 재지 않았다. 저자들은 이 방법이 모델의 학습 노출이나 점수 부풀림을 입증하지 않는다고 적었다. 오염이 점수를 얼마나 움직이는지는 12월 8일 arXiv에 올라온 다른 논문이 측정했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        그르노블알프스대학교·CNRS의 Amine Lbath와 Massih-Reza Amini는 「<a href="https://arxiv.org/abs/2612.13256" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">A Randomized Framework for Validating Benchmark Contamination Claims</a>」에서 TRACE라는 실험 틀을 냈다. 이들은 오염 탐지가 '이 문항을 봤다'는 것만 보여 줄 뿐이고, 점수가 부풀었는지는 같은 모델이 그 문항 없이 학습했을 때의 점수에 달려 있다고 본다. 이미 공개된 모델로는 그 점수를 잴 수 없다. 그래서 같은 레시피로 모델 두 벌을 학습하면서 벤치마크 문항을 무작위로 한쪽에만 노출하고, 두 벌의 차이로 기억 정도와 정확도 변화를 잰다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        실험에는 Qwen3-4B, SmolLM3-3B, Granite-4.1-8B, Granite-4.1-3B, OLMo-3-7B 다섯 모델과 GSM8K 366문항, MMLU-Pro 600문항이 쓰였다. 논문에 따르면 표준 노출에서 SmolLM3-3B는 GSM8K(그리디 디코딩) 10.4점, GSM8K(8회 샘플링) 8.2점, MMLU-Pro 6.4점이 올랐고, 64회 노출에서는 GSM8K 상승폭이 18.0점이었다. Qwen3-4B의 상승폭은 3.0~3.2점이었다. 적게 노출했을 때는 모델이 문항을 기억한 흔적은 측정됐지만, 합산한 정확도 변화는 +0.4, −0.2, +0.5점으로 신뢰구간이 0을 포함했다. 저자들은 Min-K% 같은 우도 기반 감사가 노출되지 않은 벤치마크에서도 부풀림을 과대 추정한다고 보고했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        TRACE는 문항을 노출하는 과정에서 모델의 일반 실력이 깎인 실험을 걸러 내는 기준도 두었다. 논문 부록에 따르면 두 벌 중 하나라도 노출하지 않은 GSM8K 300문항에서 원래 모델보다 3점 넘게, MMLU-Pro 400문항에서 2점 넘게 떨어지거나 GSM8K 답을 95% 미만으로만 읽어 낼 수 있으면 그 학습 설정은 쓰지 않았다. 점수 상승이 문항 노출에서 온 것인지, 모델이 망가진 결과인지를 가르기 위한 장치다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        TRACE는 오염 문서를 지우는 방법을 제안하지 않고 SafeDecontam도 인용하지 않는다. 두 논문은 다른 질문을 다룬다. SafeDecontam은 학습 전에 무엇을 지울지를 정하고, TRACE는 지우지 않고 남은 오염이 점수를 얼마나 올리는지를 잰다. 페블러스가 두 결과를 나란히 놓고 보면, 노출이 적은 오염은 점수에 거의 영향을 주지 않았고 노출이 반복된 오염은 수 점에서 18점까지 점수를 올렸다. SafeDecontam이 C-Eval 같은 계열에서 남긴 오염 문서가 어느 쪽에 속하는지는 두 논문 모두 재지 않았다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">SafeDecontam의 오염·과삭제 지표와 ISO/IEC 5259-2 품질 특성</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SafeDecontam 논문과 TRACE 논문은 머신러닝 데이터 품질 표준인 ISO/IEC 5259 시리즈를 언급하지 않는다. 아래 대응은 페블러스가 논문의 정의를 ISO/IEC 5259-2의 품질 특성·측정 항목에 맞대어 본 해석이다. 항목 이름은 페블러스의 5259-2 치트시트 표기를 따랐다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="sdc-table themeable-text">
+                            <thead>
+                                <tr><th>SafeDecontam 요소</th><th>가까운 ISO/IEC 5259-2 항목</th><th>대응 정도</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>벤치마크 문항과 겹치는 문서 탐지</td><td>일관성 · Con-ML-1 데이터 레코드 일관성(중복 레코드 비율), 유사성 · Sim-ML-1 샘플 유사성</td><td>부분</td></tr>
+                                <tr><td>시기 신호(먼저 나온 원출처)</td><td>추적성 · Tra-ML-1 데이터 값 추적성</td><td>부분</td></tr>
+                                <tr><td>사람 판정 점검(154문항)</td><td>감사 가능성 · Aud-ML-1 감사된 레코드</td><td>부분</td></tr>
+                                <tr><td>과삭제율과 95% 상한</td><td>적합성 · Rel-ML-2 레코드 적합성, 완전성 · Com-ML-4 레코드 완전성</td><td>느슨함</td></tr>
+                                <tr><td>증거 부족 시 삭제 보류</td><td>해당 항목 없음</td><td>없음</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">페블러스 해석. SafeDecontam 논문은 ISO/IEC 5259를 다루지 않는다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 오염 탐지를 5259-2의 중복·유사성 측정에 가장 가까운 자리로 본다. 차이도 있다. Con-ML-1과 Sim-ML-1은 한 데이터셋 안에서 겹치는 레코드의 비율을 재지만, SafeDecontam은 학습 코퍼스와 평가 데이터 사이의 겹침을 찾는다. 학습·평가 분할 누수를 직접 겨냥한 측정 항목은 5259-2 목록에 따로 없다고 페블러스는 본다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        과삭제율은 대응이 더 느슨하다. 5259-2의 적합성·완전성 항목은 데이터가 지금 어떤 상태인지를 재는 반면, 과삭제율은 정제 규칙이 데이터를 얼마나 잘못 깎았는지를 잰다. 페블러스는 이 지표가 정제 결과 보고서에 들어갈 자리를 연다고 해석한다. 정제를 보고할 때 '몇 건을 걸렀나'와 함께 '지우지 말았어야 할 문서를 몇 건 지웠나, 그 상한은 얼마인가'를 적게 하는 형식이다. 삭제 보류는 불확실할 때 결정을 미루는 운영 정책이어서 5259-2 품질 특성 목록에는 대응 항목이 없다고 페블러스는 본다.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            SafeDecontam의 저자·소속, 다섯 증거 신호, 보정 절차와 보류 조건, MMLU 사람 판정 점검, 계열별·교차언어 결과, 한계는 arXiv 초록 페이지와 HTML 본문에서 확인했다. TRACE의 저자·소속, 실험 설계, 정확도 변화는 arXiv HTML 본문에서 확인했다. 두 논문 모두 v1이고 동료 평가 전후 수치가 바뀔 수 있다. ISO/IEC 5259-2 대응표와 정제 보고 형식에 관한 서술은 페블러스의 해석이다. 페블러스 데이터클리닉은 데이터셋 품질을 진단하는 서비스로, 중복·누수 점검은 진단 항목과 겹친다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">데이터 품질 연재</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 기사는 페블러스 <a href="/series/data-quality/ko/" class="text-orange-500 hover:text-orange-400 underline">데이터 품질 연재</a>의 논문 갈래(DQ-2)다. 같은 갈래의 「<a href="/blog/gc-llm-generative-curation-pretraining-data/ko/" class="text-orange-500 hover:text-orange-400 underline">AI 학습용 웹 글 거르는 GC-LLM, 덜 버리고도 성능 향상</a>」은 사전학습 데이터를 거를 때 버리는 양을 다뤘다. 직전 논문 갈래 글은 「<a href="/blog/vuldqaudit-vulnerability-dataset-quality-audit/ko/" class="text-orange-500 hover:text-orange-400 underline">취약점 데이터셋 감사 VulDQAudit… 실행 검증은 대부분 빈칸</a>」으로, 학습·평가 데이터 누수를 막는 장치가 없는 데이터셋 12종을 짚었다.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">1차 출처</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Xu, C., Xiao, H., &amp; Li, Z. (2026). "<a href="https://arxiv.org/abs/2612.15610" target="_blank" rel="noopener">SafeDecontam: Risk-Controlled Benchmark Decontamination</a>." arXiv:2612.15610. Accepted at ICCC 2026.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Lbath, A., &amp; Amini, M.-R. (2026). "<a href="https://arxiv.org/abs/2612.13256" target="_blank" rel="noopener">A Randomized Framework for Validating Benchmark Contamination Claims</a>." arXiv:2612.13256.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-18T11:04:27.760Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-18T11:14:33.429Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1797591867761-c9mu09",
+                "version": "0.1.0",
+                "sha": "c7294faf692570e86e19bb513e3c2a65cd758028",
+                "builtAt": "2026-12-04T14:02:16.918Z"
+              },
+              "recordedAt": "2026-12-18T11:27:20.354Z"
+            },
+            mainTitle: "시험 문제 지우는 SafeDecontam, 잘못 지울 한도 지정",
+            subtitle: "MMLU 점검에서 시험 문제가 섞인 학습 문서 82건 중 67건 삭제, 깨끗한 문서 71건은 모두 보존",
+            pageTitle: "SafeDecontam이란? 벤치마크 오염 제거 규칙의 삭제 한도와 계열별 재현율 분석 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-19",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/safedecontam-benchmark-decontamination-damage-budget/ko/",
+            tags: ["SafeDecontam", "벤치마크 오염 제거", "벤치마크 오염", "데이터 오염", "MMLU", "과삭제", "TRACE", "점수 부풀림", "ISO/IEC 5259-2", "데이터 품질"],
+            faqs: [
+                {
+                    question: "SafeDecontam은 무엇인가?",
+                    answer: "AI 학습 데이터에서 벤치마크 문항이 섞인 문서를 지우는 규칙이다. 소니·포티넷·인튜이트 소속 Chuhong Xu, Hang Xiao, Zhaoyi Li가 2026년 12월 arXiv 논문(2612.15610)으로 공개했고 ICCC 2026에 채택됐다. 깨끗한 문서를 잘못 지울 비율의 한도를 먼저 정하고 그 안에서 삭제 기준선을 계산한다."
+                },
+                {
+                    question: "벤치마크 오염은 왜 문제인가?",
+                    answer: "시험 문항이 학습 데이터에 먼저 들어가면 모델이 문항을 기억해 점수가 실력보다 높게 나올 수 있다. 별개의 논문 TRACE는 SmolLM3-3B가 GSM8K 문항에 64회 노출됐을 때 정확도가 18.0점 올랐다고 보고했다."
+                },
+                {
+                    question: "과삭제란 무엇인가?",
+                    answer: "오염 문서를 지우는 과정에서 지우면 안 되는 문서까지 지우는 것이다. SafeDecontam 논문은 정답이 바뀐 변형 문항, 같은 주제의 다른 문항, 벤치마크보다 먼저 나온 원출처, 무관한 대조 문서를 보존 대상으로 정의하고 이들을 지운 비율을 과삭제율로 센다."
+                },
+                {
+                    question: "SafeDecontam은 어떤 증거로 지울지를 정하나?",
+                    answer: "어휘 유사도, 숫자·단위 같은 제약의 일치, 정답 근거, 시기, 페이지 단위 묶기의 다섯 신호를 점수로 합친다. 메타데이터가 없으면 삭제 근거로 치지 않는다."
+                },
+                {
+                    question: "MMLU 점검 결과는 어땠나?",
+                    answer: "사람이 판정한 154문항 점검에서 오염 문서 82건 중 67건을 지워 재현율 81.71%, 정밀도 100%, AUROC 0.9894였다. 깨끗한 문서 71건 중 잘못 지운 것은 0건이었고, 이 관측에서 계산한 과삭제율의 95% 단측 상한은 4.13%다."
+                },
+                {
+                    question: "'95% 상한 4.13%'는 무슨 뜻인가?",
+                    answer: "깨끗한 문서 71건에서 잘못 지운 것이 0건일 때, 실제 과삭제율이 4.13%보다 높을 가능성은 5% 이하라는 통계적 상한이다. 표본이 71건이라 과삭제율 0%를 보증하지는 않는다."
+                },
+                {
+                    question: "어디서 성능이 떨어지나?",
+                    answer: "MMLU 밖의 벤치마크에서 재현율이 Reasoning Challenge 41.18%, C-Eval 46.51%, HellaSwag 63.64%로 내려갔다. 영어로 학습한 판별기를 쓴 교차언어 시험에서는 변형 문서 216건 중 4.63%만 지웠다. 과삭제율은 모든 계열에서 2.24% 이하였다."
+                },
+                {
+                    question: "근거가 모자라면 SafeDecontam은 어떻게 하나?",
+                    answer: "삭제를 보류한다. 보정 자료가 요청한 한도를 받치지 못할 때, 그 계열의 증거 스키마가 검증되지 않았을 때, 한도를 만족하는 허용치가 없을 때다. 한도와 유의수준을 모두 0.05로 두면 한 계열에 깨끗한 보정 묶음이 최소 59개 필요하다."
+                },
+                {
+                    question: "SafeDecontam으로 지우면 모델 점수가 얼마나 정직해지나?",
+                    answer: "SafeDecontam 논문은 이를 측정하지 않았고, 학습 노출이나 점수 부풀림을 입증하지 않는다고 밝혔다. 별개의 논문 TRACE는 노출이 적으면 정확도 변화가 0에 가깝고 노출이 반복되면 수 점에서 18점까지 오른다고 보고했다."
+                },
+                {
+                    question: "ISO/IEC 5259-2와는 어떻게 대응하나?",
+                    answer: "논문은 ISO/IEC 5259를 언급하지 않는다. 페블러스는 오염 탐지를 일관성(Con-ML-1)·유사성(Sim-ML-1)에, 시기 신호를 추적성(Tra-ML-1)에, 사람 판정 점검을 감사 가능성(Aud-ML-1)에 부분 대응한다고 해석한다. 과삭제율은 적합성·완전성에 느슨하게 닿고, 삭제 보류에는 대응 항목이 없다고 본다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
