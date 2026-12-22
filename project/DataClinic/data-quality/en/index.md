@@ -1,9 +1,15 @@
 ---
+title: What Is Data Quality?
+subtitle: A Guide to AI Data Quality Management
 date: December 20, 2025
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
+
+# What Is Data Quality?
+
+_A Guide to AI Data Quality Management_
 
 The Complete Guide to AI Data Quality Management | Pebblous DataClinic
 
@@ -134,11 +140,11 @@ DataClinic's key strengths are as follows: rapid diagnosis within 1 hour for 100
 
 | ISO Quality Characteristic | DataClinic Measurement | Prescription |
 | --- | --- | --- |
-| Similarity (Sim-ML-1) | Level II/III: Density measurement chart | Data Diet |
-| Representativeness (Rep-ML-1) | Level II/III: Manifold gap analysis | Data Bulk-up |
-| Diversity (Div-ML-1) | Level II/III: Feather chart | Data Bulk-up |
-| Balance (Bal-ML-8) | Level I: Class balance measurement | Data Bulk-up |
-| Efficiency (Eff-ML-2) | Level II: Duplicate cluster identification | Data Diet |
+| Similarity (Sim-ML-1) | Investigate similar examples with density charts; compute the specified clustering measure separately | Candidate intervention; remeasurement required |
+| Representativeness (Rep-ML-1) | Investigate candidate gaps; compare against target-population attribute evidence | Candidate intervention; remeasurement required |
+| Diversity (Div-ML-1) | Distinct labels / items; not a feather chart or feature dimension count | Candidate intervention; remeasurement required |
+| Balance (Bal-ML-8) | Divergence of label distribution from a uniform distribution; specify the function | Candidate intervention; remeasurement required |
+| Efficiency (Eff-ML-2) | Requires actual processing, resource and time records; duplicate-cluster counts are not a substitute | Candidate intervention; remeasurement required |
 
 ## Data Greenhouse
 

@@ -1,6 +1,6 @@
 ---
 title: When ISO 5259 Diagnoses a Recycling Dataset
-subtitle: SpectralWaste \u00d7 ISO/IEC 5259-2 Independent Evaluation Report
+subtitle: Historical observations and ISO/IEC 5259-2 measurement conditions
 date: April 4, 2026
 category: tech
 source: index.html
@@ -9,168 +9,195 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 # When ISO 5259 Diagnoses a Recycling Dataset
 
-_SpectralWaste \u00d7 ISO/IEC 5259-2 Independent Evaluation Report_
+_Historical observations and ISO/IEC 5259-2 measurement conditions_
 
-🔬
+> [!callout]
+> Correction, 22 December 2026: quality characteristics (DQCs) and individual quality measures (QMs) are distinguished below. DataClinic observations are separated from ISO/IEC 5259-2:2024 measurement results. Earlier pass/fail judgements based only on charts are withdrawn. This article is an explanatory guide, not an accredited test report or a certificate.
 
-Evaluation Methodology
+## Summary
 
-This report re-interprets **DataClinic's three-level diagnostic results (Level I / II / III)**
-                            through the **ISO/IEC 5259-2:2024 Quality Measure (QM) framework** as an independent evaluation.
-                            The metrics, charts, and outlier samples measured by DataClinic are mapped to each ISO QM's formal definition,
-                            with Pass / Fail / Caution verdicts rendered independently.
+The public SpectralWaste description lists 2,794 images. The Level I observations quoted here from DataClinic report #223 describe an input of 1,709 images and six classes. They must not be presented as measurements of all 2,794 images. The images and charts are historical report materials; no new census test was run for this article.
 
-DataClinic L1 Diagnostics→DataClinic L2/L3 Diagnostics→ISO 5259-2 QM Interpretation
+Low-density filament and cardboard examples help prioritize review. Low density alone is not an error; similar video_tape photos are not counted as duplicate files before fingerprint checks. Without actual label-review records, label accuracy is not reported as measured.
 
-<!-- stat-card -->
-****Summary:** We independently evaluated the SpectralWaste recycling waste image dataset (2,794 images, 6 classes) against ISO/IEC 5259-2:2024 Quality Measures (QMs). DataClinic's three-level diagnostic metrics and charts were mapped to ISO QM definitions. Of the 14 QMs assessed, 3 passed, 5 failed, and 3 received caution flags. The core issues are severe class imbalance (19.6:1 max ratio) and a lack of representativeness and diversity caused by a single capture environment. DataClinic's "Bulk-up" recommendation aligns precisely with the ISO Bal-ML-3 and Eft-ML-1 Fail verdicts.**
+## Dataset and analysis scope
 
-<!-- stat-card -->
-**3 / 10** — Measured QMs Passed
+The public SpectralWaste description lists 2,794 images. The Level I observations quoted here from DataClinic report #223 describe an input of 1,709 images and six classes. They must not be presented as measurements of all 2,794 images. The images and charts are historical report materials; no new census test was run for this article.
 
-<!-- stat-card -->
-**5** — Failed Items
+![SpectralWaste dataset collage](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/collage.png)
+*Historical DataClinic evidence: SpectralWaste dataset collage*
 
-<!-- stat-card -->
-**2** — Caution Items
+## Separating measures from chart interpretations
 
-<!-- stat-card -->
-**3** — Unmeasured (Roadmap)
-
-## 1
-                    Dataset Overview
-
-| Dataset | SpectralWaste |
-| --- | --- |
-| Source | Kaggle |
-| Diagnosed Images | 1,709 (out of 2,794 total) |
-| Classes | 6 |
-| Image Size | 276 x 256 px (RGB) |
-| DataClinic Score | 68 / 100 (Moderate) |
-
-<!-- stat-card -->
-**Basic Information** — [https://www.kaggle.com/datasets/vijaynyayavn/spectralwaste](https://www.kaggle.com/datasets/vijaynyayavn/spectralwaste)
-
-| Class | Samples | Ratio |
+| DataClinic evidence | Investigation supported | Needed for an ISO result |
 | --- | --- | --- |
-| video_tape | 646 | 37.8% |
-| basket | 384 | 22.5% |
-| film | 248 | 14.5% |
-| cardboard | 199 | 11.6% |
-| bag | 199 | 11.6% |
-| filament | 33 | 1.9% |
+| File, label and category manifests | Completeness, class balance and label richness | Define items, denominator and measurement function, then compute |
+| Neighbour images and density charts | Similar samples and candidate label conflicts | Verify duplicates or compute the required pairs/clusters separately |
+| PCA, dimensions and lens-specific distributions | Feature structure and lens sensitivity | Check normalization, function and dimension conditions for Sim-ML-2/3 |
+| Low- and high-density examples | Investigate label accuracy and population gaps | Verified labels and target-population evidence are needed for the corresponding results |
 
-<!-- stat-card -->
-**Class Distribution (L1 Diagnosis)** — Max/Min class ratio: 19.6 : 1 (video_tape vs filament)
-
-Representative image collage from the SpectralWaste dataset -- six types of recycling waste on a conveyor belt
-
-<!-- stat-card -->
-**SpectralWaste is a recycling waste dataset collected by synchronizing RGB and hyperspectral imaging on a prototype conveyor belt.
-                        Each image includes a composite bar chart summarizing the spectral signature of each object.
-                        While the dataset was designed for training automated recycling classification models, class imbalance and a homogeneous capture environment may limit model performance.**
-
-## 2
-                    ISO/IEC 5259-2 Evaluation Framework
-
-| DataClinic Level | What Is Measured | Mapped ISO 5259-2 QMs |
+| QM code | Measure | Computation and interpretation |
 | --- | --- | --- |
-| Level I | Class counts, missing values, pixel statistics, mean images | Com-ML-1/3/5, Bal-ML-1, Eft-ML-1 |
-| Level II | General-purpose embedding (1280-dim) density, outliers, similarity | Sim-ML-1/2, Rep-ML-1/3, Div-ML-1, Con-ML-2, Acc-ML-7 |
-| Level III | Domain-specific lens (32-dim) density and cluster analysis | Rep-ML-1, Div-ML-1/2, Bal-ML-2 |
+| Con-ML-2 | Data label consistency | Label agreement for similar item pairs; record the similarity rule and compared pairs. |
+| Div-ML-1 | Label richness | Distinct labels / data items; distinct from feature-space dimension or density. |
+| Div-ML-2 | Relative label abundance | Individual data with target labels / all individual data; specify target labels first. |
+| Div-ML-3 | Category size diversity | Categories below a required size threshold / all categories. There is no universal minimum of 300 images. |
+| Rep-ML-1 | Representativeness ratio | Relevant target-population attributes represented in the dataset / relevant target attributes; requires population evidence. |
+| Sim-ML-1 | Sample similarity | Uses the number of clusters from clustering; record the algorithm, features and conditions. A density histogram alone is insufficient. |
+| Sim-ML-2 | Samples tightness | Uses the largest and smallest eigenvalues of a normalized dataset; not a code for inter-class distance. |
+| Sim-ML-3 | Samples independency | Concerns dimensionality reduction using PCA; document the lens and dimension-selection conditions. |
 
-## 3
-                    Intrinsic Quality Assessment
+## What file and pixel observations establish
 
-| QM ID | Item | ISO Definition | Verdict |
-| --- | --- | --- | --- |
-| Com-ML-1 | Value Completeness | Proportion of data items without null values | Pass |
-| Com-ML-3 | Feature Completeness | Proportion of feature-related items without null values | Pass |
-| Com-ML-5 | Label Completeness | Proportion of samples with complete labels | Pass |
-| Con-ML-2 | Label Consistency | Proportion of similar samples with consistent labels | Caution |
-| Acc-ML-7 | Label Accuracy | Estimated mislabel rate via outlier detection | Caution |
+RGB distributions help inspect brightness, colour and clipping. They are not Con-ML-2 (data label consistency) values. File readability and correct labels are separate facts. Count missing items, records and labels and format conformance against defined manifests and rules.
 
-## 4
-                    Balance Assessment -- Bal-ML
+![bag mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/bag.png)
+*Historical DataClinic evidence: bag mean*
 
-| QM ID | Item | ISO Definition | Measurement | Verdict |
-| --- | --- | --- | --- | --- |
-| Bal-ML-3 | Balance of Images Between Categories | Degree of balance in class-wise sample counts | Std. dev. 242.7, max ratio 19.6:1 | Fail |
-| Bal-ML-2 | Feature Balance | Balance of feature distributions within the dataset | Color/size skew (confirmed at L3) | Fail |
+![basket mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/basket.png)
+*Historical DataClinic evidence: basket mean*
 
-## 5
-                    Similarity Assessment -- Sim-ML
+![cardboard mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/cardboard.png)
+*Historical DataClinic evidence: cardboard mean*
 
-| QM ID | Item | ISO Definition | Measurement | Verdict |
-| --- | --- | --- | --- | --- |
-| Sim-ML-1 | Duplicate Instance Ratio | Proportion of duplicate or near-duplicate samples | L2 low density = low duplication | Pass |
-| Sim-ML-2 | Intra-class Similarity | Average similarity among samples within the same class | High-density concentration in video_tape | Caution |
+![filament mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/filament.png)
+*Historical DataClinic evidence: filament mean*
 
-## 6
-                    Representativeness Assessment -- Rep-ML
+![film mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/film.png)
+*Historical DataClinic evidence: film mean*
 
-| QM ID | Item | ISO Definition | Verdict |
-| --- | --- | --- | --- |
-| Rep-ML-1 | Target Domain Coverage | Degree to which diverse real-world deployment conditions are covered | Fail |
-| Rep-ML-3 | Distribution Distance (KL-divergence) | Divergence between training data distribution and real-world distribution | Fail |
+![video_tape mean](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-1/english/meanimage/video_tape.png)
+*Historical DataClinic evidence: video_tape mean*
 
-## 7
-                    Diversity Assessment -- Div-ML
+![filament low-density outlier](https://cdn.dataclinic.ai/datasets/618/train/filament/train__20230609_03_133801_ins1.jpg)
+*Historical DataClinic evidence: filament low-density outlier*
 
-| QM ID | Item | ISO Definition | Verdict |
-| --- | --- | --- | --- |
-| Div-ML-1 | Intrinsic Dimensionality | Effective dimensionality of the data -- how many distinct features exist | Caution |
-| Div-ML-2 | Feature Diversity | Diversity in visual features such as color, shape, and size | Fail |
+![cardboard low-density outlier](https://cdn.dataclinic.ai/datasets/618/train/cardboard/train__20221025_05_093705_ins1.jpg)
+*Historical DataClinic evidence: cardboard low-density outlier*
 
-## 8
-                    Effectiveness & Identifiability Assessment
+![video_tape high density](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_03_100921_ins1.jpg)
+*Historical DataClinic evidence: video_tape high density*
 
-| QM ID | Item | ISO Definition | Measurement | Verdict |
-| --- | --- | --- | --- | --- |
-| Eft-ML-1 | Effective Sample Ratio | Proportion of classes meeting the training threshold | Min. class: 33 images (filament) | Fail |
-| Idn-ML-1 | Identifiability (PII) | Presence of personally identifiable information | Waste images only -- no PII | Pass |
+![video_tape high density 2](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_03_100921_ins3.jpg)
+*Historical DataClinic evidence: video_tape high density 2*
 
-## 9
-                    Unmeasured Items (Auditability, Relevance, Timeliness)
+## How to interpret category counts
 
-| QM ID | Item | ISO Definition | Status | Verdict |
-| --- | --- | --- | --- | --- |
-| Aud-ML-1/2 | Auditability | Data lineage tracking, quality audit logs | Planned for AADS extension | -- N/A |
-| Rel-ML-1/2 | Relevance | Contextual/purpose relevance, outlier detection | Planned for AADS extension | -- N/A |
-| Tml-ML-1 | Timeliness | Data freshness, appropriateness of collection date | On roadmap | -- N/A |
+The reported largest/smallest category count ratio of 19.6:1 is an auxiliary statistic showing unequal category sizes, not an ISO acceptance decision. Required category sizes depend on use and requirements; a minimum of 300 images per class is not a universal rule.
 
-## 10
-                    Summary & Recommendations
+| QM code | Measure | Computation and interpretation |
+| --- | --- | --- |
+| Bal-ML-1 / Bal-ML-2 | Brightness / resolution balance | Apply the specified functions to brightness and resolution, respectively; these are not names for style or background balance. |
+| Bal-ML-3 | Balance of images between categories | Uses category image counts. A largest/smallest count ratio is an auxiliary statistic, not the specified QM value. |
 
-| DQC Group | QM ID | Item | Verdict | Severity |
-| --- | --- | --- | --- | --- |
-| Completeness | Com-ML-1/3/5 | Value, Feature & Label Completeness | Pass | -- |
-| Consistency | Con-ML-2 | Label Consistency | Caution | Medium |
-| Accuracy | Acc-ML-7 | Label Accuracy | Caution | Medium |
-| Balance | Bal-ML-3 | Balance of Images Between Categories | Fail | Critical |
-| Balance | Bal-ML-2 | Feature Balance | Fail | High |
-| Similarity | Sim-ML-1 | Duplicate Instance Ratio | Pass | -- |
-| Similarity | Sim-ML-2 | Intra-class Similarity | Caution | Medium |
-| Representativeness | Rep-ML-1 | Domain Coverage | Fail | Critical |
-| Representativeness | Rep-ML-3 | KL-divergence | Fail | High |
-| Diversity | Div-ML-1 | Intrinsic Dimensionality | Caution | Medium |
-| Diversity | Div-ML-2 | Feature Diversity | Fail | High |
-| Effectiveness | Eft-ML-1 | Effective Sample Ratio | Fail | Critical |
-| Identifiability | Idn-ML-1 | PII Risk | Pass | -- |
-| Auditability, Relevance, Timeliness | Aud/Rel/Tml | -- | -- N/A | -- |
+![L2 density box chart](../ko/charts/l2-density-box.png)
+*Historical DataClinic evidence: L2 density box chart*
 
-- **Bal-ML-3:** Collect or synthesize additional filament data (target: 300+ images minimum)
-- **Eft-ML-1:** Bulk up all four under-threshold classes via data collection or augmentation
+![L3 density box chart](../ko/charts/l3-density-box.png)
+*Historical DataClinic evidence: L3 density box chart*
 
-- **Rep-ML-1:** Expand capture environments with diverse lighting, backgrounds, and viewing angles
-- **Div-ML-2:** Include contaminated, crumpled, and mixed waste samples
-- **Bal-ML-2:** Diversify color and size feature distributions
+![bag L3 density](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/densityPlot/bag.png)
+*Historical DataClinic evidence: bag L3 density*
 
-- **Con-ML-2:** Cross-verify labels between similar samples
-- **Acc-ML-7:** Manually review all 20 low-density outlier labels
-- **Sim-ML-2:** Diversify video_tape capture sessions
+![filament L3 density](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/densityPlot/filament.png)
+*Historical DataClinic evidence: filament L3 density*
 
-- [1] ISO/IEC JTC 1/SC 42. (2024). ISO/IEC 5259-2:2024 -- Part 2: Data quality measures.
-- [2] DataClinic Report #223 -- SpectralWaste. [dataclinic.ai/en/report/223](https://dataclinic.ai/en/report/223)
-- [3] SpectralWaste Dataset. [Kaggle](https://www.kaggle.com/datasets/vijaynyayavn/spectralwaste)
-- [4] Pebblous. (2025). [AI Data Quality Standards and Pebblous DataClinic: Quantitative Mapping to ISO/IEC 5259-2](/project/ISO5259/5259-pbls-dataclinic-02/en/)
+![film L3 density](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/densityPlot/film.png)
+*Historical DataClinic evidence: film L3 density*
+
+![video_tape L3 density](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/densityPlot/video_tape.png)
+*Historical DataClinic evidence: video_tape L3 density*
+
+## Questions raised by similar images
+
+Use capture manifests and operational requirements to check coverage of conveyor lighting, backgrounds and times. Where gaps are established, propose acquisition or synthesis and remeasure with a separate evaluation set. Adding more visually varied photos does not automatically improve Div-ML-1.
+
+| QM code | Measure | Computation and interpretation |
+| --- | --- | --- |
+| Con-ML-1 | Data record consistency | Count duplicate records; embedding neighbours alone do not establish duplication. |
+| Sim-ML-1 | Sample similarity | Uses the number of clusters from clustering; record the algorithm, features and conditions. A density histogram alone is insufficient. |
+| Sim-ML-2 | Samples tightness | Uses the largest and smallest eigenvalues of a normalized dataset; not a code for inter-class distance. |
+| Sim-ML-3 | Samples independency | Concerns dimensionality reduction using PCA; document the lens and dimension-selection conditions. |
+
+![L2 density histogram](../ko/charts/l2-density-histogram.png)
+*Historical DataClinic evidence: L2 density histogram*
+
+![L3 density histogram](../ko/charts/l3-density-histogram.png)
+*Historical DataClinic evidence: L3 density histogram*
+
+![vt1](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_03_100921_ins1.jpg)
+*Historical DataClinic evidence: vt1*
+
+![vt3](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_03_100921_ins3.jpg)
+*Historical DataClinic evidence: vt3*
+
+![vt4](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_10_114317_ins1.jpg)
+*Historical DataClinic evidence: vt4*
+
+![vt5](https://cdn.dataclinic.ai/datasets/618/train/video_tape/train__20230119_03_100921_ins13.jpg)
+*Historical DataClinic evidence: vt5*
+
+## Selected examples versus population representativeness
+
+The historical report compares a general 1,280-dimensional L2 lens with a domain-specific 32-dimensional L3 lens. Density boxes, contours and PCA plots help investigate concentration in capture patterns and features. A single cloud or apparent cluster does not establish a failure of environmental diversity, original-space separability or a standard clustering measure.
+
+Rep-ML-1 requires a manifest of relevant target-population attributes. The earlier Rep-ML-3 label was not a measure code in the 2024 edition and has been removed. Lens-specific densities and selected images are auxiliary diagnostics.
+
+![L2 PCA distribution](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-2/Lens-1.6/english/MeanFeatureMeanImagePCA.png)
+*Historical DataClinic evidence: L2 PCA distribution*
+
+![L3 PCA distribution](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/MeanFeatureMeanImagePCA.png)
+*Historical DataClinic evidence: L3 PCA distribution*
+
+![L2 density contour](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-2/Lens-1.6/english/gXYZ5.png)
+*Historical DataClinic evidence: L2 density contour*
+
+![L3 density contour](https://cdn.dataclinic.ai/diagnosis_results/result_v.1.4.0/618/level-3.2/Lens-1.6/english/gXYZ5.png)
+*Historical DataClinic evidence: L3 density contour*
+
+## Label richness and visual diversity
+
+| QM code | Measure | Computation and interpretation |
+| --- | --- | --- |
+| Div-ML-1 | Label richness | Distinct labels / data items; distinct from feature-space dimension or density. |
+| Div-ML-2 | Relative label abundance | Individual data with target labels / all individual data; specify target labels first. |
+| Div-ML-3 | Category size diversity | Categories below a required size threshold / all categories. There is no universal minimum of 300 images. |
+
+Visual variation, capture conditions and artist concentration are separate observations. Dimension counts or density plots must not be substituted for Div-ML-1 results.
+
+![L2 density contour](../ko/charts/l2-density-contour.png)
+*Historical DataClinic evidence: L2 density contour*
+
+![L3 density contour](../ko/charts/l3-density-contour.png)
+*Historical DataClinic evidence: L3 density contour*
+
+![Pixel histogram](../ko/charts/pixel-histogram.png)
+*Historical DataClinic evidence: Pixel histogram*
+
+## Feature effectiveness and personal identifiability
+
+| QM code | Measure | Computation and interpretation |
+| --- | --- | --- |
+| Eft-ML-1 | Feature effectiveness | Samples with acceptable features / all samples; specify the features and acceptance criteria. |
+| Eft-ML-2 | Category size effectiveness | Proportion of categories below the required size threshold; not class separability or annotation presence. |
+| Idn-ML-1 | Identifiability ratio | Proportion of records usable for personal identification; not the ability to distinguish classes. |
+
+Overlap in two-dimensional PCA does not establish that classes are inseparable in the original feature space. Acceptable-feature criteria and personal-identification risk are separate tests.
+
+## Measures requiring additional records
+
+Measures requiring audit, review, capture, delivery-time or usage-right evidence cannot be computed from charts alone. Demonstration results based on simulated histories must be separated from real measurements. Missing evidence is an unmeasured reason, not zero or a pass.
+
+## Next review and improvement proposals
+
+Use capture manifests and operational requirements to check coverage of conveyor lighting, backgrounds and times. Where gaps are established, propose acquisition or synthesis and remeasure with a separate evaluation set. Adding more visually varied photos does not automatically improve Div-ML-1.
+
+This guide proposes questions to investigate from existing observations. It reports no accredited-test pass count, average ISO score or proven improvement effect. Earlier pass/fail totals and claims that ISO confirmed the DataClinic score are withdrawn.
+
+## Sources and correction scope
+
+[ISO/IEC 5259-2:2024](https://www.iso.org/standard/81860.html) Clauses 5.2 and 6 and Annex A were checked. Definitions here are paraphrases; an actual test must use the applicable measurement function and context.
+
+Evidence preparation, measurement, logging and report drafting can be automated. Customers review supplementary data; the laboratory reviews and authorizes results and issues reports under its applicable scope and procedures. This does not mean automatic report issuance or product/dataset certification.
+
+[DataClinic report #223](https://dataclinic.ai/en/report/223)

@@ -35,14 +35,12 @@ Put the whole series on one screen and it becomes clear where 5259-6 stands. The
 
 | Part | Title | Role (one line) | Published | Status |
 | --- | --- | --- | --- | --- |
-| 5259-1 | Overview, terminology, and examples | Defines terms and concepts | 2024 | IS |
-| 5259-2 | Data quality measures | What to measure | 2024 | IS |
-| 5259-3 | Data quality management requirements and guidance | How to manage quality | Published | IS |
-| 5259-4 | Data quality process framework | The frame for quality processes | Published | IS |
-| 5259-5 | Data quality governance framework | Organization-level governance | 2025 | IS |
-| 5259-6 | Visualization framework for data quality | How to show measurement results | 2026-05 | TR |
-
-************************
+| **5259-1** | Overview, terminology, and examples | Defines terms and concepts | 2024 | IS |
+| **5259-2** | Data quality measures | What to measure | 2024 | IS |
+| **5259-3** | Data quality management requirements and guidance | How to manage quality | Published | IS |
+| **5259-4** | Data quality process framework | The frame for quality processes | Published | IS |
+| **5259-5** | Data quality governance framework | Organization-level governance | 2025 | IS |
+| **5259-6** | Visualization framework for data quality | How to show measurement results | 2026-05 | TR |
 
 The Pebblous blog has long worked the left side of this map, especially 5259-2: the [5259-2 cheat sheet](/project/ISO5259/5259-2-cheetsheet-01/en/) that gathers 15 quality measures onto one page, the [image quality guide](/project/ISO5259/5259-image-guide-01/en/) tuned for image datasets, the [text data quality assessment](/project/ISO5259/5259-text-qa/en/) for LLM training, and the [standardization roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/) toward domestic certification. The full list lives on the [ISO 5259 hub](/project/ISO5259/en/). This article fills the far right of that map: the visualization part.
 
