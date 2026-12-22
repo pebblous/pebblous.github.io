@@ -1,6 +1,6 @@
 ---
 title: How DataClinic Maps to the Global AI Data Quality Standard
-subtitle: Quantitative Mapping Analysis with ISO/IEC 5259-2 Quality Measures (QM)
+subtitle: QM definitions and conditions for mapping DataClinic observations
 date: November 16, 2025
 category: tech
 source: index.html
@@ -9,7 +9,7 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 # How DataClinic Maps to the Global AI Data Quality Standard
 
-_Quantitative Mapping Analysis with ISO/IEC 5259-2 Quality Measures (QM)_
+_QM definitions and conditions for mapping DataClinic observations_
 
 Contents
 
@@ -26,6 +26,11 @@ Contents
 
 Quantitative Mapping Analysis with ISO/IEC 5259-2 Quality Measures (QM)
 
+> [!callout]
+> Correction, 22 December 2026: quality characteristics (DQCs) and individual quality measures (QMs) are distinguished below. DataClinic observations are separated from ISO/IEC 5259-2:2024 measurement results. Earlier pass/fail judgements based only on charts are withdrawn. This article is an explanatory guide, not an accredited test report or a certificate.
+
+ISO/IEC 5259-2:2024 covers 23 data quality characteristics (DQCs), with individual quality measures (QMs) beneath them. The number 23 is not a QM count: there are five inherent, six inherent-and-system-dependent, three system-dependent and nine additional characteristics. Confidentiality from ISO/IEC 25012 should not be added as a twenty-fourth characteristic.
+
 ## Abstract
 
 This report provides an in-depth analysis of the technical correlation between the international AI data quality standards represented by the **ISO/IEC 5259 series** and
@@ -36,16 +41,11 @@ This report provides an in-depth analysis of the technical correlation between t
                                 over 60 quantitative Quality Measures (QM) for AI/ML datasets, and Pebblous DataClinic implements these through
                                 **DNN-based DataLens** and **Data Imaging** technologies.
 
-Through this analysis, we demonstrate that DataClinic's **Level I (Basic EDA)**,
-                                **Level II (General Lens)**, and
-                                **Level III (Data-Specific Lens)** diagnostic framework
-                                maps 1:1 to the core QMs of ISO/IEC 5259-2, including Completeness, Similarity, and Representativeness.
+DataClinic manifests and feature-space observations can support ISO/IEC 5259-2 investigations. Charts and QMs are not equivalent one-to-one. A standard result requires checked inputs and a separate computation using the applicable function, denominator and customer requirements.
 
 ## 1. Background: The Importance of AI Data Quality
 
-The reliability and fairness of AI systems are determined by the quality of their training data.
-                            The **EU AI Act** (2024) and the **U.S. AI Executive Order** (EO 14110, 2023)
-                            mandate data quality verification for high-risk AI systems.
+Data quality is one factor affecting AI reliability and fairness. Regulatory examples in this historical article provide background; determine current obligations from the applicable jurisdiction, system use and current legislation.
 
 ### Regulatory Landscape
 
@@ -104,154 +104,58 @@ Provides organizational data quality management processes,
 - **Representativeness**
 - **Similarity**
 
-## 3. ISO/IEC 5259-2 Core Quality Measures (QM) Analysis
+## 3. QM definitions and computation conditions
 
-ISO/IEC 5259-2 presents various QMs for quantitatively measuring each DQC.
-                        Below are the key QMs important for mapping with DataClinic.
+DataClinic reveals structure and examples worth reviewing. A standards-based test must identify the same input, labels, split and features and check its measurement function and denominator. Chart interpretations, computed measures and unverified hypotheses must remain distinct. Adaptations under Annex A require a documented definition, rationale and implementation.
 
-### Completeness QM
-
-| QM ID | Description | AI Model Risk |
+| QM code | Measure | Computation and interpretation |
 | --- | --- | --- |
-| Com-ML-3 | Ratio of instances with missing feature data | Failure to learn specific features |
-| Com-ML-5 | Missing instance rate per class | Degraded classification performance for specific classes |
+| Com-ML-1 | Value completeness | Non-null items / evaluated items; define the required items first. |
+| Com-ML-5 | Label completeness | Unlabelled or incompletely labelled samples / all samples; lower means fewer omissions. |
+| Con-ML-1 | Data record consistency | Count duplicate records; embedding neighbours alone do not establish duplication. |
+| Con-ML-2 | Data label consistency | Label agreement for similar item pairs; record the similarity rule and compared pairs. |
+| Con-ML-3 | Data format consistency | Evaluate conformance to specified format requirements. |
+| Acc-ML-7 | Data label accuracy | Proportion of labels providing correct information; requires a verified reference or review evidence. |
+| Bal-ML-1 / Bal-ML-2 | Brightness / resolution balance | Apply the specified functions to brightness and resolution, respectively; these are not names for style or background balance. |
+| Bal-ML-3 | Balance of images between categories | Uses category image counts. A largest/smallest count ratio is an auxiliary statistic, not the specified QM value. |
+| Div-ML-1 | Label richness | Distinct labels / data items; distinct from feature-space dimension or density. |
+| Div-ML-2 | Relative label abundance | Individual data with target labels / all individual data; specify target labels first. |
+| Div-ML-3 | Category size diversity | Categories below a required size threshold / all categories. There is no universal minimum of 300 images. |
+| Eft-ML-1 | Feature effectiveness | Samples with acceptable features / all samples; specify the features and acceptance criteria. |
+| Eft-ML-2 | Category size effectiveness | Proportion of categories below the required size threshold; not class separability or annotation presence. |
+| Idn-ML-1 | Identifiability ratio | Proportion of records usable for personal identification; not the ability to distinguish classes. |
+| Rep-ML-1 | Representativeness ratio | Relevant target-population attributes represented in the dataset / relevant target attributes; requires population evidence. |
+| Sim-ML-1 | Sample similarity | Uses the number of clusters from clustering; record the algorithm, features and conditions. A density histogram alone is insufficient. |
+| Sim-ML-2 | Samples tightness | Uses the largest and smallest eigenvalues of a normalized dataset; not a code for inter-class distance. |
+| Sim-ML-3 | Samples independency | Concerns dimensionality reduction using PCA; document the lens and dimension-selection conditions. |
 
-### Similarity QM
+## 4. Connecting DataClinic observations to standard measures
 
-| QM ID | Description | AI Model Risk |
+DataClinic reveals structure and examples worth reviewing. A standards-based test must identify the same input, labels, split and features and check its measurement function and denominator. Chart interpretations, computed measures and unverified hypotheses must remain distinct. Adaptations under Annex A require a documented definition, rationale and implementation.
+
+| DataClinic evidence | Investigation supported | Needed for an ISO result |
 | --- | --- | --- |
-| Sim-ML-1 | Ratio of similar instances within dataset | Causes overfitting |
-| Sim-ML-2 | Average similarity within class | Degraded generalization performance |
+| File, label and category manifests | Completeness, class balance and label richness | Define items, denominator and measurement function, then compute |
+| Neighbour images and density charts | Similar samples and candidate label conflicts | Verify duplicates or compute the required pairs/clusters separately |
+| PCA, dimensions and lens-specific distributions | Feature structure and lens sensitivity | Check normalization, function and dimension conditions for Sim-ML-2/3 |
+| Low- and high-density examples | Investigate label accuracy and population gaps | Verified labels and target-population evidence are needed for the corresponding results |
 
-### Representativeness QM
+## 5. Computation and review workflow
 
-| QM ID | Description | AI Model Risk |
+First draft the intended use, label rules, target labels and data dictionary for customer review. Build manifests from observations and compute applicable QMs. Measures requiring capture, review, delivery or audit histories need actual records to be reported as real measurements. Simulated inputs and their results must be separated. Missing evidence is recorded as unmeasured, not zero or a pass.
+
+Acceptance criteria come from the intended use and quality requirements. Example thresholds and DataClinic scores are not universal ISO pass marks. Diet, bulk-up and label correction are candidate interventions; assess their effects through comparable remeasurement and appropriate downstream tests. Automated recommendations do not guarantee model improvements.
+
+## 6. What to verify before and after intervention
+
+Acceptance criteria come from the intended use and quality requirements. Example thresholds and DataClinic scores are not universal ISO pass marks. Diet, bulk-up and label correction are candidate interventions; assess their effects through comparable remeasurement and appropriate downstream tests. Automated recommendations do not guarantee model improvements.
+
+| DataClinic evidence | Investigation supported | Needed for an ISO result |
 | --- | --- | --- |
-| Rep-ML-1 | Target domain coverage | Degraded performance in real-world environments |
-| Rep-ML-3 | Distribution distance (KL-divergence) | Decreased prediction reliability after deployment |
-
-## 4. Core Analysis: Quantitative Mapping Between DataClinic and ISO/IEC 5259-2
-
-Pebblous DataClinic's three-level diagnostic framework maps directly to the core QMs of ISO/IEC 5259-2.
-                        The table below illustrates this 1:1 correspondence.
-
-### ISO/IEC 5259-2 ↔ DataClinic Mapping Table
-
-| ISO/IEC 5259-2 Characteristic | QM ID (Example) | AI Model Risk | DataClinic Measurement | DataClinic Prescription |
-| --- | --- | --- | --- | --- |
-| Inherent: Completeness | Com-ML-5 | Model fails to learn specific classes | Level I: Missing value measurement | Manual/automatic labeling |
-| Additional: Similarity | Sim-ML-1 | Severe overfitting | Level II/III: Density measurement chart | Data Diet |
-| Additional: Representativeness | Rep-ML-1 | Degraded performance in real-world environments | Level II/III: Manifold gap analysis | Data Bulk-Up |
-| Additional: Balance | Bal-ML-3 | Ignores minority classes, biased predictions | Level I: Class distribution visualization | Class resampling |
-| Additional: Diversity | Div-ML-2 | Learns only specific scenarios | Level II/III: Intrinsic dimension analysis | Diversity enhancement strategy |
-
-************************************************
-
-**Key Insight:**
-                            DataClinic's measurement capabilities directly implement the major QMs of ISO/IEC 5259-2, and
-                            the **Data Diet** (duplicate removal) and
-                            **Data Bulk-Up** (sparse region augmentation) prescriptions based on diagnostic results
-                            align precisely with the quality improvement activities required by the standard.
-
-## 5. Pebblous DataClinic: Technical Implementation and DNN-Based Approach
-
-### Three-Level Diagnostic Framework
-
-Level I
-
-#### Basic EDA
-
-- • Missing value analysis
-- • Class distribution
-- • Basic statistics
-- • Outlier detection
-
-Level II
-
-#### General Lens
-
-- • General-purpose embedding
-- • Density measurement
-- • Distance distribution analysis
-- • Manifold shape
-
-Level III
-
-#### Data-Specific Lens
-
-- • Custom embedding
-- • Intrinsic dimension analysis
-- • Precision quality measurement
-- • Domain-specific diagnosis
-
-### DataLens: DNN-Based Data Analysis
-
-DataLens leverages the embedding layers of deep learning models to project data into high-dimensional vector spaces,
-                                enabling quantitative measurement of ISO/IEC 5259-2 QMs.
-
-#### Core Capabilities
-
-- ▸**Data Imaging**: Raw data → Feature vectors → Embedding space
-- ▸**Density Measurement**: k-NN distance-based density quantification
-- ▸**Manifold Analysis**: Identifying geometric structure of data distributions
-
-#### Measurement Functions
-
-- ▸**Density(x)**: Density around sample x
-- ▸**Distance(x, C)**: Minimum distance to class C
-- ▸**ManifoldShape(D)**: Manifold shape of dataset D
-
-### Data Prescription System
-
-#### Data Diet
-
-**Purpose:** Resolving excessive Similarity issues
-
-- • Remove duplicate samples
-- • Sampling from dense regions
-- • Reduce overfitting risk
-
-#### Data Bulk-Up
-
-**Purpose:** Resolving insufficient Representativeness
-
-- • Manifold gap augmentation
-- • Adding data in sparse regions
-- • Improving generalization performance
-
-## 6. Case Studies: Applying ISO/IEC 5259-2 with DataClinic
-
-### Case 1: Image Dataset Diagnosis
-
-#### Issues Discovered
-
-- ▸**Excessive Similarity (Sim-ML-1)**:
-                                                Level III density measurement revealed 40% of samples concentrated in specific regions
-- ▸**Insufficient Representativeness (Rep-ML-1)**:
-                                                Manifold gap analysis identified 5 sparse regions
-
-#### Prescription and Results
-
-- ✓**Data Diet**:
-                                                Removed 25% from dense regions → 30% reduction in training time
-- ✓**Data Bulk-Up**:
-                                                Augmented sparse regions by 15% → 7% improvement in test accuracy
-
-### Case 2: Text Dataset Quality Verification
-
-#### Issues Discovered
-
-- ▸**Insufficient Completeness (Com-ML-5)**:
-                                                Level I missing value analysis found 20% missing in specific classes
-- ▸**Balance Issue (Bal-ML-3)**:
-                                                Class imbalance ratio of 1:15 discovered
-
-#### Prescription and Results
-
-- ✓**Automatic Labeling**:
-                                                Supplemented missing classes → Achieved 95% completeness
-- ✓**Class Resampling**:
-                                                SMOTE-based synthesis → 18% improvement in F1-score
+| File, label and category manifests | Completeness, class balance and label richness | Define items, denominator and measurement function, then compute |
+| Neighbour images and density charts | Similar samples and candidate label conflicts | Verify duplicates or compute the required pairs/clusters separately |
+| PCA, dimensions and lens-specific distributions | Feature structure and lens sensitivity | Check normalization, function and dimension conditions for Sim-ML-2/3 |
+| Low- and high-density examples | Investigate label accuracy and population gaps | Verified labels and target-population evidence are needed for the corresponding results |
 
 ## 7. Policy Recommendations and Conclusion
 
@@ -269,8 +173,7 @@ Support development of ISO/IEC 5259-compliant tools like DataClinic and
 
 #### 3. Integrate Data Quality into AI Governance Frameworks
 
-In alignment with the EU AI Act and U.S. EO 14110,
-                                        mandate data quality audits for high-risk AI systems
+Data quality is one factor affecting AI reliability and fairness. Regulatory examples in this historical article provide background; determine current obligations from the applicable jurisdiction, system use and current legislation.
 
 #### 4. Cultivate Data-Centric AI Talent
 
@@ -313,6 +216,8 @@ In an era where AI is deeply integrated across society, data quality management 
 - 8.Sambasivan, N., et al. (2021). "Everyone wants to do the model work, not the data work": Data Cascades in High-Stakes AI. _CHI 2021_. [doi.org/10.1145/3411764.3445518](https://dl.acm.org/doi/10.1145/3411764.3445518)
 - 9.Gebru, T., et al. (2021). Datasheets for Datasets. _Communications of the ACM_, 64(12), 86–92. [arXiv:1803.09010](https://arxiv.org/abs/1803.09010)
 - 10.Mitchell, M., et al. (2019). Model Cards for Model Reporting. _FAT* 2019_. [arXiv:1810.03677](https://arxiv.org/abs/1810.03677)
+
+Historical PDFs are preserved as published records. They do not incorporate these definition and mapping corrections; use this web page for the corrected guidance.
 
 ## PDF Download
 

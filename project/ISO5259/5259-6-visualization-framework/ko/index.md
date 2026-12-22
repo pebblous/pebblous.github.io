@@ -35,14 +35,12 @@ ISO/IEC 5259는 AI와 머신러닝에 쓰이는 데이터의 품질을 다루는
 
 | 파트 | 제목 | 역할 (한 줄) | 발행 | 등급 |
 | --- | --- | --- | --- | --- |
-| 5259-1 | Overview, terminology, and examples | 용어와 개념 정의 | 2024 | IS |
-| 5259-2 | Data quality measures | 무엇을 측정할 것인가 | 2024 | IS |
-| 5259-3 | Data quality management requirements and guidance | 품질을 어떻게 관리할 것인가 | 발행됨 | IS |
-| 5259-4 | Data quality process framework | 품질 관리 프로세스의 틀 | 발행됨 | IS |
-| 5259-5 | Data quality governance framework | 조직 차원의 거버넌스 | 2025 | IS |
-| 5259-6 | Visualization framework for data quality | 측정 결과를 어떻게 보여줄 것인가 | 2026-05 | TR |
-
-************************
+| **5259-1** | Overview, terminology, and examples | 용어와 개념 정의 | 2024 | IS |
+| **5259-2** | Data quality measures | 무엇을 측정할 것인가 | 2024 | IS |
+| **5259-3** | Data quality management requirements and guidance | 품질을 어떻게 관리할 것인가 | 발행됨 | IS |
+| **5259-4** | Data quality process framework | 품질 관리 프로세스의 틀 | 발행됨 | IS |
+| **5259-5** | Data quality governance framework | 조직 차원의 거버넌스 | 2025 | IS |
+| **5259-6** | Visualization framework for data quality | 측정 결과를 어떻게 보여줄 것인가 | 2026-05 | TR |
 
 페블러스 블로그는 이 지도의 왼쪽, 특히 5259-2를 오래 다뤄 왔다. 15개 품질 측정 기준을 한 장에 정리한 [5259-2 치트시트](/project/ISO5259/5259-2-cheetsheet-01/ko/), 이미지 데이터셋에 특화된 [이미지 품질 가이드](/project/ISO5259/5259-image-guide-01/ko/), LLM 학습용 [텍스트 데이터 품질 평가](/project/ISO5259/5259-text-qa/ko/), 그리고 국내 인증을 향한 [표준화 로드맵](/project/ISO5259/iso5259-standardization-roadmap/ko/)까지가 그 자산이다. 전체 목록은 [ISO 5259 허브](/project/ISO5259/ko/)에서 볼 수 있다. 이번 글은 그 지도의 오른쪽 끝, 시각화 파트를 채운다.
 
