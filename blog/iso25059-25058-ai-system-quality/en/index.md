@@ -1,15 +1,15 @@
 ---
-title: ISO 25059 and 25058: A Practical Guide to AI Quality
-subtitle: Quality models, evaluation evidence, and real industrial applications
+title: ISO 25059 and 25058: International Standards for Testing AI Quality
+subtitle: Quality model and test guidance behind Samsung and KTC AI evaluations
 date: 2026-12-22
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# ISO 25059 and 25058: A Practical Guide to AI Quality
+# ISO 25059 and 25058: International Standards for Testing AI Quality
 
-_Quality models, evaluation evidence, and real industrial applications_
+_Quality model and test guidance behind Samsung and KTC AI evaluations_
 
 ## Executive Summary
 
@@ -99,22 +99,21 @@ Turning TS 25058 guidance into a field test requires concrete conditions and cri
 
 Missing evidence and a poor measured result are different situations. Record observable facts, keep assumptions needing customer confirmation separate, and preserve actual histories. Demonstrations using simulated capture, review or operational records cannot be presented as real test evidence.
 
-## Pebblous: Connecting Preparation, Improvement and Retesting
+International practice guides stress the same connection. DeepInspect’s ISO 25059 guide recommends tracing requirements through measures, acceptance criteria, owners and evidence. [[8]](#ref-8)
 
-International practice already emphasizes traceability from requirements to measures, acceptance criteria, owners and evidence. DeepInspect’s ISO 25059 guide is one example. A long list of quality attributes or a lifecycle claim alone is therefore a weak basis for differentiation. [[8]](#ref-8)
+## The Pebblous Perspective
 
-> [!callout]
-> Pebblous can strengthen a service that reduces customer preparation work and connects test findings to improvement and retesting. Greenhouse’s quality-management support and the laboratory’s independent review, authorization and report issuance should retain distinct responsibilities.
+**Editor's note.** In September 2026 the Pebblous AI Test Center was accredited by KOLAS as a testing laboratory (KT1362) with a scope of ISO/IEC 5259-2:2024 and ISO/IEC 25024:2015. Whether accredited testing under ISO 25059 or TS 25058 is available must be checked against a laboratory's current scope and detailed test items. What interests Pebblous in these two standards lies before and after the test: reducing the work customers must do to prepare, and connecting findings to improvement and retesting on the same evidence. Data Greenhouse's quality-management support and the laboratory's independent review, authorization and report issuance remain separate roles.
 
 1. **Greenhouse drafts:** propose intended-use statements, data dictionaries and supplementary test evidence from raw data, labels and observations, retaining provenance and assumptions.
 2. **The customer reviews:** correct operating conditions, reference rules and error limits and confirm the submitted evidence.
 3. **The laboratory tests:** freeze inputs and criteria under the applicable scope and approved methods, then review and authorize results before issuing a report.
 4. **Explanation and improvement:** use DataClinic observations and charts to explain affected conditions and propose data diet, synthesis or correction where justified.
-5. **Independent retesting:** connect revised versions to evaluation inputs and check effects and regressions while retaining prior reports and original records.
+5. **Independent retesting:** connect revised versions to evaluation inputs and check effects and regressions, retaining earlier reports and original records.
 
-The same structure can be extended to work agents: define observable tests for successful completion, appropriate deferral when information is insufficient and respect for human approval boundaries. Specific agent measures and acceptance criteria still need separate design and validation.
+The same structure can extend to work agents: defining observable tests not only for task completion but for appropriate deferral when information is insufficient and for respect of human approval boundaries. Specific measures and acceptance criteria still need separate design and validation.
 
-Automating evidence preparation, computation and records does not mean automatically issuing test reports. Availability of accredited testing under these standards must be checked against the laboratory’s current scope and detailed test items. Reproducible cases should establish how much this connection actually helps customers prepare evidence and make improvement decisions.
+Automating evidence preparation, computation and records does not mean test reports are issued automatically. How much this connection actually helps customers prepare and decide on improvements remains to be shown in reproducible cases.
 
 ## References
 
