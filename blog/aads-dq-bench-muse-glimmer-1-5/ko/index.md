@@ -1,15 +1,15 @@
 ---
-title: Muse Glimmer 1.5, Mac에서 57건 중 55건 완수
-subtitle: AADS-DQ-Bench v2.15 완수율 96.5%로 공동 1위
+title: Muse Glimmer 1.5, Mac에서 데이터 품질관리 공동 1위
+subtitle: AADS-DQ-Bench v2.15 데이터 품질관리 과제 57건 중 55건 완수… 이전 세대가 실패한 12건 중 10건 통과
 date: 2026-12-24
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Muse Glimmer 1.5, Mac에서 57건 중 55건 완수
+# Muse Glimmer 1.5, Mac에서 데이터 품질관리 공동 1위
 
-_AADS-DQ-Bench v2.15 완수율 96.5%로 공동 1위_
+_AADS-DQ-Bench v2.15 데이터 품질관리 과제 57건 중 55건 완수… 이전 세대가 실패한 12건 중 10건 통과_
 
 ## Executive Summary
 

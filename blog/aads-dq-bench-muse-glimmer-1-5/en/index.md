@@ -1,15 +1,15 @@
 ---
-title: Muse Glimmer 1.5 on a Mac completes 55 of 57 cases
-subtitle: A local AI agent ties for first at 96.5% on AADS-DQ-Bench v2.15
+title: Muse Glimmer 1.5 on a Mac ties for first in data quality tests
+subtitle: 55 of 57 AADS-DQ-Bench cases, including 10 that version 1.0 failed
 date: 2026-12-24
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Muse Glimmer 1.5 on a Mac completes 55 of 57 cases
+# Muse Glimmer 1.5 on a Mac ties for first in data quality tests
 
-_A local AI agent ties for first at 96.5% on AADS-DQ-Bench v2.15_
+_55 of 57 AADS-DQ-Bench cases, including 10 that version 1.0 failed_
 
 ## Executive Summary
 
