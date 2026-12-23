@@ -54,6 +54,8 @@ function parseArgs(args) {
             category = args[++i];
         } else if (args[i] === '--light') {
             light = true;
+        } else if (args[i] === '--strict-breaks') {
+            // 줄바꿈 결함이면 종료 코드 3 — generateOGImage 가 process.argv 로 읽는다. 위치 인자로 섞이지 않게 여기서 건너뛴다.
         } else {
             filtered.push(args[i]);
         }
@@ -177,18 +179,36 @@ function balancedSplit(words) {
 // Calculate font size to fit title in max 2 lines
 // OG image: 1200px wide, 60px padding each side = 1080px content
 // At 56px font, ~25 English chars or ~20 Korean chars per line
-function calcTitleFontSize(title) {
-    // 한 글자의 대략적 폭(폰트크기 대비): 한글 1.0em, 영문/숫자 0.60em(TT Firs Neue 볼드),
-    // 공백 0.30em, 기타 0.55em. 어절(단어) 단위 픽셀 폭.
-    function wordPx(w, F) {
-        let u = 0;
-        for (const c of w) {
-            if (/[\uac00-\ud7af\u3000-\u9fff\u3040-\u30ff]/.test(c)) u += 1.0;
-            else if (/[A-Za-z0-9]/.test(c)) u += 0.60;
-            else u += 0.55;
-        }
-        return u * F;
+// 한 글자의 대략적 폭(폰트크기 대비): 한글 1.0em, 영문/숫자 0.60em(TT Firs Neue 볼드),
+// 공백 0.30em, 기타 0.55em. 어절(단어) 단위 픽셀 폭.
+function titleWordPx(w, F) {
+    let u = 0;
+    for (const c of w) {
+        if (/[\uac00-\ud7af\u3000-\u9fff\u3040-\u30ff]/.test(c)) u += 1.0;
+        else if (/[A-Za-z0-9]/.test(c)) u += 0.60;
+        else u += 0.55;
     }
+    return u * F;
+}
+const TITLE_AVAIL = 720, TITLE_SPACE = 0.30;
+// 글자 크기 F 에서 제목이 몇 줄이 되는가 — calcTitleFontSize 와 같은 greedy 채움(수동 줄바꿈 조각마다 따로).
+function titleLinesAt(title, F) {
+    let lines = 0;
+    for (const seg of String(title || '').replace(/<br\s*\/?>/gi, '\n').split('\n')) {
+        const words = seg.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+        let n = 1, cur = 0;
+        for (const w of words) {
+            const ww = titleWordPx(w, F);
+            const add = cur > 0 ? TITLE_SPACE * F + ww : ww;
+            if (cur > 0 && cur + add > TITLE_AVAIL) { n++; cur = ww; } else cur += add;
+        }
+        lines += n;
+    }
+    return lines;
+}
+
+function calcTitleFontSize(title) {
+    const wordPx = titleWordPx;
 
     // 수동 줄바꿈(<br>/\n)으로 나뉜 조각마다 따로 채운다 — 조각은 서로 한 줄을 나눠 쓰지 못한다.
     // 예전엔 수동 줄 수를 하한으로만 쓰고 어절을 한 줄기로 채워, "VLA란?⏎피지컬 AI 모델 진화와 데이터 전략" 을
@@ -216,6 +236,93 @@ function calcTitleFontSize(title) {
     }
     return MINF;
 }
+// ── 사람처럼 끊기 (2026-12-23 형님 지적: "인간이라면 AI 앞에서 줄바꿈을 했을 꺼야") ──────────────
+// 폭으로만 채우면 "ISO 25059·25058, AI 품질을 / 시험하는 국제표준" · "…, TS / 25058:2024는" · 셋째 줄에 "Standards"
+// 한 낱말처럼 끊긴다. 그리기 전에 뜻 단위로 먼저 끊고(breakAtPhrase·keepCodeNumberTogether), 그린 뒤 실제 줄을 읽어
+// 남은 결함을 경고한다(findBreakDefects). 경고는 발행을 막지 않는다 — --strict-breaks 일 때만 종료 코드 3.
+
+// 약칭 뒤 번호는 한 덩어리 — ISO 25059 · TS 25058:2024 · ISO/IEC 25059:2023 의 공백을 비분리로.
+function keepCodeNumberTogether(s) {
+    return (s || '').replace(/(?<![A-Za-z0-9])([A-Z]{2,}(?:\/[A-Z]{2,})?) (?=\d)/g, '$1\u00A0');
+}
+
+// 수동 줄바꿈이 없고 한 줄에 안 들어가는 제목만, 절 경계(쉼표·세미콜론·콜론·물음표·느낌표·말줄임표 뒤, 줄표 앞)에서 끊어 본다.
+// 두 조각이 각각 한 줄에 들고 글자 크기가 원래 계산의 70% 이상일 때만 끊는다. 아니면 그대로 둔다(뒤 검사가 경고).
+function breakAtPhrase(title) {
+    if (!title || /\n|<br/i.test(title)) return title;
+    const F0 = calcTitleFontSize(title);
+    if (titleLinesAt(title, F0) <= 1) return title;
+    let best = null;
+    const re = /\s*([,;:?!…—])\s+/g;
+    let m;
+    while ((m = re.exec(title))) {
+        const dash = m[1] === '—';
+        const head = (dash ? title.slice(0, m.index) : title.slice(0, m.index + m[0].indexOf(m[1]) + 1)).trim();
+        const tail = (dash ? title.slice(m.index) : title.slice(m.index + m[0].length)).trim();
+        if (!head || !tail || /<|>/.test(head + tail)) continue;
+        // 두 조각이 각각 한 줄에 드는 가장 큰 글자 크기(그린 뒤 맞춤이 수동 줄바꿈 조각을 한 줄로 지킨다)
+        let F = 76;
+        while (F >= 40 && (titleLinesAt(head, F) !== 1 || titleLinesAt(tail, F) !== 1)) F -= 2;
+        if (F < 40) continue;
+        if (!best || F > best.F) best = { F, text: head + '\n' + tail };
+    }
+    return best && best.F >= 0.7 * F0 ? best.text : title;
+}
+
+// 그려진 줄(lines)에서 사람이 안 할 끊김을 찾는다. manual=작성자가 줄바꿈을 직접 적은 칸. kind='title'|'subtitle'.
+// 규칙: split-unit(약칭/이름 | 번호) · orphan(마지막 줄 영문 한 낱말·한글 2음절 이하) · not-at-phrase(제목만, 절 경계가 있는데
+// 어느 줄도 거기서 안 끝남) · too-many-lines(제목 3줄 이상).
+function findBreakDefects(lines, { manual = false, kind = 'title' } = {}) {
+    const L = (lines || []).map(x => String(x).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const out = [];
+    if (kind === 'title' && L.length >= 3) out.push({ rule: 'too-many-lines', detail: `${L.length}줄` });
+    for (let i = 0; i + 1 < L.length; i++) {
+        const lastA = L[i].split(' ').pop(), firstB = L[i + 1].split(' ')[0];
+        if (/^[A-Z][A-Za-z\/]*$/.test(lastA) && /^\d/.test(firstB)) out.push({ rule: 'split-unit', detail: `${lastA} / ${firstB}` });
+        else if (/[A-Za-z0-9.]-$/.test(lastA)) out.push({ rule: 'split-unit', detail: `${lastA} / ${firstB}` });   // Vending- / Bench 2
+    }
+    if (L.length >= 2) {
+        const last = L[L.length - 1], prevWords = L[L.length - 2].split(' ').length;
+        const words = last.split(' ');
+        const ko = (last.match(/[가-힣]/g) || []).length;
+        const latinOne = words.length === 1 && /^[A-Za-z]/.test(last);
+        const koShort = words.length === 1 && ko > 0 && ko <= 2 && !/[A-Za-z0-9]/.test(last);
+        if ((latinOne || koShort) && prevWords >= 2) out.push({ rule: 'orphan', detail: last });
+    }
+    if (kind === 'title' && !manual && L.length >= 2) {
+        const inner = L.join(' ').replace(/[?!.]$/, '');
+        const hasBoundary = /[,;:?!…]\s|\s—\s/.test(inner);
+        const endsAtBoundary = L.slice(0, -1).some(x => /[,;:?!…]$/.test(x)) || L.slice(1).some(x => /^—/.test(x));
+        if (hasBoundary && !endsAtBoundary) out.push({ rule: 'not-at-phrase', detail: L.join(' / ') });
+    }
+    return out;
+}
+const BREAK_RULE_KO = { 'split-unit': '한 덩어리가 두 줄로 갈림', 'orphan': '마지막 줄에 낱말 하나만 남음',
+    'not-at-phrase': '뜻 단위(쉼표·물음표·줄표)에서 안 끊김', 'too-many-lines': '제목이 세 줄 이상' };
+
+// 그린 페이지에서 제목·부제의 실제 줄을 읽는다(글자마다 위치를 재어 같은 높이끼리 묶는다).
+const READ_LINES_FN = () => {
+    const read = el => {
+        if (!el) return [];
+        const rows = [], r = document.createRange();
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let n;
+        while ((n = w.nextNode())) {
+            const t = n.textContent;
+            for (let i = 0; i < t.length; i++) {
+                r.setStart(n, i); r.setEnd(n, i + 1);
+                const rc = r.getClientRects()[0];
+                if (!rc || !rc.height) continue;
+                let row = rows.find(x => Math.abs(x.mid - (rc.top + rc.height / 2)) < rc.height * 0.5);
+                if (!row) { row = { mid: rc.top + rc.height / 2, text: '' }; rows.push(row); }
+                row.text += t[i];
+            }
+        }
+        return rows.sort((a, b) => a.mid - b.mid).map(x => x.text);
+    };
+    return { title: read(document.querySelector('.title')), subtitle: read(document.querySelector('.subtitle')) };
+};
+
 // 문장 끝 판정 — '。'·'…' 은 그 자체로 끝, '.'·'!'·'?' 는 뒤가 공백·문자열 끝·닫는 따옴표/괄호일 때만.
 function isSentenceEnd(s, i) {
     const c = s[i];
@@ -341,6 +448,8 @@ function generateHTML(title, subtitle, theme, logoPath, fontFaces) {
     subtitle = nbHyphen(subtitle);
     // 괄호 묶음 "(AI BOM)"·"（…）"은 줄바꿈에서 절대 안 쪼개지게 내부 공백을 nbsp로 보호
     title = title.replace(/[（(]([^）)]*)[）)]/g, (m) => m.replace(/ /g, '\u00A0'));
+    // 약칭+번호는 한 덩어리로, 수동 줄바꿈이 없는 제목은 뜻 단위에서 먼저 끊어 본다(2026-12-23).
+    title = breakAtPhrase(keepCodeNumberTogether(title));
 
     // 수동 줄바꿈만 존중(og-image-title의 \n). 그 외 줄나눔은 브라우저의
     // text-wrap: balance 가 균형 있게 처리 — 수동 분할이 폰트 크기와 어긋나
@@ -350,7 +459,8 @@ function generateHTML(title, subtitle, theme, logoPath, fontFaces) {
     // 부제는 2줄 한도에서 문장/문구 경계로 깔끔히 끝낸다(단어 중간 절단 방지).
     // og-image-subtitle 에 줄바꿈을 직접 적은 문구는 쓴 그대로 그린다.
     subtitle = subtitle.includes('\n') ? subtitle.trim() : fitSubtitle(subtitle);
-    subtitle = keepVersionTogether(subtitle).replace(/\n/g, '<br>');
+    // 약칭+번호 묶음은 fitSubtitle(공백 정리) 뒤에 건다 — 앞에 걸면 비분리 공백이 보통 공백으로 돌아간다.
+    subtitle = keepCodeNumberTogether(keepVersionTogether(subtitle)).replace(/\n/g, '<br>');
 
     const titleFontSize = calcTitleFontSize(displayTitle);
     // 영문(TT Firs Neue)은 줄간격이 넓어 보여 타이트하게, 한글은 넉넉히 유지
@@ -544,6 +654,7 @@ async function generateOGImage(title, subtitle, outputPath, category, projectRoo
     console.log(`  Output: ${outputPath}`);
 
     const puppeteer = require('puppeteer');
+    let breakDefects = [];
     const browser = await puppeteer.launch({
         headless: 'new',
         args: ['--no-sandbox', '--disable-setuid-sandbox']
@@ -560,6 +671,20 @@ async function generateOGImage(title, subtitle, outputPath, category, projectRoo
         await new Promise(resolve => setTimeout(resolve, 200));
         console.log(`  Layout: title ${layout.titleSize}px x ${layout.titleLines} lines, logo gap ${layout.gap}px${layout.clamped ? ', subtitle 1 line' : ''}`);
         if (!layout.fits) console.warn(`  ⚠️ 부제와 로고 간격이 ${layout.gap}px 이다 — 커버 제목(og-image-title)을 줄여야 한다`);
+
+        // 그려진 줄을 읽어 사람이 안 할 끊김을 찾는다 — 작성자가 직접 끊은 칸은 '뜻 단위' 규칙을 건너뛴다.
+        const drawn = await page.evaluate(READ_LINES_FN);
+        const titleManual = decodeLineBreaks(title).includes('\n');
+        const subManual = String(subtitle || '').includes('\n');
+        breakDefects = [
+            ...findBreakDefects(drawn.title, { manual: titleManual, kind: 'title' }).map(d => ({ ...d, slot: 'title' })),
+            ...findBreakDefects(drawn.subtitle, { manual: subManual, kind: 'subtitle' }).map(d => ({ ...d, slot: 'subtitle' })),
+        ];
+        console.log(`  [line-breaks] 제목: ${drawn.title.map(x => x.trim()).join(' ⏎ ')}${drawn.subtitle.length ? ` | 부제: ${drawn.subtitle.map(x => x.trim()).join(' ⏎ ')}` : ''}`);
+        for (const d of breakDefects) {
+            console.warn(`  ⚠️ 줄바꿈(${d.slot === 'title' ? '제목' : '부제'}) — ${BREAK_RULE_KO[d.rule]}: ${d.detail} → og-image-${d.slot} 에 &#10; 로 끊을 자리를 적는다`);
+        }
+        if (breakDefects.length && process.argv.includes('--strict-breaks')) process.exitCode = 3;
 
         // Ensure output directory exists
         const outputDir = path.dirname(outputPath);
@@ -581,6 +706,7 @@ async function generateOGImage(title, subtitle, outputPath, category, projectRoo
     } finally {
         await browser.close();
     }
+    return { breakDefects };
 }
 
 // og-image-title 의 줄바꿈 표시(&#10; · &#xA; · 두 번 바뀐 &amp;#10;) → \n. 다른 엔티티는 HTML 로 그대로 넘긴다(렌더러가 푼다).
@@ -763,7 +889,7 @@ function extractFromHTML(htmlPath, projectRoot) {
 }
 
 // 다른 도구(리뷰 서버 등)가 함수를 재사용할 수 있게 export
-module.exports = { extractFromHTML, generateOGImage, generateHTML, getTheme, getFontFaces, calcTitleFontSize, fitSubtitle, decodeLineBreaks, readSearchKeywordForms, hasKeywordForm, keepVersionTogether, markLetterZeros };
+module.exports = { extractFromHTML, generateOGImage, generateHTML, getTheme, getFontFaces, calcTitleFontSize, fitSubtitle, decodeLineBreaks, readSearchKeywordForms, hasKeywordForm, keepVersionTogether, markLetterZeros, keepCodeNumberTogether, breakAtPhrase, findBreakDefects, titleLinesAt };
 
 // CLI로 직접 실행될 때만 아래 main 로직 수행 (require 시엔 skip)
 if (require.main === module) {
