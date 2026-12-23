@@ -1,5 +1,5 @@
 ---
-title: ISO 25059 and 25058: International Standards for Testing AI Quality
+title: ISO 25058 and 25059: International Standards for AI Quality Evaluation
 subtitle: Quality model and test guidance behind Samsung and KTC AI evaluations
 date: 2026-12-22
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# ISO 25059 and 25058: International Standards for Testing AI Quality
+# ISO 25058 and 25059: International Standards for AI Quality Evaluation
 
 _Quality model and test guidance behind Samsung and KTC AI evaluations_
 
