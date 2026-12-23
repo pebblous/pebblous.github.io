@@ -1,20 +1,20 @@
 ---
-title: Muse Glimmer 1.5 on a Mac ties for first in data quality tests
-subtitle: 55 of 57 AADS-DQ-Bench cases, including 10 that version 1.0 failed
+title: Muse Glimmer 1.5 makes a leap in data quality work
+subtitle: Clears 10 of 12 tasks 1.0 failed; completion up from 78.9% to 96.5%
 date: 2026-12-24
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Muse Glimmer 1.5 on a Mac ties for first in data quality tests
+# Muse Glimmer 1.5 makes a leap in data quality work
 
-_55 of 57 AADS-DQ-Bench cases, including 10 that version 1.0 failed_
+_Clears 10 of 12 tasks 1.0 failed; completion up from 78.9% to 96.5%_
 
 ## Executive Summary
 
 > [!callout]
-> Running on a Mac, Meta’s Muse Glimmer 1.5 30B recorded 49 first passes and six recoveries, tying Codex Sol and Claude Opus 5.5 at 96.5%. It passed ten cases that its predecessor failed. Average time per set fell from 186.4 to 113.7 minutes.
+> Meta’s Muse Glimmer 1.5 30B passed 10 of the 12 data quality tasks that version 1.0 failed. Its AADS-DQ-Bench completion rate rose from 78.9% to 96.5%, tying Codex Sol and Claude Opus 5.5 for first. On a check that 1.0 failed under all three conditions, matching robot video to the action log, 1.5 passed every time on the first attempt. The model ran on a Mac, and average time per set fell from 186.4 to 113.7 minutes, though different quantization and hardware mean that gain cannot be credited to the model alone.
 
 Pebblous Tech Blog · December 24, 2026 · AADS-DQ-Bench v2.15
 
@@ -24,7 +24,7 @@ We gave Meta’s **Muse Glimmer 1.5 30B** the same assignment. The count went fr
 
 We compared the two generations of Muse across 57 matched cases to find out where the new model gained ground and where the same problems persisted.
 
-## Three agents completed 55 cases
+## Three agents tie for first
 
 AADS-DQ-Bench gives agents data and working tools. Its 19 tasks draw on workflows in Pebblous Data Greenhouse, from checking files and diagnosing quality issues to reducing datasets, generating synthetic data and verifying results. We vary the request three ways per task. An independent evaluator checks each submission.
 
