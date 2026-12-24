@@ -102,7 +102,7 @@ What caught Pebblous's attention is less the size of the round than the logic Ra
 
 The core of Ratner's Data 2.0 argument is that a small amount of data aimed precisely at the hard problems makes the remaining difference. Pebblous started from the same idea. When the company was founded in 2021, its first project was synthesizing only the data a model was missing, aimed with precision.
 
-To aim, you first have to know where the data has gaps. Pebblous's DataClinic maps data into a high-dimensional space and finds the density and the empty regions of its distribution. That diagnostic technology, and the synthetic data generation that fills the gaps it finds, are core technologies Pebblous holds under U.S. [patents](/project/ISO5259/iso5259-standardization-roadmap/en/) (US 12,481,720 and US 11,967,308). Ratner lists distributionally targeting a model's error modes as a condition of good data, and finding those spots is what DataClinic does.
+To aim, you first have to know where the data has gaps. Pebblous's DataClinic maps data into a high-dimensional space and finds the density and the empty regions of its distribution. That diagnostic technology is a core technology Pebblous holds under a U.S. [patent](/project/ISO5259/iso5259-standardization-roadmap/en/) (US 12,481,720). The synthetic data generation that fills the gaps it finds, first published as U.S. application US 2024/0086493 A1, was registered as US 12,839,154 on December 22, 2026. Ratner lists distributionally targeting a model's error modes as a condition of good data, and finding those spots is what DataClinic does.
 
 ### 4.2. A Loop That Grows Data
 
@@ -115,6 +115,8 @@ The difference is clear too. Snorkel builds and sells data; Pebblous does not ye
 Pebblous has put this as ["We do not hunt for data. We cultivate it."](/project/PhysicalAI/data-greenhouse-vision/en/) Hunting for scattered data depends on luck; cultivating it by diagnosing and aiming depends on design. This round is a sign that the market has begun to price the work of cultivating data, and that is why Pebblous is paying attention.
 
 The documents this article cites can be read directly in [Snorkel AI's announcement](https://snorkel.ai/blog/data-2-0-and-the-research-era-of-ai-data/) and [press release](https://snorkel.ai/press/snorkel-ai-raises-350m-to-scale-the-data-factory-for-frontier-ai/), and in reporting by [TechCrunch](https://techcrunch.com/2026/09/22/snorkel-ai-triples-valuation-to-3-5b-as-demand-for-ai-training-data-booms/) and [Reuters](https://www.reuters.com/legal/transactional/snorkel-ai-valued-35-billion-amid-surging-demand-complex-ai-training-data-2026-09-22/).
+
+**Correction (2026-12-24)** · An earlier version cited US 11,967,308, which is not a Pebblous patent (it is a Samsung Electronics patent). Pebblous's precision-targeted synthetic data technology was published as US application US 2024/0086493 A1 and registered as US 12,839,154 on December 22, 2026.
 
 ## References
 

@@ -150,7 +150,7 @@ If it did not improve, or a new gap appears, go back to 1. Data Greenhouse ties 
 
 ***Figure 2. Filling the gaps in a cup task.** Diagnosis (DataClinic) finds conditions with no demonstrations, augmentation (PebbloSim) makes demonstrations for them, and re-verification (Data Greenhouse) measures the data and the policy again. Condition names such as clear glass and backlight are illustrative.*
 
-[DataClinic](https://dataclinic.ai)'s diagnosis and its synthetic data generation for filling gaps are each covered by a US patent (US 12,481,720 · US 11,967,308; see the [ISO 5259 data quality certification roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/)). How the whole loop is run is set out in the [Data Greenhouse strategy article](/project/DataGreenhouse/data-greenhouse-strategy/en/). We do not hunt for data. We cultivate it.
+[DataClinic](https://dataclinic.ai)'s diagnosis is covered by a US patent (US 12,481,720), and its synthetic data generation for filling gaps, first published as US application US 2024/0086493 A1, was registered as US 12,839,154 on December 22, 2026 (see the [ISO 5259 data quality certification roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/)). How the whole loop is run is set out in the [Data Greenhouse strategy article](/project/DataGreenhouse/data-greenhouse-strategy/en/). We do not hunt for data. We cultivate it.
 
 See for yourself
 
@@ -165,6 +165,8 @@ See for yourself
 - [Six Famous Robot Datasets, One Shared Format?](/report/robot-physical-ai-datasets-landscape/en/)
 - [Why Is Robot Learning Data Still Scarce When Video Is Everywhere?](/report/robot-data-interfaces-beyond-vla/en/)
 - [Physical AI hub: market and strategy reports](/project/PhysicalAI/en/)
+
+**Correction (2026-12-24)** · An earlier version cited US 11,967,308, which is not a Pebblous patent (it is a Samsung Electronics patent). Pebblous's precision-targeted synthetic data technology was published as US application US 2024/0086493 A1 and registered as US 12,839,154 on December 22, 2026.
 
 ## FAQ
 

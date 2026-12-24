@@ -143,7 +143,7 @@ _AI Data Quality Diagnosis and Improvement Through Data Imaging_
 
 - ▪US 11,297,083 B1 (Kuppa et al., 2022) - Identifying and protecting against an attack against an anomaly detector machine learning classifier
 - ▪US 11,568,245 B2 (Chang et al., 2023) - Method and system for providing synthetic data to a machine learning classifier
-- ▪US 11,967,308 B2 (Lee et al., 2024) - Method and apparatus for processing data for machine learning model
+- ▪US 2024/0086493 A1 (Lee et al., 2024) - Method for diagnosing a dataset to generate synthetic data, and a computing device and system for performing such a method (published application; registered as US 12,839,154 B2 on December 22, 2026)
 - ▪US 2017/0236069 A1 (Min, 2017) - Method for data augmentation using generative adversarial networks
 - ▪US 2020/0150235 A1 (Beijbom et al., 2020) - Sensor simulation using domain adaptation
 - ▪US 2021/0093210 A1 (Sinha et al., 2021) - Physiological signal processing using manifold learning
