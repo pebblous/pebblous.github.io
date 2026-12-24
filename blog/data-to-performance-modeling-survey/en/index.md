@@ -20,7 +20,7 @@ Can we calculate in advance how much a model will improve if we fix its data? We
 
 You can open the map directly in [the Data-to-Performance Modeling constellation in PebbloScope Scholar](https://joohaeng-pbls.github.io/PebbloScope-Scholar/?t=data-to-performance). Each dot is one paper; click a dot to see what that paper cited and who cited it.
 
-## 1. The Question: From Data Intervention to Field Performance
+## The Question: From Data Intervention to Field Performance
 
 Data-to-Performance Modeling deals with how a model's behavior and task performance change when its training data changes. There are many ways to change data: adding or removing samples, reweighting sources, cleaning errors, correcting labels, and augmenting.
 
@@ -28,7 +28,7 @@ This article sets up the question in its hardest form and measures the literatur
 
 In short, there are four links: the data intervention, the distribution of trained models, multiple task-level metrics, and the cost budget. A real data decision has to pass through all four at once. A tool that predicts only mean loss can prescribe the wrong thing in three ways. The effect of an intervention can be smaller than run-to-run variation; it can move errors from one class to another; and it may not reproduce under a different seed.
 
-## 2. How the Map Was Built
+## How the Map Was Built
 
 The starting point was 58 representative papers chosen by hand, drawn from strands such as data scaling laws, data mixing laws, data valuation, training variance, empirical data quality, and data collection optimization. From there we traced back through the Semantic Scholar citation network, gathering frequently cited prior work, and expanded the set to 259 papers.
 
@@ -38,7 +38,7 @@ The map contains 982 direct citations, of which 328 (33.4%) cross school boundar
 
 The map's commentary was written by AI. All 165 citations in the commentary were checked one by one against the papers in the map, and none were off. In one case a broken Semantic Scholar record had mixed in an unrelated paper; we removed it by hand and noted the fact in the map's paper-selection table.
 
-## 3. Six Schools
+## Six Schools
 
 | School | Papers | Median year | Core question |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ This group links learning curves from statistical mechanics (Seung et al., 1992;
 
 The practical end of this group comes closest on the map to a budget-based decision model. Mahmood et al.'s (2022) "How Much More Data Do I Need?" estimates the amount of data needed for a target performance and points out that directly extrapolating regressions such as power laws mostly leans optimistic, underestimating the requirement. The same authors' Learn-Optimize-Collect (LOC, Mahmood et al., 2022) minimizes expected collection cost when data is gathered over several rounds, under a penalty for missing the performance target. In the single-round setting it reduced the risk of collecting too little data by 40–90% relative to baseline methods.
 
-## 4. Forty Years of Questions
+## Forty Years of Questions
 
 Dividing the map's papers by era reveals five periods. Each period mainly asked a different question.
 
@@ -113,7 +113,7 @@ Dividing the map's papers by era reveals five periods. Each period mainly asked 
 
 The flow began with the quantity of data, moved to the share of each individual sample, then to the variation in training outcomes, and finally to prediction before large-scale training. Each period raised a new question, but it did not move on because the previous period's question had been solved.
 
-## 5. What Already Works, Link by Link
+## What Already Works, Link by Link
 
 Taking the four links one at a time, the schools cover each link separately.
 
@@ -125,7 +125,7 @@ Taking the four links one at a time, the schools cover each link separately.
 
 **Beyond the average.** Class- and subset-level effects are documented. Augmentation can sharply cut the accuracy of particular classes (Balestriero et al., 2022); subset discovery finds systematic errors hidden by average accuracy (Eyuboglu et al., 2022, which correctly identified the weak subset in 36% of 1,235 test settings); and fixing labels changes model rankings (Northcutt et al., 2021). Pretraining filters trade something off between benchmark scores and toxic generation (Longpre et al., 2023). The effects of data selection on multiple metrics have been measured in this way. No study on this map predicts them.
 
-## 6. Where the Chain Breaks
+## Where the Chain Breaks
 
 The break is visible directly in the citation network.
 
@@ -139,7 +139,7 @@ There is also a gap on the metrics side. Of the 215 papers with abstracts, not o
 
 The upshot is that the map holds three partial models. Intervention models predict the average, variation research holds the data fixed, and budget planning varies only data quantity and aims at a single score.
 
-## 7. Counterevidence: Is It Really Broken?
+## Counterevidence: Is It Really Broken?
 
 Evidence against this conclusion is also on the map. We point to four pieces.
 
@@ -153,7 +153,7 @@ Fourth, multiple metrics are not predicted but are being measured. Filter choice
 
 This evidence shrinks the size of the break. Even so, no study on this map carries distribution-level, multi-metric prediction through to a cost-aware decision.
 
-## 8. Six Debates
+## Six Debates
 
 | Debate | One side | Other side | Status |
 | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ This evidence shrinks the size of the break. Even so, no study on this map carri
 
 The fifth debate is the least connected. Evidence of effects the average hides is scattered across the filtering and underspecification, valuation, and data quality schools, while the predictive laws sit in the LLM data school and the scaling school.
 
-## 9. The Map's Edge and Beyond: 2024 and Later
+## The Map's Edge and Beyond: 2024 and Later
 
 Because this map is a network built by starting from representative papers and tracing citations backward, it cannot see work newer than the representative papers, and even the newest representative papers have few links. Data-Juicer Sandbox and DataEnvGym, both from 2024, are in the map, but each has only two direct citations, and both point only to earlier work in their own school. So we looked at these two again against the break, and separately searched for recent work outside the map.
 
@@ -176,7 +176,7 @@ At the map's edge, Data-Juicer Sandbox (Chen et al., 2024) ran at real scale a l
 
 This work is moving toward binding intervention, retraining, evaluation and budget into a single loop. Within the scope we checked, we found no study that puts a model's seed distribution into the selection criterion or that targets several metrics at once, such as recall and false-positive rate. That scope covers part of the public literature, and there may be recent work we did not find.
 
-## 10. What to Know When Using This Map
+## What to Know When Using This Map
 
 The map grew from representative papers chosen by people. What is chosen as representative sets the map's boundary. It is an edited map, not one that covers the whole field without omission.
 
