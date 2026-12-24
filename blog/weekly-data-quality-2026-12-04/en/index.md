@@ -1,5 +1,5 @@
 ---
-title: [Weekly Data Insight] Korea and LG Electronics Open a Robot Data Factory, Plan a Data Quality Evaluation Standard (Week 49) (2026 Week 49)
+title: [Weekly Data Insight] Korea and LG Electronics Open a Robot Data Factory, Plan a Data Quality Evaluation Standard (2026 Week 49)
 subtitle: LG to share 60,000 hours of robot data, quality standard due by March
 date: 2026-12-04
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# [Weekly Data Insight] Korea and LG Electronics Open a Robot Data Factory, Plan a Data Quality Evaluation Standard (Week 49) (2026 Week 49)
+# [Weekly Data Insight] Korea and LG Electronics Open a Robot Data Factory, Plan a Data Quality Evaluation Standard (2026 Week 49)
 
 _LG to share 60,000 hours of robot data, quality standard due by March_
 

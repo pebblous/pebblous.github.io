@@ -1,5 +1,5 @@
 ---
-title: [Weekly Data Insight] Anthropic Links AI Misbehavior to Pretraining Data Quality, and Filtering Only Partly Helps (Week 50) (2026 Week 50)
+title: [Weekly Data Insight] Anthropic Links AI Misbehavior to Pretraining Data Quality, and Filtering Only Partly Helps (2026 Week 50)
 subtitle: Anthropic
 date: 2026-12-11
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# [Weekly Data Insight] Anthropic Links AI Misbehavior to Pretraining Data Quality, and Filtering Only Partly Helps (Week 50) (2026 Week 50)
+# [Weekly Data Insight] Anthropic Links AI Misbehavior to Pretraining Data Quality, and Filtering Only Partly Helps (2026 Week 50)
 
 _Anthropic_
 

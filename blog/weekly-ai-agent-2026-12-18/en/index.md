@@ -1,5 +1,5 @@
 ---
-title: [Weekly Data Insight] Hijacked Microsoft Agent Framework Releases Leak Cloud Keys on Install (Week 51) (2026 Week 51)
+title: [Weekly Data Insight] Hijacked Microsoft Agent Framework Releases Leak Cloud Keys on Install (2026 Week 51)
 subtitle: Two rogue PyPI builds send out cloud logins each time Python starts
 date: 2026-12-18
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# [Weekly Data Insight] Hijacked Microsoft Agent Framework Releases Leak Cloud Keys on Install (Week 51) (2026 Week 51)
+# [Weekly Data Insight] Hijacked Microsoft Agent Framework Releases Leak Cloud Keys on Install (2026 Week 51)
 
 _Two rogue PyPI builds send out cloud logins each time Python starts_
 
