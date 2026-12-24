@@ -1,6 +1,6 @@
 ---
 title: Pebblous
-subtitle: Good AI starts with good data: five patents spanning data diagnosis, targeted synthesis and validation
+subtitle: Find the gaps in a dataset, fill them on target and check the result again: five patents across the data quality cycle
 date: 2026-12-24
 category: tech
 source: index.html
@@ -9,7 +9,7 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 # Pebblous
 
-_Good AI starts with good data: five patents spanning data diagnosis, targeted synthesis and validation_
+_Find the gaps in a dataset, fill them on target and check the result again: five patents across the data quality cycle_
 
 ## Executive Summary
 
