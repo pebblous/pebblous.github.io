@@ -16,7 +16,7 @@ _NIM_
 > [!callout]
 > The Nuremberg Institute for Market Decisions (NIM) in Germany ran an experiment. It asked 461 virtual consumers, built with a language model, about soft-drink brands, and their answers matched those of the real consumers each was paired with about 79% of the time. In the same experiment, the virtual consumers picked well-known brands more often than real people did, rated brands 1.2 points higher on average on a 7-point scale, and differed from one another less than real people did. Starting from this study, Pebblous used PebbloScope Scholar to lay out on a map 450 studies that use language models to imitate human responses and behavior. The trend on the map since 2023 is clear. The question has moved from "Is the average right?" to "Does it also get the spread and the combinations of answers that differ from person to person?" Consumer research has not yet formed a school of its own; it sits inside the social-science discussion of trying out and validating virtual respondents. That is why a single match rate cannot judge the quality of a synthetic population. Response shares and rankings per question, representativeness and diversity across groups, the combination of answers within one person, and predictive power and reproducibility on new surveys all have to be measured together. What the NIM experiment showed covers part of the first two of these tests. Synthetic groups are useful for pilot research and for testing concepts, but nothing on this map supports the claim that they can stand in for real people.
 
-## ① What if AI saw the ad concept before people did?
+## What if AI saw the ad concept before people did?
 
 Before putting an ad concept or a new product idea on the market, companies run consumer research. Research is expensive and slow, and response rates keep falling. That is the concern the NIM researchers set out at the start of their paper. The idea that emerged in response is **synthetic sampling**. You give a language model demographic details, such as "You are a 45-year-old college-educated woman living in Texas," and have it answer a survey as that person. The virtual respondents made this way are called a **silicon sample**. When each one is built to pair with a specific real person, it is also called a **digital twin**.
 
@@ -24,7 +24,7 @@ The idea got its name from a 2023 paper by Argyle and colleagues in a political 
 
 The question this article asks is not "Does AI answer like a person?" It is how faithfully a synthetic group reproduces the **range of opinions and behavior** of a real group. Producing one person's plausible answer and reproducing a thousand different answers in the right proportions and the right combinations are problems of entirely different difficulty.
 
-## ② What NIM tested, and why a high match rate is not enough
+## What NIM tested, and why a high match rate is not enough
 
 The design of the NIM study (Kaiser et al., 2026) is simple.
 
@@ -44,7 +44,7 @@ This is why the 79% figure should not be read on its own. First, within the same
 
 Care is also needed when setting 79% beside numbers from other studies. Only one number is of the same kind. A Stanford team (Park et al., 2024, preprint) interviewed 1,052 U.S. adults for two hours each and simulated each person from the transcript. On General Social Survey (GSS) questions, agreement with each person's own answers was 60.4% when the model was given demographics only, and 72.8% when it was given both the interview and survey responses. When the same people answered again two weeks later, they agreed with their own earlier answers 79.5% of the time. Like NIM's, this is an individual-level match rate. But the questions differ (multiple-choice attitude items versus yes/no brand items), and NIM has no ceiling in the form of "person-to-person test-retest agreement." So we do not compare which of the two numbers is higher. A study that replicated 156 psychology experiments with language models reported replication rates of 73–81% (Cui et al., 2025); the range looks similar, but the unit counted is the experiment, not the person. It is not a comparable figure.
 
-## ③ Results and limits, as seen on the map
+## Results and limits, as seen on the map
 
 Open the map: [Map of synthetic respondent research](https://joohaeng-pbls.github.io/PebbloScope-Scholar/?t=synthetic-respondents). It divides 450 papers into seven schools. Click a dot to see which papers it cites and which papers cite it.
 
@@ -75,6 +75,50 @@ Some facts hold steady across the 50 results. Kumagae, on respondent-level evalu
 
 So research that uses and validates virtual surveys (Argyle, NIM, Sarstedt) separates from research that measures answer distributions and respondents (Kumagae, Jang, Santurkar). Even so, in direct-citation density adjusted for school size, the link between these two schools is the highest among the four large schools, at 710 citations per 10,000 pairs. They are split into schools yet cite each other most: two branches of one conversation.
 
+The full map has too many links to read as a single picture, so each school is drawn on its own below. Layouts are drawn separately for each figure, so distances cannot be compared across figures.
+
+![Figure 1. The largest school. The starting point of silicon sampling (Argyle), consumer research and four seed papers (NIM, Sarstedt, Argyle, Park) sit here.](../ko/images/school-1.jpg)
+
+[../ko/images/school-1.jpg](../ko/images/school-1.jpg)
+
+*Figure 1. The largest school. The starting point of silicon sampling (Argyle), consumer research and four seed papers (NIM, Sarstedt, Argyle, Park) sit here.*
+
+![Figure 2. The agent school. It barely moves across 50 partitions, the most stable school on the map.](../ko/images/school-2.jpg)
+
+[../ko/images/school-2.jpg](../ko/images/school-2.jpg)
+
+*Figure 2. The agent school. It barely moves across 50 partitions, the most stable school on the map.*
+
+![Figure 3. Language model foundations. A background cluster in which only 12% of papers date from 2024 or later.](../ko/images/school-3.jpg)
+
+[../ko/images/school-3.jpg](../ko/images/school-3.jpg)
+
+*Figure 3. Language model foundations. A background cluster in which only 12% of papers date from 2024 or later.*
+
+![Figure 4. Opinion representativeness and response distributions. Kumagae and Jang sit here, and this school exchanges the most citations with the school in Figure 1.](../ko/images/school-4.jpg)
+
+[../ko/images/school-4.jpg](../ko/images/school-4.jpg)
+
+*Figure 4. Opinion representativeness and response distributions. Kumagae and Jang sit here, and this school exchanges the most citations with the school in Figure 1.*
+
+![Figure 5. Machine psychology. 21 papers that give psychological tests to language models.](../ko/images/school-5.jpg)
+
+[../ko/images/school-5.jpg](../ko/images/school-5.jpg)
+
+*Figure 5. Machine psychology. 21 papers that give psychological tests to language models.*
+
+![Figure 6. Political bias. 15 papers on the political leanings of language models and the problems they pose for survey research.](../ko/images/school-6.jpg)
+
+[../ko/images/school-6.jpg](../ko/images/school-6.jpg)
+
+*Figure 6. Political bias. 15 papers on the political leanings of language models and the problems they pose for survey research.*
+
+![Figure 7. Subjectivity and culture. 12 papers that treat disagreement among people as data rather than noise.](../ko/images/school-7.jpg)
+
+[../ko/images/school-7.jpg](../ko/images/school-7.jpg)
+
+*Figure 7. Subjectivity and culture. 12 papers that treat disagreement among people as data rather than noise.*
+
 **Here are the results.** Group averages and broad tendencies are often reproduced. Bisbee and colleagues (2024) gave ChatGPT personas and asked about feelings toward 11 social groups; the averages were close to the American National Election Studies (ANES). Predicting experimental results also works surprisingly well. A study that used GPT-4 to predict 469 effects from 70 preregistered U.S. survey experiments (Ashokkumar et al., 2026, Nature) found a strong correlation between predicted and actual effects, with accuracy on par with a pooled group of human forecasters. Some results show that giving more grounding material helps. The Park study above is one; in purchase-intent research, semantic similarity rating reached 90% of the reliability people show when they answer the same survey again, while keeping realistic response distributions (Maier et al., 2025, preprint, 57 personal-care product surveys, 9,300 responses).
 
 **The limits come from the same places.**
@@ -91,7 +135,7 @@ Another fact the map shows is **where consumer research sits**. Papers whose tit
 
 The NIM paper itself is a small star at the edge of the map. It is a short piece in a practitioner journal published in April 2026, so no paper cites it yet, and it has two direct citation links on the map. It is this article's starting point, but the center of the map is the Argyle paper (214 direct citation links).
 
-## ④ What should a synthetic population be measured by?
+## What should a synthetic population be measured by?
 
 Gather the yardsticks the papers on the map use, and four layers emerge. The higher the layer, the harder it is to pass.
 
@@ -127,7 +171,7 @@ A study by Kumagae and Kaneko released in October 2026 (preprint) measures exact
 
 In sum, what NIM reported is layer 1 (direction and ranking), part of layer 2 (upward-shifted averages, narrow spread), and an individual-level match rate. Layer 3 (answer combinations) and layer 4 (prediction on new questions, reproduction under changed settings) were not addressed in this study. We read five of the consumer studies on the map and did not find one that measured layer 3.
 
-## ⑤ From virtual surveys to models of the social world
+## From virtual surveys to models of the social world
 
 The agent school on the map asks a different question. Instead of setting up virtual respondents one at a time, it releases many virtual characters into a single world and lets them influence one another. Divided into three stages, it looks like this.
 
@@ -139,7 +183,7 @@ The agent school on the map asks a different question. Instead of setting up vir
 
 Recent review papers in this school reach the same conclusion: the central challenge for generative social simulation is validation (Larooij & Törnberg, 2025). It has also been proposed that because language-model agents tend to behave like "one average person" rather than showing people's varied behavior, claims should be narrowed to broad group-level tendencies when variance is lacking (Wu et al., ICML position paper). The structure of the map says the same thing. In direct-citation density adjusted for school size, the link between the agent school and the opinion representativeness and response distributions school (300 citations per 10,000 pairs) is less than half of the link between the two virtual-survey schools (710). Between the agent school and the silicon sample school it is 369. Research that builds virtual societies and research that measures how well the answers match reality still cite each other less.
 
-## ⑥ Why Pebblous is watching this problem
+## Why Pebblous is watching this problem
 
 **Editor's Note**
 
