@@ -21,12 +21,6 @@ As of November 21, 2026 · An in-depth review of public sources
 
 A part has caught at an angle in the jig. Instead of pushing harder, a skilled worker pulls the part out and turns it around. If you film this with a head-mounted camera, what can a robot learn from it? The video shows where the worker looks and when they try again. But the force at the fingertips, the moment the part touches the jig, and the conditions under which a robot should stop are not recorded on their own. That gap matters when human demonstrations are used to train humanoids.
 
-## Summary
-
-- **The demand is real.** NVIDIA disclosed that it used more than 400,000 hours of human work video to pretrain GR00T 2. Figure built its own collection network after trying to source data externally, and disclosed how much it has paid contributors. There are also cases of outsourced collection and annotation. Still, the amount of data a model was trained on, spending on in-house collection, and the amount spent buying data are three different numbers.
-- **Human video complements robot data.** Human video broadly captures the order of tasks, the variety of environments, hand movements, and changes in objects. Handheld grippers provide signals closer to robot actions, and teleoperation provides the state and actions of the actual robot. Transfer results for hand manipulation alone do not validate whole-body humanoid tasks that include walking and balance.
-- **The business opportunity on the factory floor lies in finding what is missing where, and filling the gap.** The starting point is process-specific data for which the rights of workers and sites have been confirmed, which covers approved exceptions and recoveries as well as normal work, and whose effect can be verified on a robot. Rather than selling raw video by the hour, it is worth first proposing a paid pilot that can be inspected in one process on one robot.
-
 ## Evidence of demand: who trains on it, and who pays for it
 
 | Public evidence | What it confirms | What it does not confirm |
