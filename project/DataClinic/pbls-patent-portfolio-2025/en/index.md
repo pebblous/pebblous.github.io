@@ -12,7 +12,7 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analysis_
 
 <!-- stat-card -->
-**4+** — US Registered Patents
+**3** — US Registered Patents
 
 <!-- stat-card -->
 **24** — Korea Applications
@@ -22,6 +22,8 @@ _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analys
 
 <!-- stat-card -->
 **2042** — Expiration Year
+
+**Correction (2026-12-24)** · An earlier version described US 11,967,308 as Pebblous's precision-targeted synthetic data patent and counted '4+' registered US patents. US 11,967,308 is not a Pebblous patent (it is a Samsung Electronics patent). As of this report's date, December 6, 2025, Pebblous held three registered US patents: US 11,748,447, US 11,868,435 and US 12,481,720. The precision-targeted synthetic data technology was then a pending application, published as US 2024/0086493 A1; it was registered as US 12,839,154 on December 22, 2026. The five registered US patents as of December 2026 are covered in the 2026 report.
 
 ## 1. Introduction
 
@@ -51,13 +53,13 @@ _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analys
 #### Global Scalability
 
 <!-- stat-card -->
-**The analysis confirmed that Pebblous has been executing a highly aggressive and sophisticated IP strategy from its earliest days, with **the global market, especially the US market, as its top priority target**.** — Including the latest patent **US 12,481,720** registered on November 25, 2025, the company holds a total of **4+ registered patents** including **US 11,748,447**, **US 11,868,435**, and **US 11,967,308**. This is the result of a **'Picket Fence'** strategy utilizing the 'Continuation Application' system. — Their patents focus on **'Data Imaging'** technology that interprets and visualizes data quality as high-dimensional geometric structures (Manifolds) rather than simple statistics. This creates a technological barrier to entry that is difficult for competitors to replicate. — Based on priority claims filed with the Korean Intellectual Property Office (KIPO), the company has proceeded with **PCT International Application (PCT/KR2023/001001)**, establishing a bridgehead for entry into individual countries including Japan and Europe.
+**The analysis confirmed that Pebblous has been executing a highly aggressive and sophisticated IP strategy from its earliest days, with **the global market, especially the US market, as its top priority target**.** — Including the latest patent **US 12,481,720** registered on November 25, 2025, the company holds a total of **3 registered US patents**, together with **US 11,748,447** and **US 11,868,435**. The precision-targeted synthetic data technology was a pending application published as **US 2024/0086493 A1** (registered as US 12,839,154 on December 22, 2026). This is the result of a **'Picket Fence'** strategy utilizing the 'Continuation Application' system. — Their patents focus on **'Data Imaging'** technology that interprets and visualizes data quality as high-dimensional geometric structures (Manifolds) rather than simple statistics. This creates a technological barrier to entry that is difficult for competitors to replicate. — Based on priority claims filed with the Korean Intellectual Property Office (KIPO), the company has proceeded with **PCT International Application (PCT/KR2023/001001)**, establishing a bridgehead for entry into individual countries including Japan and Europe.
 
 ### 2.2. Portfolio Summary Table
 
 | Category | Key Status | Notes |
 | --- | --- | --- |
-| US | 4+ registered patents (US 12,481,720 et al.) | Strong rights secured for data diagnosis and processing. Valid until 2042. |
+| US | 3 registered patents (US 12,481,720 et al.) | Strong rights secured for data diagnosis and processing. Valid until 2042. |
 | Korea (KR) | 24 applications / 4+ registrations | Numerous derivative patents filed starting from June 2022 priority claim applications. |
 | Japan (JP) | Under examination / publication stage (est.) | Expected national phase entry from PCT application. |
 | PCT (Global) | 3+ applications and entries | Rights reserved (Pending) for entry into major global markets. |
@@ -113,12 +115,16 @@ _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analys
 <!-- stat-card -->
 **The most critical patent group is a series of **'Continuation Applications'** related to 'methods and apparatus for diagnosing data attributes.'** — Protects technology that projects data into **'first/second embedding spaces'** to analyze density and distribution, generating **'data images'** to provide visual diagnostic information. — The parent application of US 12,481,720, including rights to data quality metric computation algorithms and visualization interfaces. — The first US application in this family. Filed in the US just **2 months after the Korean priority application**, and **registered at ultra-fast speed within 1 year**.
 
-### 4.2. Patent Family B: Data Processing and Synthesis
+### 4.2. Published Application: Diagnosis-Driven Targeted Synthesis
 
-#### US Patent 11,967,308
+#### US 2024/0086493 A1 (published application, then pending)
+
+- **Published:** March 14, 2024
+- **Application No.:** 18/511,600 (continuation-in-part of 18/129,711)
+- **Later registered:** US 12,839,154 on December 22, 2026
 
 <!-- stat-card -->
-****Title of Invention:** Method and apparatus for processing data for machine learning model** — This patent is the legal foundation for Pebblous's **'Precision-Targeted Synthetic Data'** generation technology. It identifies holes in data, then uses generative AI to create synthetic data that fills those regions.
+****Title of Invention:** Method for diagnosing a dataset to generate synthetic data, and a computing device and system for performing such a method** — This application covers Pebblous's **'Precision-Targeted Synthetic Data'** generation technology. It diagnoses the data distribution from features taken at a layer of a trained model, finds target regions where point density is at or below a threshold, builds a prompt from the attributes of the data needed there, and requests synthetic data for those regions from a generative model. As of this report's date (December 6, 2025) it had not yet been registered.
 
 ### 4.3. Implications of the US Patent Strategy
 
@@ -200,7 +206,7 @@ _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analys
 ### Q1. What technologies does the Pebblous patent portfolio protect?
 
 <!-- stat-card -->
-**The **Pebblous patent portfolio** protects Data Imaging, Manifold Learning, and Precision-Targeted Synthetic Data generation technologies. As of December 2025, the company holds **4+ US registered patents** including US 12,481,720, US 11,967,308, US 11,868,435, and US 11,748,447, which form a patent family valid until 2042 through Continuation Applications.**
+**The **Pebblous patent portfolio** protects Data Imaging, Manifold Learning, and Precision-Targeted Synthetic Data generation technologies. As of December 2025, the company holds **3 US registered patents**, US 12,481,720, US 11,868,435 and US 11,748,447, which form a patent family valid until 2042 through Continuation Applications. The precision-targeted synthetic data technology was then a published application (US 2024/0086493 A1) and was registered as US 12,839,154 on December 22, 2026.**
 
 ### Q2. What is a data quality patent, and what patents does Pebblous hold?
 
@@ -243,4 +249,4 @@ _Comprehensive US, Korea, Japan, PCT Patent Survey and Global IP Strategy Analys
 ### Pebblous Patent Application and Registration Status Survey 2025
 
 <!-- stat-card -->
-**Download the full report as PDF for offline viewing.** — **[Disclaimer]** This report was **prepared via Gemini** based on publicly available materials as of December 6, 2025, and was **reviewed by Pebblous CEO Joo-Haeng Lee**. Actual legal status may differ depending on unpublished applications or latest examination progress. For legal interpretation of patent scope, please consult a patent attorney or other qualified professional. — [Back to Blog](/)
+**Download the full report as PDF for offline viewing.** — This PDF is the uncorrected version: it still cites US 11,967,308, which is not a Pebblous patent, and the '4+' count. The text on this page has been corrected. — **[Disclaimer]** This report was **prepared via Gemini** based on publicly available materials as of December 6, 2025, and was **reviewed by Pebblous CEO Joo-Haeng Lee**. Actual legal status may differ depending on unpublished applications or latest examination progress. For legal interpretation of patent scope, please consult a patent attorney or other qualified professional. — [Back to Blog](/)

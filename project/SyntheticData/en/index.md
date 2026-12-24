@@ -113,7 +113,7 @@ Opened sole proprietors' basic, financial-statement and credit data as synthetic
 
 A small amount of data aimed precisely at the hard problems makes the remaining difference. Pebblous took this idea as its first task when it was founded in 2021. Rather than making a lot of synthetic data, we first find what is missing from the real data and fill only those gaps.
 
-Finding the gaps is the job of [DataClinic](/project/DataClinic/en/). It spreads data out in a high-dimensional space and finds the sparse and empty regions. The diagnosis method and the method for generating synthetic data to fill those gaps are each registered as US patents (US 12,481,720 and US 11,967,308) ([ISO 5259 roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/)). Methods for measuring synthetic data quality and dividing contribution ([Korean patent 10-2969403](/blog/synthetic-data-quality-contribution/en/)) and for validating and trading it in a virtual environment ([Korean patent 10-2969395](/blog/synthetic-data-smart-contract/en/)) are registered in Korea.
+Finding the gaps is the job of [DataClinic](/project/DataClinic/en/). It spreads data out in a high-dimensional space and finds the sparse and empty regions. The diagnosis method is registered as a US patent (US 12,481,720), and the method for generating synthetic data to fill those gaps, first published as US application US 2024/0086493 A1, was registered as US 12,839,154 on December 22, 2026 ([ISO 5259 roadmap](/project/ISO5259/iso5259-standardization-roadmap/en/)). Methods for measuring synthetic data quality and dividing contribution ([Korean patent 10-2969403](/blog/synthetic-data-quality-contribution/en/)) and for validating and trading it in a virtual environment ([Korean patent 10-2969395](/blog/synthetic-data-smart-contract/en/)) are registered in Korea.
 
 The loop of diagnosing, filling, trimming and diagnosing again is being built as the [Data Greenhouse](/project/DataGreenhouse/data-greenhouse-strategy/en/). We do not yet make and sell synthetic data. In our own words: we do not hunt for data. We cultivate it.
 
@@ -141,6 +141,8 @@ New stories arrive in the [synthetic data series](/series/synthetic-data/en/) ev
 [What Is a VLA? How Robots See, Understand, and Move](/project/PhysicalAI/physical-ai/en/)How robot AI models learn from real robots, human demonstrations and simulation.
 
 ### All related posts
+
+**Correction (2026-12-24)** · An earlier version cited US 11,967,308, which is not a Pebblous patent (it is a Samsung Electronics patent). Pebblous's precision-targeted synthetic data technology was published as US application US 2024/0086493 A1 and registered as US 12,839,154 on December 22, 2026.
 
 ## FAQ
 

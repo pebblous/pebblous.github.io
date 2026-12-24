@@ -150,7 +150,7 @@ HALO와 AIRoA-0의 학습 데이터와 평가 환경
 
 ***그림 2. 컵 작업의 빈 조건 채우기.** 진단(DataClinic)이 시연이 비어 있는 조건을 찾고, 보강(PebbloSim)이 그 조건의 시연을 만들고, 재검증(Data Greenhouse)이 데이터와 정책을 다시 잰다. 투명 컵·역광 같은 조건 이름은 설명을 위한 예시다.*
 
-[DataClinic](https://dataclinic.ai)의 진단과, 빈자리를 채우는 합성데이터 생성은 각각 미국 특허(US 12,481,720 · US 11,967,308)로 등록돼 있다([ISO 5259 데이터 품질 인증 로드맵](/project/ISO5259/iso5259-standardization-roadmap/ko/)). 이 고리 전체를 운영하는 방식은 [Data Greenhouse 전략 글](/project/DataGreenhouse/data-greenhouse-strategy/ko/)에 정리했다. 페블러스는 데이터를 수렵하지 않는다. 데이터를 경작한다.
+[DataClinic](https://dataclinic.ai)의 진단은 미국 특허(US 12,481,720)로 등록돼 있고, 빈자리를 채우는 합성데이터 생성은 미국 출원(US 2024/0086493 A1)으로 공개된 뒤 2026년 12월 22일 US 12,839,154로 등록됐다([ISO 5259 데이터 품질 인증 로드맵](/project/ISO5259/iso5259-standardization-roadmap/ko/)). 이 고리 전체를 운영하는 방식은 [Data Greenhouse 전략 글](/project/DataGreenhouse/data-greenhouse-strategy/ko/)에 정리했다. 페블러스는 데이터를 수렵하지 않는다. 데이터를 경작한다.
 
 직접 확인하기
 
@@ -165,6 +165,8 @@ HALO와 AIRoA-0의 학습 데이터와 평가 환경
 - [유명 로봇 데이터셋 6종이 따르는 공통 형식은?](/report/robot-physical-ai-datasets-landscape/ko/)
 - [로봇 학습 데이터는 왜 넘치는데도 모자랄까?](/report/robot-data-interfaces-beyond-vla/ko/)
 - [피지컬 AI 허브 — 시장·전략 리포트 모음](/project/PhysicalAI/ko/)
+
+**정정(2026-12-24)** · 이전 판에 적힌 US 11,967,308은 페블러스 특허가 아니다(삼성전자 특허). 정밀 겨냥 합성데이터 기술은 미국 출원 US 2024/0086493 A1로 공개됐고, 2026년 12월 22일 US 12,839,154로 등록됐다.
 
 ## FAQ
 

@@ -14,6 +14,9 @@ _Focusing on ISO/IEC 5259_
 > [!callout]
 > Correction, 22 December 2026: quality characteristics (DQCs) and individual quality measures (QMs) are distinguished below. DataClinic observations are separated from ISO/IEC 5259-2:2024 measurement results. Earlier pass/fail judgements based only on charts are withdrawn. This article is an explanatory guide, not an accredited test report or a certificate.
 
+> [!callout]
+> Correction, 24 December 2026: an earlier version cited US 11,967,308, which is not a Pebblous patent (it is a Samsung Electronics patent). The precision-targeted synthetic data technology was published as US application US 2024/0086493 A1 and registered as US 12,839,154 on December 22, 2026.
+
 This report analyzes Pebblous's preemptive market dominance strategy centered on **ISO/IEC 5259 (AI Data Quality International Standard)**, which has emerged as a core criterion for AI reliability as the AI paradigm shifts toward a 'data-centric' approach. Through its core technology, **'Data Clinic'**, Pebblous serves as the **'only verified Missing Link'** that quantifies and implements the abstract quality characteristics of ISO 5259 using patent-based technology.
 
 **Updated November 2026.** Pebblous was accredited by KOLAS as a testing laboratory in September 2026 (accreditation no. KT1362). What follows is the strategy paper as written in December 2025. For the current test scope and how to apply, see the [AI Test & Evaluation Center announcement](/blog/pebblous-ai-test-center-kolas/en/).
@@ -102,7 +105,7 @@ The global standard for AI data quality, **ISO/IEC 5259-2**, defines the quality
 #### 02 Completeness from Diagnosis to Prescription
 
 <!-- stat-card -->
-**Beyond diagnosis (US 12,481,720), synthetic data generation technology to fill in missing data (US 11,967,308) is also secured by patent. The entire data quality management cycle -- **"Diagnosis → Improvement → Synthesis"** -- is defended by a patent network.**
+**Diagnosis (US 12,481,720) is secured by patent. Synthetic data generation technology to fill in missing data was then a pending US application, published as US 2024/0086493 A1, and was registered as US 12,839,154 on December 22, 2026. The data quality management cycle -- **"Diagnosis → Improvement → Synthesis"** -- is backed by these patents and applications.**
 
 #### 03 Long-term Exclusive Rights
 
@@ -158,6 +161,8 @@ This strategy will position Pebblous not as a mere participant in the 'AI-Ready 
 ### Pebblous's ISO/IEC 5259-Centered Standardization Strategy and Global Certification Roadmap
 
 Download the full report as PDF for offline reading.
+
+This PDF is the uncorrected version and still cites US 11,967,308, which is not a Pebblous patent. The text on this page has been corrected.
 
 [View PDF](../../source/페블러스의 ISO_IEC 5259 중심 표준화 전략과 글로벌 인증 로드맵.pdf)[Download PDF](../../source/페블러스의 ISO_IEC 5259 중심 표준화 전략과 글로벌 인증 로드맵.pdf)
 
