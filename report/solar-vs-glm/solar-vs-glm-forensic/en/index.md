@@ -18,28 +18,6 @@ Controversy resolved through proactive verification by Upstage and the community
 
 > On January 2, 2026, Upstage's public verification session revealed W&B training logs and checkpoints, proving independent development at the 99.9996% level. Afterward, Sionic AI's CEO posted an official apology and closed the original repository, completely resolving the controversy. This case stands as an exemplary demonstration of the importance of scientific methodology in model forensics and transparent verification in the era of LLM open weights.
 
-## Summary (Executive Summary)
-
-This report examines the controversy over whether South Korean AI company **Upstage**'s **Solar-Open-100B** model
-                        was derived from Chinese Zhipu AI's **GLM-4.5-Air** model.
-                        The dispute progressed from initial allegations, through circumstantial rebuttals, to a technical resolution via **Professor Kyunghyun Cho (NYU)'s statistical verification**.
-
-| Phase | Actor | Core Claim | Situation |
-| --- | --- | --- | --- |
-| 1. Allegation | Sionic AI | "The code is identical, and the weight similarity is 0.99. This is 100% copied." | 🚨 Solar in crisis |
-| 2. Rebuttal | Hyunwoong Ko | "MS Phi-2 has the same code too. It's just a standard template." | 🛡️ Counterattack begins |
-| 3. Verification | Prof. Kyunghyun Cho | "The 0.99 weight similarity is merely a mathematical artifact. The actual pattern (Pearson) is different." | ⚖️ Resolved |
-
-********
-
-**Final Conclusion:**
-                            Professor Kyunghyun Cho's Pearson correlation analysis yielded **0.0054** — statistically proving that the weight patterns of the two models
-                            have **no correlation whatsoever (independent training)**.
-                            The accuser subsequently posted an apology and closed the repository.
-
-<!-- stat-card -->
-****"Weak Evidence, Inconclusive"** — Sionic AI's claims are insufficient and inconclusive.**
-
 ## Background
 
 ### Models Under Analysis
@@ -73,15 +51,9 @@ The table below compares the **core claims**, **key evidence**, and **blind spot
 
 | Category | Sionic AI (Derivation Hypothesis) | Hyunwoongko (Independence Hypothesis) |
 | --- | --- | --- |
-| Core Claim | Solar is derived from GLM, evidenced by abnormal same-layer LayerNorm similarity (≈0.989) and selective preservation | RMSNorm has low information content and strong structural constraints, so high Cosine similarity is an architectural inevitability (convergence), not evidence of plagiarism |
-| Key Evidence | • Same-layer LN Cosine ≈ 0.99                                         • 182σ above internal model baseline (0.377)                                         • "Selective preservation" pattern | • 0.9+ similarity also occurs between Phi-3.5-MoE and GLM                                         • LN similarity of 0.99 observed across other models                                         • RMSNorm vector direction bias characteristics |
-| Blind Spots | Decisive evidence relies excessively on low-information parameters (LayerNorm). Mathematical properties of RMSNorm not considered | Does not directly refute the near-zero Attention/MoE similarity (evidence of retraining). No explanation for why "selective preservation" occurs |
-
-********  
-****  
-  
-  
-****
+| Core Claim | Solar is derived from GLM, evidenced by **abnormal same-layer LayerNorm similarity (≈0.989)** and selective preservation | RMSNorm has low information content and strong structural constraints, so high Cosine similarity is an **architectural inevitability (convergence)**, not evidence of plagiarism |
+| Key Evidence | • Same-layer LN Cosine ≈ 0.99                                            • **182σ** above internal model baseline (0.377)                                            • "Selective preservation" pattern | • 0.9+ similarity also occurs between Phi-3.5-MoE and GLM                                            • LN similarity of 0.99 observed across other models                                            • RMSNorm vector direction bias characteristics |
+| Blind Spots | Decisive evidence relies excessively on **low-information parameters (LayerNorm)**. Mathematical properties of RMSNorm not considered | Does not directly refute the near-zero Attention/MoE similarity (evidence of retraining). No explanation for why "selective preservation" occurs |
 
 ## Key Questions Requiring Cross-Verification
 
@@ -125,13 +97,11 @@ Sionic AI's analysis reveals extreme similarity differences across tensor types.
 
 | Tensor Type | Cosine Similarity | Sionic's Interpretation | Notes |
 | --- | --- | --- | --- |
-| input_layernorm | 0.949 | Original preserved | Structural skeleton |
-| post_attention_layernorm | 0.986 | Original preserved | Structural skeleton |
+| input_layernorm | **0.949** | Original preserved | Structural skeleton |
+| post_attention_layernorm | **0.986** | Original preserved | Structural skeleton |
 | k_proj / v_proj | 0.001 | Retrained | Attention (intelligence) |
 | mlp.gate | 0.004 | Retrained | MoE Router (intelligence) |
 | embed_tokens | 0.002 | Retrained | Vocabulary expansion |
-
-********
 
 #### Sionic AI's Logic
 
@@ -190,8 +160,8 @@ World-renowned AI scholar **Professor Kyunghyun Cho (NYU)** reanalyzed the centr
 
 | Issue | Accusation (Copied!) | Defense & Verification (Not true!) | Final Verdict |
 | --- | --- | --- | --- |
-| Code | "The code is identical to GLM, down to every detail!" | "MS Phi-2 is identical too. It's because they used an industry-standard template." | ✅ Not Guilty (Industry Practice) |
-| Weights | "The vector cosine similarity is 0.99! Case closed!" | [Prof. Kyunghyun Cho] "LayerNorm inherently produces high values. The pattern (Pearson) shows 0.00." | ✅ Not Guilty (Statistically Proven) |
+| Code | "The code is identical to GLM, down to every detail!" | "MS Phi-2 is identical too. It's because they used an **industry-standard template**." | ✅ Not Guilty (Industry Practice) |
+| Weights | "The vector cosine similarity is 0.99! Case closed!" | **[Prof. Kyunghyun Cho]** "LayerNorm inherently produces high values. **The pattern (Pearson) shows 0.00**." | ✅ Not Guilty (Statistically Proven) |
 
 ## Conclusion: The Essence and Resolution of the Controversy
 
