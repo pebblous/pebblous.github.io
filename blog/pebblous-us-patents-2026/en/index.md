@@ -22,6 +22,34 @@ Pebblous tackles this problem starting from the data. Data Clinic spreads the fe
 
 On December 22, 2026, Pebblous was granted two more U.S. patents related to synthetic data. That brings its granted U.S. patents to five. What matters is not the count but the fact that the five technologies connect to one another: look at the data, find a way to improve it, measure the effect of the improvement, create the missing data, evaluate the quality of that data and the AI's performance, and then diagnose again.
 
+DATA GREENHOUSE · 5 US PATENTS
+
+Five U.S. patents behind the data quality cycle
+
+Diagnose the data, improve it, create what is missing, then evaluate again. Each card opens the granted patent PDF from the USPTO in a new tab.
+
+[1DiagnoseWhich data  
+is missing?US 12,481,720 B2Granted 2025-11-25Patent PDF ↗](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12481720)→↓
+
+[2Plan the fixHow should  
+it improve?US 11,748,447 B1Granted 2023-09-05Patent PDF ↗](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11748447)→↓
+
+[3MeasureWhat changed  
+after the fix?US 11,868,435 B1Granted 2024-01-09Patent PDF ↗](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11868435)↓↓
+
+[4Targeted synthesisHow do we make  
+the data we need?US 12,839,154 B2Granted 2026-12-22Patent PDF ↗](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12839154)←↓
+
+[5Validate and evaluateIs the new data  
+fit for use?US 12,839,060 B2Granted 2026-12-22Patent PDF ↗](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12839060)←↓
+
+**↺ Diagnose again**Repeat quality control  
+for new data and new tasks
+
+↑↓
+
+__Three earlier patents__Two patents granted in December 2026
+
 ## Finding where the data is clustered
 
 Without anyone looking at photos one by one, if you represent the features of many photos as points, similar data ends up close together. The difference between dense and sparse areas of points is a clue for checking whether the data is skewed toward particular conditions.
@@ -29,6 +57,9 @@ Without anyone looking at photos one by one, if you represent the features of ma
 Pebblous's US 12,481,720 protects a technology that uses, among other things, the density of data points obtained in two spaces to provide quality indicators and visual diagnostic information. It is the starting point for understanding the current state of the data.
 
 Claim 1 is written as a computing device that does this work. It extracts features of the data from a layer of a trained model to build a point set in each of two embedding spaces, and uses a third model to obtain a density-related property of the points in each point set. From the two properties it calculates an indicator of data quality, and outputs it as diagnostic information together with an Image of Data, a visual rendering of the point sets. It was granted on November 25, 2025.
+
+![US 12,481,720 Fig. 12: dashed circles compare the neighbour density around two points](../ko/image/US12481720-Fig12.png)
+*▲ US 12,481,720 B2, Fig. 12. Original drawing comparing local density around data points · [Granted patent PDF (USPTO)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12481720)*
 
 ## Finding how the data should be improved
 
@@ -38,6 +69,9 @@ The first U.S. patent, US 11,748,447, protects a method that adjusts the distrib
 
 Following claim 1, it goes like this. A first model turns each data item into a point in an embedding space, and a second model moves those points onto a manifold in another space based on the similarity between them. A distribution-related property is adjusted there, and when the result is mapped back to the original space, a modified point set appears that contains points that did not exist before. A rendering of this point set is the Modified Image of Data (MIOD). It was filed on August 29, 2022, and granted on September 5, 2023.
 
+![US 11,748,447 Fig. 17: the original distribution on the left and the adjusted one with new points on the right](../ko/image/US11748447-Fig17.png)
+*▲ US 11,748,447 B1, Fig. 17. Example of adjusting the distribution of data points · [Granted patent PDF (USPTO)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11748447)*
+
 ## Comparing before and after
 
 Having worked on the data does not let you conclude that its quality actually improved. You have to compare what changed between the data before and after.
@@ -46,6 +80,9 @@ US 11,868,435 protects a technology that compares, among other things, the distr
 
 Claim 1 involves three models. The first model turns the data into a point set, and the second adjusts the distribution to produce a modified point set. The third model obtains a distribution property from the original point set and from the modified point set, and confirms that the two values differ. The arrangement makes it possible to see, as a value, whether the improvement actually changed the distribution. It was granted on January 9, 2024.
 
+![US 11,868,435 Fig. 28: the original Image of Data (IOD) beside the Modified Image of Data (MIOD)](../ko/image/US11868435-Fig28.png)
+*▲ US 11,868,435 B1, Fig. 28. The original Image of Data (IOD) shown beside the Modified Image of Data (MIOD) · [Granted patent PDF (USPTO)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11868435)*
+
 ## Generating exactly the data that is missing
 
 If a factory defect inspection AI lacks images taken in dim lighting or from certain angles, producing thousands more photos of normal products, which were already plentiful, may not help much. You need to create data for the conditions that are needed.
@@ -53,6 +90,9 @@ If a factory defect inspection AI lacks images taken in dim lighting or from cer
 The newly granted US 12,839,154 is a technology that diagnoses the data distribution to find regions of low point density, identifies the characteristics of the data needed there, and asks a generative model to synthesize it. It is the core of the targeted synthetic data that Pebblous has been pursuing. What matters is that the diagnosis result becomes the starting point for generating data.
 
 The key to claim 1 is the order of steps. First, a trained model extracts features of the data to build a point set, and the distribution is analyzed to mark, in diagnostic data, target regions where point density is at or below a set threshold. Next, based on the diagnostic data, the properties of the data to be generated are determined and a generation request (prompt) is composed. This request asks for data in the target region the diagnosis pointed to. Finally, the request is fed to a generative model to obtain synthetic data. It was filed as a continuation-in-part on November 16, 2023, published as US 2024/0086493 A1 on March 14, 2024, and granted on December 22, 2026.
+
+![US 12,839,154 Fig. 68: data mapped to points, a sparse region found, and synthetic data generated from a prompt](../ko/image/US12839154-Fig68.png)
+*▲ US 12,839,154 B2, Fig. 68. Original drawing of mapping data to points and generating data aimed at a sparse region · [Granted patent PDF (USPTO)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12839154)*
 
 ## Synthetic data gets checked too
 
@@ -63,6 +103,9 @@ The other new patent, US 12,839,060, generates synthetic data from a user's natu
 In claim 1, evaluation is described at as much length as generation. The user asks in natural language for data to evaluate a target AI model and supplies reference data with the request. A preprocessing engine uses a natural language processing engine and a multimodal engine to analyze the relationship between the request and the reference data and builds a generation request, and a generative model produces synthetic data. Next, the request is converted into a query in a set format to load the target model and an evaluation model from a model repository. The evaluation model takes the synthetic data and the reference data and returns a quality result. If both a homogeneity-improvement criterion and a bias-reduction criterion are met, the synthetic data is designated as evaluation data for the target model; if either is not met, the data is adjusted or generated again. The last step is feeding the designated evaluation data to the target model to obtain a performance result.
 
 Here, the synthetic data serves as data for evaluating the target model. This patent should not be read as a guarantee that it raises training performance. It was filed on June 17, 2024, and granted on December 22, 2026.
+
+![US 12,839,060 Fig. 13: six-step flowchart from request to prompt, synthetic data, evaluation model result and output](../ko/image/US12839060-Fig13.png)
+*▲ US 12,839,060 B2, Fig. 13. Flow from a user request and reference data to synthetic data and an evaluation-model result · [Granted patent PDF (USPTO)](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12839060)*
 
 ## From filing to grant: how the five patents relate
 
@@ -80,9 +123,9 @@ The five patents are not five independent branches. Four belong to a family that
 | 2023-09-05 | US 11,748,447 B1 granted |
 | 2023-11-16 | Continuation (18/511,617) and continuation-in-part (18/511,600) |
 | 2024-01-09 | US 11,868,435 B1 granted |
-| 2024-03-14 | Applications published as US 2024/0086494 A1 and US 2024/0086493 A1 |
+| 2024-03-14 | Applications published as US 2024/0086494 A1 (18/511,617) and US 2024/0086493 A1 (18/511,600) |
 | 2024-06-17 | Synthetic data generation and evaluation application filed (18/745,954) |
-| 2024-12-26 | Application published as US 2024/0427762 A1 |
+| 2024-12-26 | Application published as US 2024/0427762 A1 (18/745,954) |
 | 2025-11-25 | US 12,481,720 B2 granted |
 | 2026-12-22 | US 12,839,154 B2 and US 12,839,060 B2 granted |
 
