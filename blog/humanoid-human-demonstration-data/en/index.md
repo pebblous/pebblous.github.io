@@ -14,7 +14,7 @@ _Human work video complements robot data; the factory-floor opportunity lies in 
 ## Executive Summary
 
 > [!callout]
-> NVIDIA disclosed that it pretrained GR00T 2 on 402,730 hours of first-person human work video, and Figure said that when outside suppliers could not meet its requirements, it built its own collection network and paid contributors $15 million. Human video captures the order of a task and the variety of environments broadly, but it does not directly observe contact forces or robot commands, so it is used alongside handheld-gripper demonstrations and real-robot teleoperation data. In the GR00T 2 experiments, the real robot's average task progress rose from 50% to 70% under the condition that used all of the human video, and this metric is distinct from completion success rate. On the factory floor, demonstrations can be inspected in five layers (rights and permitted use, source quality, task coverage, human-to-robot mapping, and training utility), and the place to start is a paid pilot that can be inspected in one process on one robot.
+> NVIDIA disclosed that it pretrained GR00T 2 on 402,730 hours of first-person human work video, and Figure said that when outside suppliers could not meet its requirements, it built its own collection network and had paid contributors $15 million as of its August 25 announcement. Human video captures the order of a task and the variety of environments broadly, but it does not directly observe contact forces or robot commands, so it is used alongside handheld-gripper demonstrations and real-robot teleoperation data. In the GR00T 2 experiments, the real robot's average task progress rose from 50% to 70% under the condition that used all of the human video, and this metric is distinct from completion success rate. On the factory floor, demonstrations can be inspected in five layers (rights and permitted use, source quality, task coverage, human-to-robot mapping, and training utility), and the place to start is a paid pilot that can be inspected in one process on one robot.
 
 **Demand for human demonstration data, how to transfer it to robots, and the conditions for inspecting it on the factory floor**  
 As of November 21, 2026 · An in-depth review of public sources
@@ -27,7 +27,7 @@ A part has caught at an angle in the jig. Instead of pushing harder, a skilled w
 - **Human video complements robot data.** Human video broadly captures the order of tasks, the variety of environments, hand movements, and changes in objects. Handheld grippers provide signals closer to robot actions, and teleoperation provides the state and actions of the actual robot. Transfer results for hand manipulation alone do not validate whole-body humanoid tasks that include walking and balance.
 - **The business opportunity on the factory floor lies in finding what is missing where, and filling the gap.** The starting point is process-specific data for which the rights of workers and sites have been confirmed, which covers approved exceptions and recoveries as well as normal work, and whose effect can be verified on a robot. Rather than selling raw video by the hour, it is worth first proposing a paid pilot that can be inspected in one process on one robot.
 
-## 1. Evidence of demand: who trains on it, and who pays for it
+## Evidence of demand: who trains on it, and who pays for it
 
 | Public evidence | What it confirms | What it does not confirm |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Demand splits into three tiers. Foundation model teams collect a wide range of s
 
 With large public datasets available, it is hard to hold a price for ordinary video alone. On the other hand, Figure's decision to collect its own data is also a counterexample to the claim that any video will do. To see where the money goes, you need to distinguish **direct payments, service deliveries, repeat contracts, and customer acceptance** rather than counting public downloads. We do not estimate this market's revenue or growth rate from public cases alone.
 
-## 2. Why four kinds of demonstration should not be treated as the same data
+## Why four kinds of demonstration should not be treated as the same data
 
 | Data type | What you get | What is missing |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ With large public datasets available, it is hard to hold a price for ordinary vi
 
 Simulation is another source. Without filming people, it can vary scenes, objects, material properties, and conditions to create the cases that are in short supply. It is especially good for trying things first when real-world capture is expensive or dangerous. But if the friction, deformable-body, or contact models are wrong, results obtained in the simulator cannot be assumed to reproduce on real hardware. Measured and synthetic sources should be kept apart, and real-robot evaluations should be kept on record. [Original UMI paper](https://arxiv.org/abs/2402.10329) · [Original DROID paper](https://arxiv.org/abs/2403.12945)
 
-## 3. What to look at when comparing public data and research results
+## What to look at when comparing public data and research results
 
 | Case | Scale and content | Interpretation |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ The GR00T 2 researchers varied the proportion of human video used in pretraining
 
 [EgoMimic](https://egomimic.github.io/) aligned the observation and action representations of humans and robots and trained on both data sources together. [HumanPlus](https://arxiv.org/abs/2406.10454) learned low-level control in simulation from human motion, then obtained task-specific data through teleoperation of a real humanoid. [OmniH2O](https://arxiv.org/abs/2406.08858) likewise retargets human motion to fit the robot's constraints and handles whole-body control separately. The evidence for a task of picking up a part by hand should be kept separate from the evidence for doing the same job while walking up to it and supporting the body.
 
-## 4. An inspection spec for human demonstrations in manufacturing
+## An inspection spec for human demonstrations in manufacturing
 
 Before pressing the record button, agree on what a "good demonstration" means. For example, for **a task at one workbench of picking up a part, orienting it, and inserting it into a jig**, cover not only normal execution but also flipped orientation, partial occlusion, permitted retries, and calling for a worker. Do not deliberately trigger dangerous failures on real production equipment; substitute an isolated mock workbench or simulation, and record that you did so.
 
@@ -84,7 +84,7 @@ Before pressing the record button, agree on what a "good demonstration" means. F
 
 [ISO/IEC 5259-2](https://www.iso.org/standard/81860.html) is a basis for measuring and reporting data quality characteristics. The robot mapping, timing tolerances, and transfer-effect checks proposed here are task-specific validation requirements. We do not present them as pass thresholds set by the standard or as the scope of accredited testing.
 
-## 5. If you start a pilot in one process
+## If you start a pilot in one process
 
 **What to sell.** To manufacturing sites, propose a process data package that can judge task steps and exceptions; to robot teams, a set of demonstrations, mappings, and evaluations that can be tried for transfer on a real robot. First confirm who will spend the budget, the robot and gripper configuration, access to site data, and the criteria for accepting results. If there is no data yet, divide responsibility for filming and inspection before promising to collect on someone's behalf.
 
