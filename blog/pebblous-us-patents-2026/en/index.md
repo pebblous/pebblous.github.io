@@ -1,15 +1,15 @@
 ---
-title: Good AI Starts with Good Data
-subtitle: From Data Diagnosis to Targeted Synthesis and Validation: Pebblous
+title: Pebblous
+subtitle: Good AI starts with good data: five patents spanning data diagnosis, targeted synthesis and validation
 date: 2026-12-24
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Good AI Starts with Good Data
+# Pebblous
 
-_From Data Diagnosis to Targeted Synthesis and Validation: Pebblous_
+_Good AI starts with good data: five patents spanning data diagnosis, targeted synthesis and validation_
 
 ## Executive Summary
 
