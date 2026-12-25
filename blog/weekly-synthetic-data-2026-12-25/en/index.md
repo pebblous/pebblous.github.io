@@ -1,5 +1,5 @@
 ---
-title: [Weekly Data Insight] Robotics Startup Persim Labs Unveils Robot Training Grounds Built From Human Video (Week 52) (2026 Week 52)
+title: [Weekly Data Insight] Robotics Startup Persim Labs Unveils Robot Training Grounds Built From Human Video (2026 Week 52)
 subtitle: Persim Labs
 date: 2026-12-25
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# [Weekly Data Insight] Robotics Startup Persim Labs Unveils Robot Training Grounds Built From Human Video (Week 52) (2026 Week 52)
+# [Weekly Data Insight] Robotics Startup Persim Labs Unveils Robot Training Grounds Built From Human Video (2026 Week 52)
 
 _Persim Labs_
 
