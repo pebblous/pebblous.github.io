@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIC-IDS2017 타임스탬프 누출 분석 — NTLFlowLyzer 결함과 데이터 6종 감사 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="공개 침입 탐지 데이터 6종을 감사한 논문에 따르면 BCCC가 배포한 4종은 통신 기록 38~75%에 패킷의 절대 시각을 품고 있었습니다. 결함만 고치자 처음 보는 공격의 탐지율이 한 데이터는 58.6%에서 13.7%로 내려가고, 다른 데이터는 23.6%에서 93.7%로 올라갔습니다.">
+    <meta name="keywords" content="CIC-IDS2017, NTLFlowLyzer, BCCC-CIC-IDS2017, 타임스탬프 누출, 데이터 누출, 침입 탐지 데이터셋, 흐름 기반 침입 탐지, IAT, 미지 공격 탐지, 데이터셋 감사, ISO/IEC 5259-2, 데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="CIC-IDS2017">
+    <meta name="pb-search-keyword-forms" content="CIC-IDS2017|NTLFlowLyzer">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="해킹 탐지 데이터 CIC-IDS2017, 지운 시각이 다른 열로 누출">
+    <meta property="og:description" content="흐름 측정 도구 NTLFlowLyzer가 패킷이 하나뿐인 방향의 시간 간격 칸에 패킷의 절대 시각을 적었다. BCCC 데이터 4종의 통신 기록 38~75%가 영향을 받았고, 결함 유무에 따라 미지 공격 탐지율이 데이터마다 반대 방향으로 움직였다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="침입 탐지 데이터 CIC-IDS2017 타임스탬프 누출 논문 분석">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2026-12-26">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="해킹 탐지 데이터 CIC-IDS2017, 지운 시각이 다른 열로 누출">
+    <meta name="twitter:description" content="BCCC 침입 탐지 데이터 4종의 통신 기록 38~75%에 패킷 시각이 남아 있었다. 결함만 고치면 미지 공격 탐지율이 58.6%→13.7%, 23.6%→93.7%로 데이터마다 반대로 움직인다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/image/index.png">
+    <meta name="twitter:image:alt" content="침입 탐지 데이터 CIC-IDS2017 타임스탬프 누출 논문 분석">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact">
+    <meta name="citation_author" content="Hasan, Kamrul">
+    <meta name="citation_publication_date" content="2026/12/23">
+    <meta name="citation_arxiv_id" content="2612.39747">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    <style>
+        .ids-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .ids-table th, .ids-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: center; vertical-align: top; }
+        .ids-table th:first-child, .ids-table td:first-child { text-align: left; }
+        .ids-table td.ids-left { text-align: left; }
+        .ids-table thead th { font-weight: 700; }
+        .ids-table .ids-hi { color: #F86825; font-weight: 700; }
+    </style>
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#channels" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 시각이 특징값에 닿는 다섯 경로</a></li>
+                    <li><a href="#mechanism" class="block pl-4 themeable-toc-link transition-colors duration-200">2. NTLFlowLyzer의 IAT 결함</a></li>
+                    <li><a href="#audit" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 공개 데이터 6종 감사</a></li>
+                    <li><a href="#impact" class="block pl-4 themeable-toc-link transition-colors duration-200">4. 미지 공격 탐지율의 변화</a></li>
+                    <li><a href="#root-cause" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 패킷 재추출로 확인한 원인</a></li>
+                    <li><a href="#schedule" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 고친 뒤에도 남는 캡처 일정</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">7. ISO/IEC 5259-2 대응</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">데이터 품질 연재</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            침입 탐지 연구에 널리 쓰이는 CIC-IDS2017 계열 공개 데이터에서 타임스탬프 열을 지워도 패킷의 캡처 시각이 다른 특징값에 그대로 남아 있다는 감사 결과가 나왔다. 미국 그랜드밸리주립대의 Kamrul Hasan은 12월 23일 arXiv에 올린 논문 「<a href="https://arxiv.org/abs/2612.39747" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact</a>」에서 공개 데이터 6종을 점검했다. 원인은 통신 기록을 특징값 표로 바꾸는 흐름 측정 도구 NTLFlowLyzer다. 한 방향에 패킷이 하나뿐이면 이 도구는 '패킷 사이 시간 간격(IAT)' 칸에 그 패킷의 절대 시각을 적는다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            논문에 따르면 캐나다 BCCC 연구소가 이 도구로 만들어 배포한 데이터 4종은 통신 기록(흐름)의 38~75%가 이 결함의 영향을 받았다. 같은 데이터 분할과 같은 모델에서 결함만 고치자, 훈련에 없던 공격을 잡아내는 비율(오탐 1% 기준)은 BCCC-CIC-IDS2017에서 58.6%가 13.7%로 내려갔고 cPacket-IDS-2026에서는 23.6%가 93.7%로 올라갔다. 저자는 숨은 시각 정보가 성적을 부풀리기도 하고 깎기도 한다는 점을 들어, 공개된 결과는 보정이 아니라 재실험으로만 바로잡을 수 있다고 적었다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            결함을 고쳐도 문제가 다 풀리지는 않았다. 공격마다 정해진 시간대에 캡처된 탓에, 고친 뒤에도 6종 가운데 4종에서 공격 시간대의 정상 트래픽이 다른 시간대의 정상 트래픽과 구별됐다. NTLFlowLyzer 기반 데이터로 탐지 실험을 한 논문 25편 가운데 IAT 열을 뺐다고 밝힌 논문은 없었다. 이 결함은 핀란드 오울루대의 다른 연구자가 먼저 독립적으로 보고했고, 두 연구자는 12월 23일 도구 관리자에게 함께 알렸다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="channels" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">CIC-IDS2017 계열 데이터, 타임스탬프 열 삭제가 막는 경로는 다섯 중 하나</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        흐름 기반 침입 탐지 데이터는 패킷 캡처를 흐름 단위로 묶어 한 줄씩 기록한다. 한 줄에는 출발지·목적지 주소, 시작 시각, 그리고 패킷 수·바이트 수·패킷 사이 시간 간격 같은 통계 특징이 수십 개 들어간다. 연구자들은 보통 주소·포트 같은 식별자와 타임스탬프 열을 지운 뒤 나머지 특징으로 탐지 모델을 학습한다. 공격이 특정 날짜·시간대에 몰려 캡처되기 때문에, 시각이 남아 있으면 모델이 공격의 성질 대신 캡처 시점을 외울 수 있어서다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Hasan의 논문은 시각 정보가 특징값에 닿는 경로를 다섯 갈래(T1~T5)로 나눴다. 아래 표는 논문 표 2의 분류를 옮긴 것이다. 식별자·타임스탬프 열을 지우는 통상의 정제로 걸러지는 것은 T1뿐이다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>경로</th><th>논문의 이름</th><th>예</th><th>열 삭제로 제거되나</th><th>점검 방법</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>T1</td><td class="ids-left">명시적 시각</td><td class="ids-left">타임스탬프 열, 흐름 시작·종료 시각</td><td>제거됨</td><td class="ids-left">열 이름 필터</td></tr>
+                                <tr><td>T2</td><td class="ids-left">센티널 누출</td><td class="ids-left">패킷이 하나뿐인 방향의 IAT 칸에 절대 시각이 기록됨</td><td class="ids-hi">제거 안 됨</td><td class="ids-left">모든 수치 열에서 유닉스 시각 범위 값 탐색</td></tr>
+                                <tr><td>T3</td><td class="ids-left">단조 대리값</td><td class="ids-left">행 번호, IP ID, TCP 타임스탬프 옵션처럼 시간에 따라 커지는 값</td><td>제거 안 됨</td><td class="ids-left">캡처 시각과의 상관</td></tr>
+                                <tr><td>T4</td><td class="ids-left">일정 교란</td><td class="ids-left">공격마다 정해진 시간대에 캡처돼 그 시간대 정상 트래픽의 성격이 달라짐</td><td>지울 열 없음</td><td class="ids-left">공격 시간대 안팎의 정상 트래픽 비교</td></tr>
+                                <tr><td>T5</td><td class="ids-left">분할 유도</td><td class="ids-left">무작위 분할이 같은 공격 세션의 인접 흐름을 훈련·시험에 나눠 넣음</td><td>분할 문제</td><td class="ids-left">시간 블록 분할과 비교</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">출처: Hasan(arXiv:2612.39747) 표 2. 우리말 이름은 페블러스가 옮겼다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문이 새로 짚은 결함은 T2다. 흐름 측정 도구가 시간 간격을 계산할 수 없는 자리에 간격 대신 절대 시각을 채워 넣는 경우다. 열 이름이 'IAT 평균'이나 'IAT 최댓값'이라 이름으로 거르는 점검에는 걸리지 않는다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="mechanism" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">NTLFlowLyzer, 패킷 하나뿐인 방향의 시간 간격 칸에 절대 시각 기록</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        NTLFlowLyzer는 BCCC가 공개한 흐름 측정 도구다. 패킷 사이 시간 간격(inter-arrival time, IAT)은 연속한 두 패킷의 시각 차이로 계산한다. 논문에 따르면 이 계산을 맡은 보조 함수는 받은 패킷이 하나뿐일 때 차이 목록 대신 패킷 목록을 그대로 돌려준다. 그 결과 IAT 통계 칸에 패킷의 UTC 유닉스 시각, 곧 1970년 1월 1일부터 센 초 단위의 10자리 숫자가 들어간다. 정상적인 IAT 값은 대개 1초 미만이다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 300" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#fff)">
+                            <style>text { font-family: 'Pretendard', sans-serif; }</style>
+                            <line x1="330" y1="15" x2="330" y2="270" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4,4"/>
+                            <text x="165" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)">정상 — 패킷 2개 이상</text>
+                            <text x="495" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#F86825">결함 — 패킷 1개뿐</text>
+
+                            <line x1="50" y1="110" x2="280" y2="110" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <circle cx="100" cy="110" r="5" fill="var(--text-secondary)"/>
+                            <circle cx="230" cy="110" r="5" fill="var(--text-secondary)"/>
+                            <text x="100" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t1</text>
+                            <text x="230" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t2</text>
+                            <text x="165" y="140" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Δt(시간 간격)</text>
+                            <line x1="165" y1="110" x2="165" y2="163" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3,3"/>
+                            <rect x="115" y="165" width="100" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="165" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary)">IAT 칸</text>
+                            <text x="165" y="198" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text-secondary)">0.004</text>
+                            <text x="165" y="245" text-anchor="middle" font-size="11" fill="var(--text-secondary)">정상 간격(초 단위)</text>
+
+                            <line x1="380" y1="110" x2="610" y2="110" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <circle cx="495" cy="110" r="5" fill="#F86825"/>
+                            <text x="495" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t1</text>
+                            <text x="495" y="130" text-anchor="middle" font-size="11" fill="var(--text-secondary)">패킷 1개 →</text>
+                            <text x="495" y="145" text-anchor="middle" font-size="11" fill="var(--text-secondary)">보조 함수가 패킷 자체를 반환</text>
+                            <line x1="495" y1="110" x2="495" y2="163" stroke="#F86825" stroke-width="1" stroke-dasharray="3,3"/>
+                            <rect x="425" y="165" width="140" height="55" rx="8" fill="none" stroke="#F86825" stroke-width="2"/>
+                            <text x="495" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary)">IAT 칸</text>
+                            <text x="495" y="198" text-anchor="middle" font-size="15" font-weight="700" fill="#F86825">1499093726</text>
+                            <text x="495" y="245" text-anchor="middle" font-size="11" fill="var(--text-secondary)">UTC 유닉스 시각(10자리)</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ 페블러스 원본 도식 — NTLFlowLyzer가 패킷이 하나뿐인 방향의 IAT 칸에 패킷의 절대 시각을 적는 과정(논문 2절 설명 재해석)</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        영향을 받는 열은 정방향·역방향·전체 패킷 IAT의 평균·최솟값·최댓값·중앙값·최빈값·합계다. 논문 3절은 이를 18개 열로 세지만, 데이터셋별 수리 실험을 다룬 다른 절에서는 15개·26개처럼 데이터셋마다 다른 개수를 적었다. 저자는 2026년 5월 시점의 최신 커밋에도 이 코드가 그대로 있었다고 밝혔다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        패킷이 하나뿐인 방향은 드물지 않다. 포트 스캔 탐침, 응답 없는 SYN 패킷, 그리고 TCP 연결 종료의 마지막 ACK가 별도 흐름으로 떨어져 나간 경우가 모두 여기에 해당한다. 마지막 경우는 NTLFlowLyzer의 또 다른 흐름 분할 문제로, 아래 5절에 나오는 오울루대 연구자의 도구 flowlint가 보고했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        시간대 차이도 점검을 어렵게 한다. 누출된 값은 UTC인데 같은 파일의 타임스탬프 열은 추출한 컴퓨터의 현지 시각(토론토)으로 적혀 있어, 두 값은 정수 시간만큼 어긋난다. 논문에 따르면 IoT-Bot-2024의 정상·Mirai 파일은 5시간, Gafgyt 파일은 4시간 차이가 났다. 타임스탬프 열과 상수 하나만큼 차이 나는 열을 찾는 점검은 서머타임에 따라 차이가 바뀌는 부분을 놓친다. 저자의 점검 도구는 1시간의 추가 오차를 허용해 이 부분까지 잡는다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="audit" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">BCCC 배포 데이터 4종 모두 결함 확인, 통신 기록 38~75%에 영향</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 흐름 측정 도구가 서로 다른 공개 릴리스 6종을 감사했다. BCCC가 NTLFlowLyzer로 만든 4종, 원조 측정 도구 CICFlowMeter로 만든 CSE-CIC-IDS2018, 상용 도구 nProbe로 만든 NF-UNSW-NB15-v3다. 아래 표의 누출 비율은 T2 결함이 들어간 흐름의 비율이다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>릴리스</th><th>흐름 측정 도구</th><th>흐름 수</th><th>캡처 기간</th><th>T2 누출 흐름 비율</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>BCCC-CIC-IDS2017</td><td>NTLFlowLyzer</td><td>244만</td><td>2017-07-03~07</td><td class="ids-hi">38.5%</td></tr>
+                                <tr><td>Cloud-DDoS-2024</td><td>NTLFlowLyzer</td><td>70만</td><td>2023-12-14~19</td><td class="ids-hi">69%</td></tr>
+                                <tr><td>cPacket-IDS-2026</td><td>NTLFlowLyzer 규칙을 따르는 변형</td><td>1억 6,100만</td><td>2025-09-15~10-02</td><td class="ids-hi">67.8%(공격 흐름 95%)</td></tr>
+                                <tr><td>IoT-Bot-2024</td><td>NTLFlowLyzer</td><td>1억 600만</td><td>2018-07~2019-09</td><td class="ids-hi">74.5%</td></tr>
+                                <tr><td>CSE-CIC-IDS2018</td><td>CICFlowMeter</td><td>1,620만</td><td>2018-02-14~03-02</td><td>0%</td></tr>
+                                <tr><td>NF-UNSW-NB15-v3</td><td>nProbe</td><td>237만</td><td>2015-01-22, 02-17~18</td><td>0%(T1 해당)</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">출처: Hasan(arXiv:2612.39747) 표 1과 5절. Cloud-DDoS-2024는 5절 수치(의심 흐름 제외)이고, 의심 흐름을 넣은 표 5에서는 65.4%다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        누출 비율은 한 데이터 안에서도 고르지 않다. 논문 5절에 따르면 IoT-Bot-2024에서는 정상 파일 흐름의 89%, Gafgyt 흐름의 100%, Mirai 흐름의 69%가 누출됐다. cPacket-IDS-2026은 공격 흐름의 95%가 누출돼 전체 비율 67.8%보다 훨씬 높았다. 이 데이터는 흐름 측정 도구를 'NetFlowLyzer'로 표기하지만, 저자는 열 구성과 패킷 하나짜리 처리 규칙을 근거로 NTLFlowLyzer 계열이라고 판단했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        BCCC-CIC-IDS2017은 캐나다 사이버보안연구소(CIC)가 2017년 공개한 CIC-IDS2017의 원본 패킷을 BCCC가 NTLFlowLyzer로 다시 추출한 판이다. 논문에 따르면 이 데이터에서 결함이 든 IAT 열 12개만으로 모델을 학습하면 오탐 1%에서 공격의 97%를 잡는다. 같은 열에서 유닉스 시각 값만 0으로 바꾸면 그 비율은 76%로 내려간다. 차이 21점은 시각 값에서 나온다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        결함이 없는 두 데이터에도 다른 경로가 있었다. NF-UNSW-NB15-v3에는 흐름 시작·종료 시각을 밀리초로 적은 FLOW_START_MILLISECONDS·FLOW_END_MILLISECONDS 열이 있는데, 논문은 흔히 쓰는 열 이름 필터가 이 두 열을 놓친다고 지적했다. CSE-CIC-IDS2018은 T2 결함이 없지만 6절의 캡처 일정 문제에서 다시 나온다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 표 1에는 공격을 언제 캡처했는지도 적혀 있다. Cloud-DDoS-2024는 시나리오 17개를 이틀에 나눠 30분씩, BCCC-CIC-IDS2017은 공격마다 대개 1.5시간 이내(봇넷은 7시간)를 나흘에 나눠 캡처했다. cPacket-IDS-2026의 공격 라벨 23개는 9월 22~30일에 0.3~5시간씩 실행됐고, IoT-Bot-2024는 Mirai를 12~3월에, Gafgyt를 9월의 하루에 모았다. CSE-CIC-IDS2018도 공격 대부분이 열흘 가운데 하루의 한 시간대에 몰려 있다. NF-UNSW-NB15-v3만 달랐다. 트래픽 생성기가 공격 아홉 종류를 두 캡처 세션 내내 섞어 넣어서, 논문은 이 데이터에서는 시각이 공격 종류를 거의 알려 주지 않는다고 적었다. 이 일정표는 4절과 6절에서 다시 쓰인다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="impact" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">결함만 고친 재실험, BCCC-CIC-IDS2017은 하락·cPacket-IDS-2026은 상승</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문의 핵심 실험은 같은 분할과 같은 모델에서 IAT 특징을 공개된 그대로 쓴 경우와 결함만 고친 경우(유닉스 시각 값을 0으로)를 비교한 것이다. 평가는 공격 계열이나 공격 도구 하나를 훈련에서 통째로 빼고, 시험에서 그 공격을 얼마나 잡는지 보는 방식이다. 처음 보는 공격에 대한 일반화를 측정하는 설정이다. 지표는 정상 트래픽 오탐을 1%로 고정했을 때의 탐지율이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        아래 표는 누출 릴리스 4종의 결과다. 세 곳에서는 누출이 성적을 부풀렸고, cPacket-IDS-2026 한 곳에서는 깎았다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>릴리스</th><th>모델</th><th>공개 그대로(누출)</th><th>결함 수리 후</th><th>누출이 만든 차이</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>BCCC-CIC-IDS2017</td><td>XGBoost</td><td>58.6%</td><td>13.7%</td><td class="ids-hi">+44.9점 부풀림</td></tr>
+                                <tr><td>Cloud-DDoS-2024</td><td>XGBoost</td><td>85.2%</td><td>61.3%</td><td class="ids-hi">+23.9점 부풀림</td></tr>
+                                <tr><td>cPacket-IDS-2026</td><td>XGBoost</td><td>23.6%</td><td>93.7%</td><td class="ids-hi">−70.1점 깎음</td></tr>
+                                <tr><td>IoT-Bot-2024(Mirai 제외 학습)</td><td>랜덤 포레스트</td><td>30.3%</td><td>11.6%</td><td>+18.7점 부풀림</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">출처: Hasan(arXiv:2612.39747) 6절, 표 4·8. 오탐 1%에서의 탐지율. 처음 셋은 제외한 공격 계열·도구별 평균. IoT-Bot-2024에서 XGBoost는 22.2%→22.0%로 거의 변하지 않았다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        방향이 갈린 이유를 저자는 캡처 일정에서 찾는다. 훈련에서 뺀 공격이 다른 공격들의 캡처 기간 안에 있으면, 트리 모델은 '그 시간대면 공격'이라는 규칙을 배워 성적이 오른다. 뺀 공격이 따로 떨어진 시간대에 캡처됐으면 모델은 '훈련 공격 시간대 밖이면 정상'으로 배워 성적이 떨어진다. 논문에 따르면 BCCC-CIC-IDS2017에서는 뺀 공격 계열이 훈련 공격 기간의 다른 요일에 흩어져 있었고, cPacket-IDS-2026에서는 공격 도구가 거의 모두 각자의 시간대에서 실행됐다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Cloud-DDoS-2024에서 Bypass 공격 계열을 통째로 뺀 실험은 차이가 가장 크다. 공개 그대로의 데이터에서 XGBoost는 이 공격의 99.0%를 잡았지만, 결함을 고친 데이터에서는 4.3%에 그쳤다. 논문은 Bypass가 정상 트래픽과 꽤 잘 갈리는 공격(단독으로 AUROC 0.95 이상인 특징이 10개)인데도, 훈련 공격들과 성질이 달라 모델이 공격의 특징 대신 시점을 배웠다고 설명했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        모델끼리의 순위도 바뀐다. Cloud-DDoS-2024의 미지 공격 탐지에서 XGBoost는 누출이 있을 때 로지스틱 회귀보다 33점 앞섰고, 결함을 고치면 차이가 9점으로 줄었다. 신경망 계열(MLP, FT-Transformer)은 입력을 분위수로 변환할 때만 누출을 학습해 각각 22.6점, 28.3점 올랐다. 10자리 유닉스 시각이 원래 값 그대로 들어가면 신경망이 쓰기 어렵지만, 순위로 바꾸면 쓸 수 있는 신호가 된다. 저자는 '트리 모델은 취약하고 신경망은 안전하다'는 판단도 전처리 선택에 달려 있다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        누출의 방향과 크기가 어느 공격을 언제 캡처했는지에 따라 정해지므로, 공개된 숫자 하나에서 원래 값을 계산해 낼 방법은 없다. 저자의 표현으로는 "보정이 아니라 재실험(rerun, not adjust)"이다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="root-cause" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">CIC-IDS2017 금요일 패킷 재추출, 다섯 줄 수정으로 누출 소멸</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 원인을 확인하려고 NTLFlowLyzer의 보조 함수를 '패킷이 두 개 미만이면 빈 목록을 돌려준다'로 바꾼 다섯 줄 패치를 만들었다. 그리고 CIC-IDS2017의 금요일 패킷 캡처 전체(8.8GB)를 수정 전·후 두 빌드로 각각 추출했다. 논문에 따르면 한 빌드에 2~3시간과 메모리 18GB가 들었다. 수정 전 빌드는 공개된 BCCC-CIC-IDS2017 흐름을 그대로 재현했고, 수정 후 빌드는 흐름과 패킷 수가 같으면서 IAT 열 어디에도 유닉스 시각 값이 남지 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        재추출 결과 누출 비율은 라벨보다 통신 방식을 따라갔다. 포트 스캔은 흐름의 99.9%, Ares 봇넷은 84.0%, 정상 트래픽은 35.4%가 누출됐고, LOIC 도구를 쓴 DDoS는 0.1%만 누출됐다. 스캔 탐침과 연결 초기화는 패킷 하나짜리 방향이 많고, LOIC의 HTTP 요청 폭주는 방향마다 패킷이 여럿이다. 저자는 이 결함이 공격이어서 새는 것이 아니라 그 통신 방식이어서 새며, 캡처 일정이 통신 방식과 묶여 있어 시각이 라벨의 대리값이 된다고 설명했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        같은 결함은 다른 연구자가 먼저 찾았다. 핀란드 오울루대의 Pekka Pietikäinen은 12월 8일 arXiv에 올린 논문(arXiv:2612.12931)에서 데이터 점검 도구 flowlint로 특징값 표만 보고 이 결함을 찾아 소스 코드 위치까지 특정했다. Hasan의 논문은 flowlint를 동시 연구로 소개하고, 차이를 탐지기 영향의 측정과 cPacket-IDS-2026·IoT-Bot-2024·Cloud-DDoS-2024 감사에 둔다. flowlint는 탐지 성적에 미치는 영향을 측정하지 않았다. 두 연구자는 12월 23일 NTLFlowLyzer 관리자에게 결함을 함께 신고했다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="schedule" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">결함 수리 뒤에도 6종 중 4종, 공격 시간대 정상 트래픽 구별 가능</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        T2 결함을 고쳐도 공격마다 정해진 시간대에 캡처됐다는 사실은 남는다. 저자는 공격 시간대 안의 정상 트래픽과 밖의 정상 트래픽을 모델이 구별할 수 있는지 측정했다. 결함을 고친 뒤에도 Cloud-DDoS-2024, IoT-Bot-2024, CSE-CIC-IDS2018, NF-UNSW-NB15-v3 네 곳에서 두 정상 트래픽이 구별됐다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        그중 두 곳에서는 탐지 모델이 실제로 이 차이를 이용했다. 논문에 따르면 Cloud-DDoS-2024에서 그래디언트 부스팅은 공격 시간대 안의 정상 흐름 1.65%를 공격으로 잘못 판정했고, 시간대 밖에서는 0.26%였다. IoT-Bot-2024의 시간 블록 분할에서는 공격 시간대 안 정상 흐름의 31%를, 밖은 3.6%를 공격으로 판정했다. 전체 오탐률 하나만 보고하면 이 차이는 드러나지 않는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        BCCC-CIC-IDS2017은 예외였다. 결함이 있는 상태에서 공격 시간대 안팎 정상 트래픽의 구별 점수는 0.81로, 공격이 없는 임의 시간대를 골라 같은 측정을 한 대조값(0.81)과 같았다. 저자는 이 구별이 공격 시간대 특유의 현상이 아니라 T2 결함이 시각 정보를 데이터 전체에 퍼뜨린 결과라고 해석했고, 결함을 고치자 이 데이터에서는 시간대 안팎 오탐 비율이 1에서 벗어나지 않았다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        CSE-CIC-IDS2018에서는 지도 학습 탐지기만 반응했고 비지도 방식인 Isolation Forest는 반응하지 않았다. 저자는 공격 시간대의 정상 트래픽이 이상해서가 아니라 공격과 닮아서 걸린다고 보고, 전신인 CICIDS2017에서 공격 흐름이 정상으로 잘못 표시된 라벨 오류를 보고한 Engelen 외(2021)의 결과와 맞아떨어진다고 적었다. 논문의 결론은 T2 수리는 시험한 범위에서 비용이 들지 않았지만, 캡처 일정 문제는 데이터셋마다 따로 측정해 보고해야 한다는 것이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자는 흐름 CSV 파일에 T1~T5 다섯 점검을 돌려 한 쪽짜리 보고서를 내는 점검 도구와 보고 체크리스트, Cloud-DDoS-2024에 대한 누출 없는 미지 공격 기준선을 <a href="https://github.com/mdkamrulhasan/timestamp-leakage-ids" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">GitHub</a>에 공개했다. 체크리스트는 타임스탬프 열만이 아니라 모든 수치 특징을 유닉스 시각 범위로 훑어 영향받은 흐름 비율을 보고하고, 공격 시간대 안팎의 정상 트래픽 오탐률을 전체 오탐률과 함께 따로 적고, 무작위 분할과 시간 블록 분할의 결과를 나란히 보고하라고 요구한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자가 NTLFlowLyzer 기반 릴리스로 탐지 실험을 한 논문 25편을 읽은 결과, IAT 열을 뺐다고 밝힌 논문은 한 편도 없었다. 6편은 그 열을 유지했다고 명시했고, 1편은 IAT 통계를 자기 모델의 1순위 특징으로 보고했다. 누출 있는 릴리스, IAT 열 유지, 무작위 분할을 모두 갖춘 논문은 7편이었고, 이들 논문이 보고한 대표 정확도는 87~99.99%다. 저자는 어느 논문의 결과가 이 결함 때문이라고 특정할 수는 없다고 선을 그었다.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">NTLFlowLyzer 결함과 ISO/IEC 5259-2 품질 특성</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Hasan의 논문은 머신러닝 데이터 품질 표준 ISO/IEC 5259 시리즈를 언급하지 않는다. 아래 대응은 페블러스가 논문의 결함 정의를 ISO/IEC 5259-2의 품질 특성에 맞대어 본 해석이다. 특성 이름은 페블러스의 <a href="/project/ISO5259/5259-2-cheetsheet-01/ko/" class="text-orange-500 hover:text-orange-400 underline">ISO 5259-2 치트시트</a> 표기를 따랐다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>논문의 경로</th><th>가까운 ISO/IEC 5259-2 특성</th><th>대응 정도</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>T2 센티널 누출</td><td class="ids-left">정확성 · 의미 데이터 정확성(값이 열의 정의와 맞는가)</td><td>직접</td></tr>
+                                <tr><td>T2 센티널 누출</td><td class="ids-left">일관성 · 한 열 안에서 1초 미만 간격과 10자리 시각이 섞임</td><td>부분</td></tr>
+                                <tr><td>T1 명시적 시각</td><td class="ids-left">전용 특성 없음(학습 목적에 맞는 열 선택의 문제)</td><td>없음</td></tr>
+                                <tr><td>T4 일정 교란</td><td class="ids-left">대표성에 가까움(공식 특성과 정확히 맞는 항목 없음)</td><td>느슨함</td></tr>
+                                <tr><td>T5 분할 유도</td><td class="ids-left">데이터 품질 특성보다 평가 설계의 문제</td><td>없음</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">페블러스 해석. Hasan 논문은 ISO/IEC 5259를 다루지 않는다.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 T2를 의미 데이터 정확성 위반의 전형으로 본다. 'IAT'라는 이름과 정의를 가진 열이 패킷이 하나뿐인 행에서는 전혀 다른 양인 절대 시각을 담는다. 열 이름과 문서상 정의를 믿고 점검하면 이 결함은 보이지 않고, 값의 분포를 열어 봐야 보인다. 캡처 일정 문제(T4)는 표준의 특성 목록에 맞는 항목이 없다고 페블러스는 판단한다. 논문도 이를 데이터 값의 오류가 아니라 수집 설계에서 생긴 교란으로 다룬다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스 데이터클리닉은 '열을 지웠으니 정제가 끝났다'는 판정을 그대로 받아들이지 않는다. 이 논문은 그 이유를 수치로 보여 준 사례다. 타임스탬프 열은 지워졌지만 같은 정보가 파생 특징인 IAT 통계를 타고 데이터에 남았고, 그 정보가 탐지 성적을 어느 방향으로 움직일지는 데이터마다 달랐다. 페블러스는 파생 특징이 많은 데이터를 진단할 때 열 이름 대신 값의 범위·분포를 훑고, 지운 열(시각·식별자)을 다른 특징에서 회귀로 되살릴 수 있는지 측정하는 점검이 필요하다고 본다. 저자의 체크리스트 T3 항목도 정상 흐름의 캡처 시각을 특징값으로 회귀해 설명력(R²)을 보고하라고 요구한다.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            논문의 저자·소속·제출일, 다섯 경로 분류, 릴리스별 누출 비율, 미지 공격 탐지율, Bypass 실험, 모델 간 격차, 재추출 결과, 라벨별 누출률, 공격 시간대 안팎 오탐률, 25편 점검 결과는 arXiv 초록 페이지와 HTML 본문(v1)에서 확인했다. 릴리스별 흐름 수와 캡처 기간은 논문 표 1에서 옮겼다. 논문은 공격 시간대 안팎 오탐의 배수를 Cloud-DDoS-2024 6.8배, IoT-Bot-2024 22.8배로 적었지만, 같은 문장에 적힌 비율(1.65%·0.26%, 31%·3.6%)로 다시 계산하면 약 6.3배와 8.6배가 나와 이 기사는 비율만 옮겼다. 영향받는 IAT 열의 개수도 절마다 18·15·26개로 다르게 적혀 있다. 논문은 압축판이 별도로 심사 중인 확장판이고, 동료 심사를 거치지 않았다. ISO/IEC 5259-2 대응과 진단 점검에 관한 서술은 페블러스의 해석이다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">데이터 품질 연재</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 기사는 페블러스 <a href="/series/data-quality/ko/" class="text-orange-500 hover:text-orange-400 underline">데이터 품질 연재</a>의 논문 갈래(DQ-2)다. 같은 갈래의 직전 기사 「<a href="/blog/ms1mv3-face-recognition-training-data-audit/ko/" class="text-orange-500 hover:text-orange-400 underline">얼굴 인식 데이터 MS1MV3, 중복 지워 학습 23.7% 단축</a>」은 한 번 정제된 공개 데이터에 남은 결함을 고쳤을 때 학습이 얼마나 달라지는지 측정한 논문을 다뤘다. 보안 데이터를 감사한 앞선 사례로는 「<a href="/blog/vuldqaudit-vulnerability-dataset-quality-audit/ko/" class="text-orange-500 hover:text-orange-400 underline">취약점 데이터셋 감사 VulDQAudit… 실행 검증은 대부분 빈칸</a>」이 있다.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">1차 출처</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Hasan, K. (2026). "<a href="https://arxiv.org/abs/2612.39747" target="_blank" rel="noopener">Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact</a>." arXiv:2612.39747.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Hasan, K. (2026). "<a href="https://github.com/mdkamrulhasan/timestamp-leakage-ids" target="_blank" rel="noopener">timestamp-leakage-ids</a>." GitHub 저장소(점검 도구·패치·실험 스크립트).</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">관련 연구</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">3.</span><span class="ref-body">Pietikäinen, P. (2026). "<a href="https://arxiv.org/abs/2612.12931" target="_blank" rel="noopener">flowlint</a>." arXiv:2612.12931.</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">Engelen, G., Rimmer, V., &amp; Joosen, W. (2021). "Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study." IEEE Security and Privacy Workshops.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">페블러스 관련 자료</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">5.</span><span class="ref-body">페블러스. "<a href="/project/ISO5259/5259-2-cheetsheet-01/ko/">ISO 5259-2 데이터 품질 치트시트: AI 품질 지표</a>." 페블러스 블로그.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-25T11:06:05.258Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-25T11:17:27.003Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1798196765258-hxfo5i",
+                "version": "0.1.0",
+                "sha": "9d527be94178f82cce384fed6ee18f45de817747",
+                "builtAt": "2026-12-25T08:46:00.998Z"
+              },
+              "recordedAt": "2026-12-25T11:28:34.924Z"
+            },
+            mainTitle: "해킹 탐지 데이터 CIC-IDS2017, 지운 시각이 다른 열로 누출",
+            subtitle: "NTLFlowLyzer 결함으로 통신 기록 38~75%에 시각이 남아, 새 공격 탐지 성적이 데이터마다 부풀거나 꺾인다",
+            pageTitle: "CIC-IDS2017 타임스탬프 누출 분석 — NTLFlowLyzer 결함과 데이터 6종 감사 | 페블러스",
+            category: "tech",
+            publishDate: "2026-12-26",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/",
+            tags: ["CIC-IDS2017", "NTLFlowLyzer", "데이터 누출", "침입 탐지", "데이터셋 감사", "ISO/IEC 5259-2", "데이터 품질", "BCCC"],
+            faqs: [
+                {
+                    question: "CIC-IDS2017은 무엇인가?",
+                    answer: "캐나다 사이버보안연구소(CIC)가 2017년 7월 닷새 동안 실험망에서 정상 트래픽과 여러 공격을 캡처해 공개한 침입 탐지 데이터셋이다. 패킷 캡처를 흐름 단위 특징값 표로 바꾼 판이 연구에 널리 쓰인다. BCCC-CIC-IDS2017은 같은 패킷을 BCCC가 NTLFlowLyzer로 다시 추출한 판이다."
+                },
+                {
+                    question: "NTLFlowLyzer의 결함은 정확히 무엇인가?",
+                    answer: "패킷 사이 시간 간격(IAT)을 계산하는 보조 함수가 패킷을 하나만 받으면 시간 차이 대신 패킷 목록을 그대로 돌려준다. 그래서 패킷이 하나뿐인 방향의 IAT 평균·최솟값·최댓값 같은 칸에 그 패킷의 UTC 유닉스 시각이 들어간다. 저자는 2026년 5월 시점 최신 커밋에도 이 코드가 남아 있었다고 밝혔다."
+                },
+                {
+                    question: "타임스탬프 열을 지우면 해결되지 않나?",
+                    answer: "해결되지 않는다. 누출된 시각은 'IAT'라는 이름의 다른 열에 들어 있어 열 이름으로 거르는 정제에 걸리지 않는다. 논문은 모든 수치 열을 유닉스 시각 범위로 훑어 영향받은 흐름 비율을 보고하라고 권한다."
+                },
+                {
+                    question: "어떤 데이터셋이 영향을 받았나?",
+                    answer: "논문이 감사한 6종 가운데 BCCC가 NTLFlowLyzer 계열로 만든 BCCC-CIC-IDS2017(38.5%), Cloud-DDoS-2024(69%), cPacket-IDS-2026(67.8%), IoT-Bot-2024(74.5%)가 해당한다. CICFlowMeter로 만든 CSE-CIC-IDS2018과 nProbe로 만든 NF-UNSW-NB15-v3에는 이 결함이 없었다."
+                },
+                {
+                    question: "결함을 고치면 탐지 성적은 얼마나 바뀌나?",
+                    answer: "오탐 1%에서 처음 보는 공격의 탐지율은 BCCC-CIC-IDS2017(XGBoost)이 58.6%에서 13.7%로 내려가고, cPacket-IDS-2026(XGBoost)은 23.6%에서 93.7%로 올라간다. Cloud-DDoS-2024에서 Bypass 공격을 뺀 실험은 99.0%에서 4.3%로 떨어진다."
+                },
+                {
+                    question: "공개된 논문 결과를 사후에 보정할 수 있나?",
+                    answer: "저자는 할 수 없다고 본다. 누출이 성적을 올리는지 내리는지와 그 크기가 어느 공격을 언제 캡처했는지에 달려 있어, 공개된 숫자 하나에서 원래 값을 계산할 수 없다. 저자의 표현은 '보정이 아니라 재실험'이다."
+                },
+                {
+                    question: "결함을 고치면 시각 문제는 모두 사라지나?",
+                    answer: "아니다. 공격마다 정해진 시간대에 캡처된 데이터에서는 결함을 고친 뒤에도 6종 가운데 4종에서 공격 시간대의 정상 트래픽이 다른 시간대 정상 트래픽과 구별됐다. 저자는 이 캡처 일정 문제를 데이터셋마다 따로 측정해 보고하라고 권한다."
+                },
+                {
+                    question: "같은 결함을 다룬 다른 연구가 있나?",
+                    answer: "핀란드 오울루대 Pekka Pietikäinen의 flowlint(arXiv:2612.12931)가 특징값 표만 보고 같은 결함을 먼저 독립적으로 찾아 소스 코드 위치까지 특정했다. flowlint는 탐지 성적에 미치는 영향은 측정하지 않았다. 두 연구자는 2026년 12월 23일 도구 관리자에게 함께 신고했다."
+                },
+                {
+                    question: "ISO/IEC 5259-2와는 어떻게 대응하나?",
+                    answer: "논문은 ISO/IEC 5259를 언급하지 않는다. 페블러스는 IAT 열이 정의와 다른 양(절대 시각)을 담는 T2 결함을 의미 데이터 정확성 위반으로, 한 열 안에 서로 다른 크기의 값이 섞인 점을 일관성 문제로 해석한다. 캡처 일정 문제에는 맞는 공식 특성이 없다고 본다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
