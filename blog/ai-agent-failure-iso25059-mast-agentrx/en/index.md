@@ -1,5 +1,5 @@
 ---
-title: Why Do AI Agents Fail? A Quality Standard and Two Failure-Diagnosis Studies
+title: Why Do AI Agents Fail? Research Trends and Standards
 subtitle: ISO/IEC 25059
 date: 2026-12-25
 category: tech
@@ -7,14 +7,18 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Why Do AI Agents Fail? A Quality Standard and Two Failure-Diagnosis Studies
+# Why Do AI Agents Fail? Research Trends and Standards
 
 _ISO/IEC 25059_
 
 ## Executive Summary
 
 > [!callout]
-> Researchers at UC Berkeley analyzed 1,642 execution traces from seven multi-agent systems and organized 14 failure modes into three categories: system design issues, inter-agent misalignment and task verification (MAST). The most common failure was repeating a step that had already been completed (15.7%), and the researchers concluded that failures stem more from design and coordination than from model limitations. Microsoft researchers' AgentRx takes a failed execution trace, finds the single step at which the run first became unrecoverable and the single cause behind it, and records the grounds for that judgment in an auditable validation log. ISO/IEC 25059, published in June 2023, set a shared vocabulary for AI system quality characteristics such as user controllability, intervenability, transparency and robustness, but it does not address agents directly. Laid side by side, the three form a sequence: define quality, classify failures, diagnose a single case.
+> Why do AI agents fail? Less because the model falls short than because the design for splitting up work, handing it off and checking it goes wrong. UC Berkeley researchers found 14 failure modes in 1,642 execution traces from seven multi-agent systems and grouped them into three categories: system design issues, inter-agent misalignment and task verification (MAST). The most common failure was redoing work that was already finished (15.7%).
+>
+> A hospital makes the place of each work easy to see. ISO/IEC 25059, published in June 2023, is the definition of what it means to be healthy: it sets a shared vocabulary for AI system quality characteristics such as user controllability, intervenability, transparency and robustness, though it does not address agents directly. MAST is the list of common illnesses. Microsoft researchers' AgentRx is the diagnosis: it reads one failed run like a patient's chart, finds the first step from which the run could not recover and the cause behind it, and keeps the grounds for that judgment in an auditable log.
+>
+> Pebblous reads the three together to put diagnosis before prescription for agents too: ISO/IEC 25059 to define agent quality characteristics, MAST to classify capability defects, and the AgentRx approach as the diagnostic method for Agent Clinic.
 
 ## The Questions Each Work Answers
 

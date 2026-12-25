@@ -1,4 +1,4 @@
-# SNS 홍보 글: AI 에이전트는 왜 실패할까? 품질 표준과 실패 진단 연구 셋
+# SNS 홍보 글: AI 에이전트는 왜 실패하는가? 관련 연구 동향과 표준
 
 > 소스: blog/ai-agent-failure-iso25059-mast-agentrx/ko/index.html
 > 생성일: 2026-12-25
@@ -10,13 +10,15 @@
 
 ## LinkedIn · Facebook (KO)
 
-UC 버클리 연구진이 다중 에이전트 시스템의 실행 기록 1,642건에서 실패 유형 14종을 찾아 세 범주로 정리했다.
+AI 에이전트는 왜 실패하는가? 모델이 모자라서라기보다 일을 나누고, 넘기고, 확인하는 설계가 어긋나서다.
 
-arXiv에 공개된 이 분류(MAST)에서 가장 흔한 실패는 이미 끝낸 단계를 되풀이하는 것으로, 전체의 15.7%를 차지했다. 연구진은 실패의 상당수가 기반 모델의 한계보다 조직 설계와 에이전트 간 조율에서 온다고 결론 냈다. 마이크로소프트 연구진의 AgentRx는 실패한 실행 한 건에서 처음으로 회복하지 못한 단계 하나와 원인 하나를 짚고, 그 판단 근거를 감사 기록으로 남긴다. 이 논문은 EMNLP Findings 2026에 채택됐다.
+UC 버클리 연구진이 다중 에이전트 시스템의 실행 기록 1,642건을 분석하니, 가장 흔한 실패는 이미 끝낸 일을 또 하는 것이었다. 전체의 15.7%다. 연구진은 실패 유형 14종을 설계·조율·검증의 세 범주로 묶고(MAST), 실패가 모델의 한계보다 설계와 조율에서 더 많이 온다고 결론 냈다.
 
-2023년 6월 발간된 국제표준 ISO/IEC 25059는 사용자 통제 가능성·개입 가능성·투명성 같은 AI 시스템 품질의 공통 낱말을 정했지만, 에이전트를 직접 다루지는 않는다. 셋을 겹치면 품질을 정의하고, 실패를 분류하고, 실패한 실행 한 건을 진단하는 순서가 이어진다.
+병원에 빗대면 쉽다. 국제표준 ISO/IEC 25059는 건강하다는 말이 무엇인지 정하는 기준이고, MAST는 흔한 병의 목록이다. 마이크로소프트 연구진의 AgentRx(EMNLP Findings 2026)는 실패한 실행 한 건을 진료 기록처럼 읽어 처음 회복할 수 없게 된 단계와 그 원인을 짚는 진단이다.
 
-다만 AgentRx 연구진은 진단 결과를 보증처럼 믿으면 설명을 과신하게 된다고 스스로 경고한다.
+다만 25059는 에이전트를 직접 다루지 않는다. AgentRx 연구진도 진단을 보증처럼 믿으면 설명을 과신하게 된다고 스스로 경고한다.
+
+진단이 처방보다 먼저다. 페블러스가 세 연구를 Agent Clinic의 진단 방법론 자리에 겹쳐 보는 까닭이다.
 
 ▶ 전문: https://blog.pebblous.ai/blog/ai-agent-failure-iso25059-mast-agentrx/ko/
 #AI에이전트 #MAST #AgentRx #AI품질 #페블러스
@@ -25,15 +27,15 @@ arXiv에 공개된 이 분류(MAST)에서 가장 흔한 실패는 이미 끝낸 
 
 ## LinkedIn · Facebook (EN)
 
-UC Berkeley researchers sorted 1,642 execution traces from seven multi-agent systems into 14 failure modes across three categories.
+Why do AI agents fail? Less because the model falls short than because the design for splitting up work, handing it off and checking it goes wrong.
 
-The taxonomy, called MAST and posted on arXiv, groups failures into system design issues, inter-agent misalignment and task verification. The most common single failure was step repetition, an agent redoing work it had already finished, at 15.7% of the total. The researchers conclude that failures come more from how a system is designed and how its agents coordinate than from the limits of the underlying model.
+UC Berkeley researchers analyzed 1,642 execution traces from multi-agent systems. The most common failure was an agent redoing work it had already finished, at 15.7% of the total. The team sorted 14 failure modes into three categories, design, coordination and verification (MAST), and concluded that failures come more from design and coordination than from the limits of the model.
 
-A Microsoft team works at the scale of a single run. Its AgentRx framework, accepted to EMNLP Findings 2026, finds the first step from which a failed run never recovered, assigns one root-cause category, and records its reasoning in an auditable validation log.
+A hospital makes it simple. ISO/IEC 25059, the international quality model for AI systems, defines what it means to be healthy. MAST is the list of common illnesses. Microsoft's AgentRx, accepted to EMNLP Findings 2026, is the diagnosis: it reads one failed run like a patient's chart and finds the first step from which it never recovered, and why.
 
-ISO/IEC 25059, the international quality model for AI systems published in June 2023, supplies the vocabulary: user controllability, intervenability, transparency, robustness. It does not address agents directly. Read together, the three define quality, classify failures and diagnose one run, in that order.
+Two cautions. ISO/IEC 25059 does not address agents directly. And the AgentRx authors warn that treating a diagnosis as a guarantee invites overconfidence in the explanation.
 
-The AgentRx authors add a caution of their own: treating a diagnosis as a guarantee invites overconfidence in the explanation.
+Diagnosis comes before prescription. That is why Pebblous lays these three works over the diagnostic method of its Agent Clinic.
 
 ▶ Read: https://blog.pebblous.ai/blog/ai-agent-failure-iso25059-mast-agentrx/en/
 #AIAgents #MAST #AgentRx #AIQuality #Pebblous
