@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIC-IDS2017 Timestamp Leaks: Six Datasets Audited | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="An NTLFlowLyzer bug hid packet times in 38–75% of flows in four BCCC intrusion datasets. Fixing it moved unseen-attack detection both ways: 58.6%→13.7%, 23.6%→93.7%.">
+    <meta name="keywords" content="CIC-IDS2017, NTLFlowLyzer, BCCC-CIC-IDS2017, timestamp leakage, data leakage, intrusion detection dataset, flow-based intrusion detection, inter-arrival time, IAT, unseen attack detection, dataset audit, ISO/IEC 5259-2, data quality">
+
+    <!-- Main search keyword -->
+    <meta name="pb-search-keyword" content="CIC-IDS2017">
+    <meta name="pb-search-keyword-forms" content="CIC-IDS2017|NTLFlowLyzer">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Deleted Timestamps Still Leak Into CIC-IDS2017 Intrusion Detection Data">
+    <meta property="og:description" content="The flow meter NTLFlowLyzer writes a packet's absolute time into the inter-arrival-time fields whenever a direction has only one packet. That hit 38–75% of flows in four BCCC datasets, and fixing it moved unseen-attack detection in opposite directions from one dataset to the next.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Analysis of the timestamp leakage paper on the CIC-IDS2017 intrusion detection datasets">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-26">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Deleted Timestamps Still Leak Into CIC-IDS2017 Intrusion Detection Data">
+    <meta name="twitter:description" content="38–75% of flows in four BCCC intrusion datasets carry packet timestamps. Fixing only that bug moves unseen-attack detection from 58.6% to 13.7% on one dataset and from 23.6% to 93.7% on another.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/image/index.png">
+    <meta name="twitter:image:alt" content="Analysis of the timestamp leakage paper on the CIC-IDS2017 intrusion detection datasets">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact">
+    <meta name="citation_author" content="Hasan, Kamrul">
+    <meta name="citation_publication_date" content="2026/12/23">
+    <meta name="citation_arxiv_id" content="2612.39747">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=945d7093">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    <style>
+        .ids-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .ids-table th, .ids-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: center; vertical-align: top; }
+        .ids-table th:first-child, .ids-table td:first-child { text-align: left; }
+        .ids-table td.ids-left { text-align: left; }
+        .ids-table thead th { font-weight: 700; }
+        .ids-table .ids-hi { color: #F86825; font-weight: 700; }
+    </style>
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#channels" class="block pl-4 themeable-toc-link transition-colors duration-200">1. Five Paths From Time to Features</a></li>
+                    <li><a href="#mechanism" class="block pl-4 themeable-toc-link transition-colors duration-200">2. The NTLFlowLyzer IAT Bug</a></li>
+                    <li><a href="#audit" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Six Public Datasets Audited</a></li>
+                    <li><a href="#impact" class="block pl-4 themeable-toc-link transition-colors duration-200">4. Unseen-Attack Detection Shifts</a></li>
+                    <li><a href="#root-cause" class="block pl-4 themeable-toc-link transition-colors duration-200">5. Packet Re-extraction Confirms the Cause</a></li>
+                    <li><a href="#schedule" class="block pl-4 themeable-toc-link transition-colors duration-200">6. The Capture Schedule After the Fix</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">7. Mapping to ISO/IEC 5259-2</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">Data Quality Series</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">References</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            Public intrusion detection data in the CIC-IDS2017 family still carries each packet's capture time in its feature values after researchers delete the timestamp column, according to a new audit. Kamrul Hasan of Grand Valley State University in the US checked six public datasets in a paper posted to arXiv on December 23, "<a href="https://arxiv.org/abs/2612.39747" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact</a>." The cause is NTLFlowLyzer, a flow meter that turns traffic captures into tables of features. When a direction holds only one packet, the tool writes that packet's absolute time into the inter-arrival time (IAT) fields, which are meant to hold the gap between packets.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The paper finds that four datasets built with this tool and released by Canada's BCCC lab have the bug in 38–75% of their flows. With the same data splits and the same models, fixing only the bug changed how often attacks missing from training were caught at a 1% false-alarm rate. On BCCC-CIC-IDS2017 the rate fell from 58.6% to 13.7%. On cPacket-IDS-2026 it rose from 23.6% to 93.7%. Because the hidden time signal can push scores either up or down, the author writes that published results can only be corrected by rerunning the experiments, not by adjusting the numbers.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The fix does not settle everything. Each attack was captured in its own time window, so even after the fix, benign traffic inside attack windows could still be told apart from benign traffic outside them in four of the six datasets. Of 25 detection papers that used NTLFlowLyzer-based data, none said it had dropped the IAT columns. A researcher at the University of Oulu in Finland reported the bug first and independently, and the two researchers notified the tool's maintainers together on December 23.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="channels" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">In CIC-IDS2017-Family Data, Dropping the Timestamp Column Blocks One Path of Five</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Flow-based intrusion detection datasets group a packet capture into flows and record one row per flow. Each row holds source and destination addresses, a start time, and dozens of statistics such as packet counts, byte counts and the time between packets. Researchers usually delete identifiers like addresses and ports along with the timestamp columns, then train detection models on the remaining features. Attacks tend to be captured on particular days and hours, so a model that can see the time may memorize when an attack was recorded instead of what it looks like.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Hasan's paper sorts the ways time information reaches the features into five channels, T1 to T5. The table below follows the taxonomy in the paper's Table 2. The usual cleaning step, deleting identifier and timestamp columns, removes only T1.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>Channel</th><th>Paper's name</th><th>Example</th><th>Removed by dropping columns?</th><th>How to check</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>T1</td><td class="ids-left">Explicit time</td><td class="ids-left">Timestamp column, flow start and end times</td><td>Yes</td><td class="ids-left">Column-name filter</td></tr>
+                                <tr><td>T2</td><td class="ids-left">Sentinel leakage</td><td class="ids-left">Absolute time written into the IAT fields of a one-packet direction</td><td class="ids-hi">No</td><td class="ids-left">Scan every numeric column for Unix-time-range values</td></tr>
+                                <tr><td>T3</td><td class="ids-left">Monotone proxies</td><td class="ids-left">Values that grow over time, such as row index, IP ID or the TCP timestamp option</td><td>No</td><td class="ids-left">Correlation with capture time</td></tr>
+                                <tr><td>T4</td><td class="ids-left">Schedule confounding</td><td class="ids-left">Each attack captured in its own window, so benign traffic in that window looks different</td><td>No column to drop</td><td class="ids-left">Compare benign traffic inside and outside attack windows</td></tr>
+                                <tr><td>T5</td><td class="ids-left">Split-induced</td><td class="ids-left">A random split puts neighboring flows from one attack session into both training and test sets</td><td>A split problem</td><td class="ids-left">Compare against time-block splits</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: Hasan (arXiv:2612.39747), Table 2.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The defect the paper brings to light is T2. It occurs when a flow meter fills a slot where no gap can be computed with an absolute time instead. The affected columns are named things like "IAT mean" and "IAT max," so checks that filter by column name miss them.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="mechanism" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">NTLFlowLyzer Writes Absolute Time Into the Gap Fields of One-Packet Directions</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        NTLFlowLyzer is a flow meter released by BCCC. It computes inter-arrival time (IAT) as the difference between the timestamps of two consecutive packets. According to the paper, the helper function that does this returns the packet list itself, rather than a list of differences, when it receives only one packet. The IAT statistics then hold the packet's UTC Unix time: a ten-digit count of seconds since January 1, 1970. Normal IAT values are usually under one second.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 300" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#fff)">
+                            <style>text { font-family: 'Outfit', sans-serif; }</style>
+                            <line x1="330" y1="15" x2="330" y2="270" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4,4"/>
+                            <text x="165" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-secondary)">Normal — 2+ packets</text>
+                            <text x="495" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#F86825">Bug — 1 packet only</text>
+
+                            <line x1="50" y1="110" x2="280" y2="110" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <circle cx="100" cy="110" r="5" fill="var(--text-secondary)"/>
+                            <circle cx="230" cy="110" r="5" fill="var(--text-secondary)"/>
+                            <text x="100" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t1</text>
+                            <text x="230" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t2</text>
+                            <text x="165" y="140" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Δt (gap)</text>
+                            <line x1="165" y1="110" x2="165" y2="163" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3,3"/>
+                            <rect x="115" y="165" width="100" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="165" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary)">IAT field</text>
+                            <text x="165" y="198" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text-secondary)">0.004</text>
+                            <text x="165" y="245" text-anchor="middle" font-size="11" fill="var(--text-secondary)">normal gap (seconds)</text>
+
+                            <line x1="380" y1="110" x2="610" y2="110" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <circle cx="495" cy="110" r="5" fill="#F86825"/>
+                            <text x="495" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">t1</text>
+                            <text x="495" y="130" text-anchor="middle" font-size="11" fill="var(--text-secondary)">1 packet →</text>
+                            <text x="495" y="145" text-anchor="middle" font-size="11" fill="var(--text-secondary)">helper returns the packet itself</text>
+                            <line x1="495" y1="110" x2="495" y2="163" stroke="#F86825" stroke-width="1" stroke-dasharray="3,3"/>
+                            <rect x="425" y="165" width="140" height="55" rx="8" fill="none" stroke="#F86825" stroke-width="2"/>
+                            <text x="495" y="158" text-anchor="middle" font-size="11" fill="var(--text-secondary)">IAT field</text>
+                            <text x="495" y="198" text-anchor="middle" font-size="15" font-weight="700" fill="#F86825">1499093726</text>
+                            <text x="495" y="245" text-anchor="middle" font-size="11" fill="var(--text-secondary)">UTC Unix time (10 digits)</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ Pebblous original diagram — how NTLFlowLyzer writes a packet's absolute time into the IAT field of a one-packet direction (reinterpreted from the paper's Section 2 description)</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The affected columns are the mean, minimum, maximum, median, mode and total of forward, backward and overall packet IAT. Section 3 of the paper counts these as 18 columns, but other sections, which describe the repair for each dataset, give counts such as 15 and 26 that vary by dataset. The author states that the code was still unchanged in the latest commit as of May 2026.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        One-packet directions are not rare. Port scan probes, SYN packets that get no reply, and the final ACK of a TCP teardown that ends up split off as its own flow all qualify. The last case is a separate flow-splitting problem in NTLFlowLyzer, reported by flowlint, the tool built by the Oulu researcher discussed in Section 5.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Time zones make the check harder. The leaked values are in UTC, while the timestamp column in the same file is written in the local time of the machine that ran the extraction (Toronto), so the two are off by a whole number of hours. The paper reports a five-hour gap in IoT-Bot-2024's benign and Mirai files and a four-hour gap in its Gafgyt files. A check that looks for columns differing from the timestamp by a single constant misses the part where daylight saving time shifts that gap. The author's audit tool allows an extra hour of tolerance to catch it.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="audit" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">All Four BCCC Releases Carry the Bug, Touching 38–75% of Flows</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The author audited six public releases built with different flow meters: four made by BCCC with NTLFlowLyzer, CSE-CIC-IDS2018 made with the original meter CICFlowMeter, and NF-UNSW-NB15-v3 made with the commercial tool nProbe. The leak rate in the table below is the share of flows containing the T2 defect.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>Release</th><th>Flow meter</th><th>Flows</th><th>Capture period</th><th>Share of flows with T2 leak</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>BCCC-CIC-IDS2017</td><td>NTLFlowLyzer</td><td>2.44M</td><td>2017-07-03 to 07</td><td class="ids-hi">38.5%</td></tr>
+                                <tr><td>Cloud-DDoS-2024</td><td>NTLFlowLyzer</td><td>0.70M</td><td>2023-12-14 to 19</td><td class="ids-hi">69%</td></tr>
+                                <tr><td>cPacket-IDS-2026</td><td>Variant following the NTLFlowLyzer rule</td><td>161M</td><td>2025-09-15 to 10-02</td><td class="ids-hi">67.8% (attack flows 95%)</td></tr>
+                                <tr><td>IoT-Bot-2024</td><td>NTLFlowLyzer</td><td>106M</td><td>2018-07 to 2019-09</td><td class="ids-hi">74.5%</td></tr>
+                                <tr><td>CSE-CIC-IDS2018</td><td>CICFlowMeter</td><td>16.2M</td><td>2018-02-14 to 03-02</td><td>0%</td></tr>
+                                <tr><td>NF-UNSW-NB15-v3</td><td>nProbe</td><td>2.37M</td><td>2015-01-22, 02-17 to 18</td><td>0% (T1 applies)</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: Hasan (arXiv:2612.39747), Table 1 and Section 5. The Cloud-DDoS-2024 figure is from Section 5 (suspect flows excluded); Table 5, which includes suspect flows, gives 65.4%.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The leak rate is uneven even within a single dataset. Section 5 of the paper reports that in IoT-Bot-2024, 89% of flows in the benign files leaked, along with 100% of Gafgyt flows and 69% of Mirai flows. In cPacket-IDS-2026, 95% of attack flows leaked, far above the overall rate of 67.8%. That dataset lists its flow meter as "NetFlowLyzer," but the author identifies it as an NTLFlowLyzer variant from its column layout and its rule for one-packet directions.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        BCCC-CIC-IDS2017 is BCCC's re-extraction, with NTLFlowLyzer, of the raw packets of CIC-IDS2017, the dataset Canada's Canadian Institute for Cybersecurity (CIC) released in 2017. According to the paper, a model trained on only the 12 defective IAT columns of this dataset catches 97% of attacks at a 1% false-alarm rate. Setting just the Unix-time values in those same columns to zero drops the rate to 76%. The 21-point difference comes from the time values.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The two datasets without the bug had other channels. NF-UNSW-NB15-v3 has FLOW_START_MILLISECONDS and FLOW_END_MILLISECONDS columns that record flow start and end times in milliseconds, and the paper points out that commonly used column-name filters miss both. CSE-CIC-IDS2018 has no T2 defect but comes back in the capture-schedule problem in Section 6.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper's Table 1 also records when the attacks were captured. Cloud-DDoS-2024 ran 17 scenarios of 30 minutes each across two days. BCCC-CIC-IDS2017 captured each attack over four days, mostly within 1.5 hours per attack (seven hours for the botnet). The 23 attack labels in cPacket-IDS-2026 ran between September 22 and 30 for 0.3 to 5 hours each, and IoT-Bot-2024 collected Mirai from December to March and Gafgyt on a single day in September. In CSE-CIC-IDS2018, too, most attacks sit in one time window on one of ten days. NF-UNSW-NB15-v3 was the exception. A traffic generator mixed all nine attack classes through both capture sessions, and the paper writes that in this dataset time says little about the attack class. Sections 4 and 6 draw on this schedule.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="impact" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Bug-Only Rerun Lowers BCCC-CIC-IDS2017 Scores and Raises cPacket-IDS-2026</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper's central experiment compares, on the same splits and the same models, the IAT features as published against the same features with only the bug fixed (Unix-time values set to zero). The evaluation holds out one attack family or attack tool entirely from training and measures how much of that attack the model catches at test time. This setup measures generalization to attacks the model has never seen. The metric is the detection rate with false alarms on benign traffic fixed at 1%.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The table below gives results for the four leaking releases. In three, the leak inflated scores. In one, cPacket-IDS-2026, it deflated them.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>Release</th><th>Model</th><th>As published (leaky)</th><th>Bug fixed</th><th>Effect of the leak</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>BCCC-CIC-IDS2017</td><td>XGBoost</td><td>58.6%</td><td>13.7%</td><td class="ids-hi">+44.9 pts inflated</td></tr>
+                                <tr><td>Cloud-DDoS-2024</td><td>XGBoost</td><td>85.2%</td><td>61.3%</td><td class="ids-hi">+23.9 pts inflated</td></tr>
+                                <tr><td>cPacket-IDS-2026</td><td>XGBoost</td><td>23.6%</td><td>93.7%</td><td class="ids-hi">−70.1 pts deflated</td></tr>
+                                <tr><td>IoT-Bot-2024 (Mirai held out)</td><td>Random forest</td><td>30.3%</td><td>11.6%</td><td>+18.7 pts inflated</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: Hasan (arXiv:2612.39747), Section 6, Tables 4 and 8. Detection rate at 1% false alarms. The first three rows average over held-out attack families or tools. On IoT-Bot-2024, XGBoost barely moved, from 22.2% to 22.0%.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The author traces the opposite directions to the capture schedule. If the held-out attack falls inside the capture period of the other attacks, a tree model learns "this time window means attack" and its score rises. If the held-out attack was captured in a separate window, the model learns "outside the training attacks' windows means benign" and its score falls. According to the paper, the held-out families in BCCC-CIC-IDS2017 were scattered across other days of the training attacks' capture period, while in cPacket-IDS-2026 nearly every attack tool ran in its own window.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Holding out the Bypass attack family in Cloud-DDoS-2024 produced the largest swing. On the data as published, XGBoost caught 99.0% of this attack. On the fixed data it caught 4.3%. The paper explains that Bypass is fairly easy to separate from benign traffic (ten features each reach an AUROC of 0.95 or higher on their own), but because it differs from the training attacks, the model learned when attacks happened instead of what they look like.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Model rankings change too. In unseen-attack detection on Cloud-DDoS-2024, XGBoost led logistic regression by 33 points with the leak, and the gap shrank to 9 points once the bug was fixed. The neural models (MLP and FT-Transformer) learned the leak only when their inputs were quantile-transformed, gaining 22.6 and 28.3 points respectively. A raw ten-digit Unix time is hard for a neural network to use, but converted to ranks it becomes a usable signal. The author writes that even the judgment "tree models are vulnerable and neural networks are safe" depends on preprocessing choices.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Because the direction and size of the leak depend on which attacks were captured when, there is no way to recover the true value from a single published number. In the author's words: "rerun, not adjust."
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="root-cause" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Re-extracting CIC-IDS2017's Friday Packets, a Five-Line Patch Removes the Leak</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        To confirm the cause, the author wrote a five-line patch that changes NTLFlowLyzer's helper function to return an empty list when it gets fewer than two packets. The author then extracted the full Friday packet capture of CIC-IDS2017 (8.8 GB) twice, once with the original build and once with the patched build. The paper reports that each build took two to three hours and 18 GB of memory. The original build reproduced the published BCCC-CIC-IDS2017 flows, and the patched build produced the same flows and packet counts with no Unix-time values left anywhere in the IAT columns.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In the re-extraction, the leak rate followed the way traffic communicates more than its label. Port scans leaked in 99.9% of flows, the Ares botnet in 84.0% and benign traffic in 35.4%, while DDoS with the LOIC tool leaked in only 0.1%. Scan probes and connection setup produce many one-packet directions, whereas LOIC's flood of HTTP requests puts several packets in each direction. The author explains that the bug leaks not because traffic is an attack but because of how that traffic communicates, and because the capture schedule is tied to communication patterns, time becomes a proxy for the label.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Another researcher found the same bug first. In a paper posted to arXiv on December 8 (arXiv:2612.12931), Pekka Pietikäinen of the University of Oulu in Finland used the dataset-checking tool flowlint to find the bug from the feature tables alone and traced it to its place in the source code. Hasan's paper presents flowlint as concurrent work and places its own contribution in measuring the effect on detectors and in auditing cPacket-IDS-2026, IoT-Bot-2024 and Cloud-DDoS-2024. flowlint did not measure the effect on detection scores. The two researchers reported the bug to NTLFlowLyzer's maintainers together on December 23.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="schedule" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">After the Fix, Benign Traffic in Attack Windows Stays Distinguishable in Four of Six Datasets</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Fixing the T2 bug does not change the fact that each attack was captured in its own window. The author measured whether a model could tell benign traffic inside attack windows from benign traffic outside them. Even after the fix, the two kinds of benign traffic could be told apart in four datasets: Cloud-DDoS-2024, IoT-Bot-2024, CSE-CIC-IDS2018 and NF-UNSW-NB15-v3.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        In two of them, detection models actually exploited the difference. According to the paper, on Cloud-DDoS-2024 a gradient-boosting model wrongly flagged 1.65% of benign flows inside attack windows as attacks, against 0.26% outside. Under IoT-Bot-2024's time-block split, it flagged 31% of benign flows inside attack windows and 3.6% outside. A single overall false-alarm rate hides this difference.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        BCCC-CIC-IDS2017 was the exception. With the bug present, the score for separating benign traffic inside and outside attack windows was 0.81, the same as a control (0.81) that ran the measurement on random windows with no attacks. The author reads this separation not as something specific to attack windows but as the T2 bug spreading time information across the whole dataset. Once the bug was fixed, the ratio of false alarms inside to outside the windows on this dataset stayed at 1.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On CSE-CIC-IDS2018, only the supervised detectors responded, and the unsupervised Isolation Forest did not. The author takes this to mean that benign traffic in attack windows gets flagged because it resembles attacks, not because it is anomalous, and writes that this fits the finding of Engelen et al. (2021), who reported label errors in the predecessor CICIDS2017 where attack flows were marked as benign. The paper concludes that the T2 fix cost nothing in the range tested, but that the capture-schedule problem has to be measured and reported for each dataset separately.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The author released on <a href="https://github.com/mdkamrulhasan/timestamp-leakage-ids" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">GitHub</a> an audit tool that runs the five T1–T5 checks on a flow CSV and outputs a one-page report, along with a reporting checklist and a leak-free unseen-attack baseline for Cloud-DDoS-2024. The checklist asks authors to scan every numeric feature, not just timestamp columns, for Unix-time-range values and report the share of affected flows; to report false-alarm rates on benign traffic inside and outside attack windows alongside the overall rate; and to report random-split and time-block-split results side by side.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The author read 25 papers that ran detection experiments on NTLFlowLyzer-based releases, and not one stated that it had dropped the IAT columns. Six said explicitly that they kept them, and one reported IAT statistics as its model's top feature. Seven papers combined a leaking release, retained IAT columns and a random split, and their headline accuracies ranged from 87% to 99.99%. The author is careful to say that no particular paper's results can be attributed to this bug.
+                    </p>
+                </section>
+
+                <!-- Section 7 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">7</span>
+                        <h2 class="text-3xl font-bold themeable-heading">The NTLFlowLyzer Bug Against ISO/IEC 5259-2 Quality Characteristics</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Hasan's paper does not mention ISO/IEC 5259, the standard series on data quality for machine learning. The mapping below is Pebblous's interpretation, matching the paper's defect definitions against the quality characteristics of ISO/IEC 5259-2. Characteristic names follow Pebblous's <a href="/project/ISO5259/5259-2-cheetsheet-01/en/" class="text-orange-500 hover:text-orange-400 underline">ISO 5259-2 cheat sheet</a>.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="ids-table themeable-text">
+                            <thead>
+                                <tr><th>Paper's channel</th><th>Closest ISO/IEC 5259-2 characteristic</th><th>Fit</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>T2 sentinel leakage</td><td class="ids-left">Accuracy · semantic data accuracy (does the value match the column's definition?)</td><td>Direct</td></tr>
+                                <tr><td>T2 sentinel leakage</td><td class="ids-left">Consistency · sub-second gaps and ten-digit times mixed in one column</td><td>Partial</td></tr>
+                                <tr><td>T1 explicit time</td><td class="ids-left">No dedicated characteristic (a matter of choosing columns that fit the training goal)</td><td>None</td></tr>
+                                <tr><td>T4 schedule confounding</td><td class="ids-left">Closest to representativeness (no formal characteristic fits exactly)</td><td>Loose</td></tr>
+                                <tr><td>T5 split-induced</td><td class="ids-left">An evaluation-design problem more than a data quality characteristic</td><td>None</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Pebblous interpretation. Hasan's paper does not address ISO/IEC 5259.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous sees T2 as a textbook violation of semantic data accuracy. A column whose name and definition say "IAT" holds an entirely different quantity, an absolute time, in rows where a direction has only one packet. A check that trusts the column name and documented definition will not see the defect; it shows up only when someone opens the distribution of values. Pebblous judges that the capture-schedule problem (T4) has no matching entry in the standard's list of characteristics. The paper, too, treats it as a confound from collection design rather than an error in data values.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous DataClinic does not take "the columns were dropped, so cleaning is done" at face value, and this paper puts numbers on the reason. The timestamp column was deleted, yet the same information stayed in the data through a derived feature, the IAT statistics, and which way it moved detection scores differed from dataset to dataset. Pebblous's view is that diagnosing data with many derived features calls for scanning value ranges and distributions rather than column names, and for measuring whether deleted columns (times, identifiers) can be regressed back out of the other features. The author's checklist item for T3 likewise asks for regressing benign flows' capture time on the features and reporting the explained variance (R²).
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            The paper's author, affiliation and submission date, the five-channel taxonomy, per-release leak rates, unseen-attack detection rates, the Bypass experiment, the gaps between models, the re-extraction results, per-label leak rates, false-alarm rates inside and outside attack windows, and the 25-paper review were checked against the arXiv abstract page and HTML full text (v1). Flow counts and capture periods per release are taken from the paper's Table 1. The paper gives the inside-versus-outside false-alarm multiples as 6.8× for Cloud-DDoS-2024 and 22.8× for IoT-Bot-2024, but recomputing them from the rates in the same sentence (1.65% and 0.26%, 31% and 3.6%) gives about 6.3× and 8.6×, so this article reports the rates only. The number of affected IAT columns is also given differently from section to section, as 18, 15 and 26. The paper is an extended version whose condensed version is under separate review, and it has not been peer-reviewed. Statements about the ISO/IEC 5259-2 mapping and diagnostic checks are Pebblous's interpretation.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Data Quality Series</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        This article belongs to the papers strand (DQ-2) of the Pebblous <a href="/series/data-quality/en/" class="text-orange-500 hover:text-orange-400 underline">Data Quality series</a>. The previous post in the same strand, "<a href="/blog/ms1mv3-face-recognition-training-data-audit/en/" class="text-orange-500 hover:text-orange-400 underline">Removing Duplicates From Face Dataset MS1MV3 Cuts Training Steps by 23.7%</a>," covered a paper that measured how much training changes when defects left in an already-cleaned public dataset are fixed. An earlier audit of security data is "<a href="/blog/vuldqaudit-vulnerability-dataset-quality-audit/en/" class="text-orange-500 hover:text-orange-400 underline">VulDQAudit Finds Most Vulnerability Datasets Can't Reproduce Their Bugs</a>."
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">References</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Primary Sources</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Hasan, K. (2026). "<a href="https://arxiv.org/abs/2612.39747" target="_blank" rel="noopener">Timestamp Leakage in Flow-Based Intrusion Detection Datasets: Root Cause, Prevalence, and Impact</a>." arXiv:2612.39747.</span></li>
+                        <li><span class="ref-num">2.</span><span class="ref-body">Hasan, K. (2026). "<a href="https://github.com/mdkamrulhasan/timestamp-leakage-ids" target="_blank" rel="noopener">timestamp-leakage-ids</a>." GitHub repository (audit tool, patch, experiment scripts).</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Related Work</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">3.</span><span class="ref-body">Pietikäinen, P. (2026). "<a href="https://arxiv.org/abs/2612.12931" target="_blank" rel="noopener">flowlint</a>." arXiv:2612.12931.</span></li>
+                        <li><span class="ref-num">4.</span><span class="ref-body">Engelen, G., Rimmer, V., &amp; Joosen, W. (2021). "Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study." IEEE Security and Privacy Workshops.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Pebblous Resources</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">5.</span><span class="ref-body">Pebblous. "<a href="/project/ISO5259/5259-2-cheetsheet-01/en/">ISO 5259-2 Cheat Sheet: 15 AI Data Quality Metrics</a>." Pebblous Blog.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-25T11:06:05.258Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-25T11:17:27.003Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1798196765258-hxfo5i",
+                "version": "0.1.0",
+                "sha": "9d527be94178f82cce384fed6ee18f45de817747",
+                "builtAt": "2026-12-25T08:46:00.998Z"
+              },
+              "recordedAt": "2026-12-25T11:28:34.924Z"
+            },
+            mainTitle: "Deleted Timestamps Still Leak Into CIC-IDS2017 Intrusion Detection Data",
+            subtitle: "An NTLFlowLyzer bug hides packet times in 38 to 75% of flows, skewing detection scores both ways",
+            pageTitle: "CIC-IDS2017 Timestamp Leaks: Six Datasets Audited | Pebblous",
+            category: "tech",
+            publishDate: "2026-12-26",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/",
+            tags: ["CIC-IDS2017", "NTLFlowLyzer", "Data Leakage", "Intrusion Detection", "Dataset Audit", "ISO/IEC 5259-2", "Data Quality", "BCCC"],
+            faqs: [
+                {
+                    question: "What is CIC-IDS2017?",
+                    answer: "An intrusion detection dataset released by the Canadian Institute for Cybersecurity (CIC), captured on a testbed network over five days in July 2017 with benign traffic and a range of attacks. Versions that convert the packet captures into tables of per-flow features are widely used in research. BCCC-CIC-IDS2017 is BCCC's re-extraction of the same packets with NTLFlowLyzer."
+                },
+                {
+                    question: "What exactly is the NTLFlowLyzer bug?",
+                    answer: "The helper function that computes inter-arrival time (IAT) returns the packet list itself instead of time differences when it receives only one packet. As a result, IAT fields such as mean, minimum and maximum for a one-packet direction hold that packet's UTC Unix time. The author states that the code was still present in the latest commit as of May 2026."
+                },
+                {
+                    question: "Doesn't deleting the timestamp column solve it?",
+                    answer: "No. The leaked time sits in other columns named 'IAT,' so cleaning that filters by column name does not catch it. The paper recommends scanning every numeric column for Unix-time-range values and reporting the share of affected flows."
+                },
+                {
+                    question: "Which datasets are affected?",
+                    answer: "Of the six the paper audited, the four BCCC built with NTLFlowLyzer or a variant: BCCC-CIC-IDS2017 (38.5%), Cloud-DDoS-2024 (69%), cPacket-IDS-2026 (67.8%) and IoT-Bot-2024 (74.5%). CSE-CIC-IDS2018, built with CICFlowMeter, and NF-UNSW-NB15-v3, built with nProbe, do not have this bug."
+                },
+                {
+                    question: "How much do detection scores change once the bug is fixed?",
+                    answer: "At a 1% false-alarm rate, detection of previously unseen attacks falls from 58.6% to 13.7% on BCCC-CIC-IDS2017 (XGBoost) and rises from 23.6% to 93.7% on cPacket-IDS-2026 (XGBoost). Holding out the Bypass attack on Cloud-DDoS-2024, it drops from 99.0% to 4.3%."
+                },
+                {
+                    question: "Can published results be corrected after the fact?",
+                    answer: "The author says no. Whether the leak raises or lowers a score, and by how much, depends on which attacks were captured when, so the true value cannot be computed from a single published number. The paper's phrase is 'rerun, not adjust.'"
+                },
+                {
+                    question: "Does fixing the bug remove the time problem entirely?",
+                    answer: "No. In data where each attack was captured in its own time window, benign traffic inside attack windows could still be told apart from benign traffic at other times in four of the six datasets after the fix. The author recommends measuring and reporting this capture-schedule problem for each dataset separately."
+                },
+                {
+                    question: "Has other research covered the same bug?",
+                    answer: "Yes. flowlint (arXiv:2612.12931), by Pekka Pietikäinen of the University of Oulu in Finland, found the same bug first and independently from the feature tables alone and traced it to its place in the source code. flowlint did not measure the effect on detection scores. The two researchers reported it to the tool's maintainers together on December 23, 2026."
+                },
+                {
+                    question: "How does this map to ISO/IEC 5259-2?",
+                    answer: "The paper does not mention ISO/IEC 5259. Pebblous interprets the T2 bug, in which IAT columns hold a quantity other than their definition (absolute time), as a violation of semantic data accuracy, and the mix of values at very different scales in one column as a consistency problem. It sees no formal characteristic that fits the capture-schedule problem."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
