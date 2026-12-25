@@ -166,6 +166,11 @@ _데이터 품질 측정 기준(QM) 핵심 요약_
 | Sim-ML-2 | 샘플 밀집도 | 정규화된 데이터셋의 최대·최소 고유값에 근거한다. 클래스 간 거리에 붙이는 코드가 아니다. |
 | Sim-ML-3 | 샘플 독립성 | PCA에 의한 차원 축소 가능성과 관련된다. 렌즈와 차원 선택 조건을 기록한다. |
 
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 5259-2의 품질 측정 항목을 실제 검수 업무에 적용하는 과정은 데이터클리닉 블로그에 정리돼 있다. [「ISO/IEC 5259-2, 우리 회사 AI를 단단하게 만드는 데이터 품질 표준」](https://dataclinic.ai/blog/iso-5259?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=5259-2-cheetsheet-01)
+
 ## 참고 문헌 (References)
 
 1. [https://www.iso.org/standard/81087.html](https://www.iso.org/standard/81087.html)

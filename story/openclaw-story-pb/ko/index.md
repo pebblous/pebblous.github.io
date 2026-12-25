@@ -172,3 +172,9 @@ AI가 대화에서 행동으로 진화한다는 것은 무엇을 의미할까요
 
                     Clawdbot · Moltbot · 2026–  
 2026년 3월 24일 · pb(Pebblo Claw) 대필
+
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 오픈클로를 직접 써 보며 찾은 문제점과 해결 방안은 데이터클리닉 블로그에 정리돼 있다. [「오픈클로(OpenClaw)란? 직접 사용하면서 깨달은 문제점, 해결 방안 정리」](https://dataclinic.ai/blog/openclaw?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=openclaw-story-pb)
+

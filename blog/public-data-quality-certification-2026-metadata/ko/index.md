@@ -128,6 +128,11 @@ ISO/IEC 5259는 AI와 기계학습에 쓰는 데이터의 품질을 다루는 �
 <!-- stat-card -->
 **Editor's Note** — 인증 결과와 신설 기준은 12월 14일 ZDNet Korea·이투데이·한국방송뉴스 보도를 서로 대조해 확인했다. 3개 영역 13개 항목과 18개 세부항목은 12월 16~17일 기관별 보도에서 가져왔다. 행안부의 세부 심사 기준 문서와 보도자료 원문은 열지 못해, 메타데이터 기준의 배점과 문구, 인증 유효기간은 적지 않았다. 개정안의 진행 단계는 2026년 12월 19일 현재 국민참여입법센터 기록 기준이다.
 
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 공공데이터 품질관리 수준평가를 단계별로 준비하는 방법은 데이터클리닉 블로그에 정리돼 있다. [「공공데이터 품질관리단계, 이 4단계만 따라 하면 품질관리 수준평가 최우수」](https://dataclinic.ai/blog/public-data-quality-management-stage?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=public-data-quality-certification-2026-metadata)
+
 ## 참고문헌
 
 ### 공식 문서

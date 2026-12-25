@@ -208,3 +208,9 @@ EO+IR
 ## 결론 — 페블러스 방산 합성데이터의 출발점
 
 ### 핵심 요약 카드
+
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 이 해병대 사례를 바탕으로 합성데이터를 만드는 방법과 품질을 높이는 방법을 정리한 글이 데이터클리닉 블로그에 있다. [「합성데이터 생성, 품질이 고민이라면? 해병대 사례로 알아보기」](https://dataclinic.ai/blog/generate-synthetic-data?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=dataclinic-report-124-navydl-story-pb)
+
