@@ -10,6 +10,8 @@ Markdown에서 하게 한다. HTML 생성 경로(write-ko 등)는 건드리지 �
 - 의존성 없음(표준 라이브러리 html.parser만). 엔진/CI 어디서든 실행.
 - 결정론적 규칙 변환(LLM 아님). badge/callout/표/이미지/링크를 MD 및 확장 표기로 매핑.
 - 왕복 가능성 확보: HTML로 정확히 못 되돌리는 구조 요소는 손실 없이 마킹(> [!callout], <!-- stat-card -->).
+- 의도적 제외(이 밖의 <main> 글자는 모두 원고에 들어가야 한다): SKIP_SUBTREE(script·style·svg·button·nav) 안 글자,
+  헤딩 밖의 글자·기호 번호 배지(R·Q·✓·📚 등, NUMERIC_BADGE 참고), 속성 글자(alt 는 그림 표기에만).
 
 사용:
   python3 tools/extract-manuscript.py <path/to/index.html>              # 옆에 index.md 생성
@@ -30,6 +32,12 @@ SKIP_SUBTREE = {"script", "style", "svg", "button", "nav"}
 # 블록 경계 태그 — 앞뒤로 빈 줄을 넣어 문단을 분리한다.
 BLOCK_TAGS = {"p", "div", "section", "figure", "figcaption", "ul", "ol", "li",
               "h1", "h2", "h3", "h4", "h5", "h6", "header", "table", "tr", "blockquote"}
+# 빈 요소(void) — 닫는 태그가 없다. 깊이를 올리기만 하면 안 된다(2026-12-15 잘림 수리).
+# 번호 배지 중 '번호'로 살리는 꼴 — 1 · 1.1 · 2.3.4. 글자·기호 배지(R·Q·✓·📚·Ⅰ)는 헤딩 밖에 있으면 장식으로 보고 버린다
+# (의도적 제외). 원고 보존 검사(manuscript-preserve.ts)가 제목 앞 숫자 번호만 허용하기 때문이다.
+NUMERIC_BADGE = re.compile(r"^\d+(?:\.\d+)*$")
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+             "param", "source", "track", "wbr"}
 
 
 class ManuscriptExtractor(HTMLParser):
@@ -57,6 +65,8 @@ class ManuscriptExtractor(HTMLParser):
         self._heading = None         # 'h2' 등 or None
         self._badge_prefix = None    # number-badge/sub-number-badge 텍스트(예: "1", "1.1")
         self._in_badge = False
+        self._badge_depth = None     # 배지 요소를 연 깊이 — 같은 깊이에서 닫히면 배지 끝
+        self._badge_in_heading = False  # 배지가 헤딩 안에 있었나(그러면 글자 배지도 종전대로 접두)
         # 표 조립
         self._in_table = False
         self._table_rows = []
@@ -73,7 +83,37 @@ class ManuscriptExtractor(HTMLParser):
         self._pending_img = None
 
     # ── 진입/이탈 ────────────────────────────────────────────────
+    # 깊이 규칙: main_depth·skip_depth 는 '열린 요소 수'다. 닫는 태그가 오지 않는 요소는 연 자리에서 바로 닫는다.
+    #  - 빈 요소(<br>·<img>·<hr>…): 닫는 태그가 없다 → 열고 즉시 깊이를 되돌린다.
+    #  - 자기 닫힘(<rect .../>·<path .../> 등 SVG 자식): handle_startendtag 로 온다 → 열고 바로 닫는다.
+    # 종전엔 둘 다 깊이를 올리기만 했다. SVG 도식 안의 <rect/> 하나가 skip_depth 를 남겨 </svg> 뒤 본문을
+    # <main> 끝까지 버렸고(KETI K-Prism 국문이 3절에서 끝남), <br>·<img> 는 main_depth 를 밀어 콜아웃·
+    # Stat Card 의 닫힘(깊이 일치)을 어긋나게 했다.
     def handle_starttag(self, tag, attrs):
+        self._open(tag, attrs)
+        if tag in VOID_TAGS:
+            self._close_void()
+
+    def handle_startendtag(self, tag, attrs):
+        # <img ... /> 처럼 빈 요소를 자기 닫힘으로 쓴 경우는 빈 요소 규칙 그대로(종전처럼 그림은 바로 낸다).
+        if tag in VOID_TAGS:
+            self.handle_starttag(tag, attrs)
+            if tag == "img" and self.in_main and not self.skip_depth:
+                self._emit_pending_img()
+            return
+        # 그 밖의 자기 닫힘(SVG 의 <rect/>·<path/>·<line/> 등)은 열고 바로 닫는다.
+        self._open(tag, attrs)
+        self.handle_endtag(tag)
+
+    def _close_void(self):
+        """빈 요소는 닫는 태그가 없다 — _open 이 올린 깊이를 되돌린다."""
+        if not self.in_main:
+            return
+        self.main_depth -= 1
+        if self.skip_depth:
+            self.skip_depth -= 1
+
+    def _open(self, tag, attrs):
         a = dict(attrs)
         if tag == "main":
             self.in_main = True
@@ -111,12 +151,18 @@ class ManuscriptExtractor(HTMLParser):
         if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
             self._flush_block()
             self._heading = tag
-            self._badge_prefix = None
+            # 배지 번호는 지우지 않는다 — 표준 h2 꼴은 배지가 <h2> 바로 앞 형제다
+            # (<div class="flex"><span class="number-badge">1</span><h2>…</h2></div>). 종전엔 여기서 지워 절 번호가 사라졌다.
             return
 
         # number-badge / sub-number-badge → 헤딩 번호 접두
+        # 배지는 그 요소가 닫힐 때 끝난다(span 이든 div 든). 종전엔 </span> 에서만 끝나, <div class="number-badge"> 를
+        # 쓴 글은 배지 뒤 본문 전부가 배지 번호로 빨려 들어가 사라졌다(2026-12-15 수리).
         if "number-badge" in cls or "sub-number-badge" in cls:
             self._in_badge = True
+            self._badge_depth = self.main_depth
+            self._badge_in_heading = bool(self._heading)
+            self._badge_prefix = ""
             return
 
         # 이미지
@@ -158,6 +204,10 @@ class ManuscriptExtractor(HTMLParser):
             self._cur_row = []
             return
         if tag in ("td", "th") and self._in_table:
+            if self._cur_cell is not None:
+                # 앞 칸이 안 닫혔다(예: '</td>' 를 './td>' 로 잘못 쓴 글) — 브라우저처럼 여기서 닫는다.
+                self._end_cell()
+                self.main_depth -= 1
             self._cur_cell = []
             self._cell_is_header = (tag == "th")
             return
@@ -191,13 +241,9 @@ class ManuscriptExtractor(HTMLParser):
         elif tag == "br":
             self._sink().append("  \n")
 
-    def handle_startendtag(self, tag, attrs):
-        # <img ... /> 자기완결 태그
-        self.handle_starttag(tag, attrs)
-        if tag == "img":
-            self._emit_pending_img()
-
     def handle_endtag(self, tag):
+        if tag in VOID_TAGS:
+            return  # </br>·<img></img> 같은 빈 요소의 닫는 태그 — 연 자리에서 이미 닫았다
         if tag == "main":
             self.in_main = False
             self._flush_block()
@@ -242,15 +288,16 @@ class ManuscriptExtractor(HTMLParser):
             self._href = None
             self._link_text_start = None
 
-        if "badge" not in tag and self._in_badge and tag in ("span",):
+        if self._in_badge and self.main_depth == self._badge_depth:
             self._in_badge = False
+            self._badge_depth = None
 
         # 헤딩 닫기
         if tag in ("h1", "h2", "h3", "h4", "h5", "h6") and self._heading:
             level = int(self._heading[1])
             text = "".join(self.inline).strip()
             self.inline = []
-            if self._badge_prefix:
+            if self._badge_prefix and (self._badge_in_heading or NUMERIC_BADGE.match(self._badge_prefix)):
                 text = f"{self._badge_prefix}. {text}" if text else self._badge_prefix
             if text:
                 self.out.append(f"{'#' * level} {text}")
@@ -303,13 +350,14 @@ class ManuscriptExtractor(HTMLParser):
 
         # 표
         if tag in ("td", "th") and self._in_table:
-            cell = "".join(self._cur_cell).strip().replace("\n", " ") if self._cur_cell else ""
-            if self._cur_row is not None:
-                self._cur_row.append(cell)
-            self._cur_cell = None
+            if self._cur_cell is not None:
+                self._end_cell()
             self.main_depth -= 1
             return
         if tag == "tr" and self._in_table:
+            if self._cur_cell is not None:  # 안 닫힌 마지막 칸 — 행이 닫히면 함께 닫는다
+                self._end_cell()
+                self.main_depth -= 1
             if self._cur_row:
                 self._table_rows.append(self._cur_row)
             self._cur_row = None
@@ -377,6 +425,12 @@ class ManuscriptExtractor(HTMLParser):
         """인라인 조각을 받을 버퍼. 표 셀 안이면 셀 버퍼다(글자와 서식·링크가 같은 곳에 모여야 한다)."""
         return self._cur_cell if self._cur_cell is not None else self.inline
 
+    def _end_cell(self):
+        cell = "".join(self._cur_cell).strip().replace("\n", " ") if self._cur_cell else ""
+        if self._cur_row is not None:
+            self._cur_row.append(cell)
+        self._cur_cell = None
+
     def _emit_pending_img(self):
         if self._pending_img:
             alt, src = self._pending_img
@@ -385,10 +439,18 @@ class ManuscriptExtractor(HTMLParser):
             self._pending_img = None
 
     def _flush_block(self):
+        # 헤딩 안의 블록 경계(<h2><div>…</div></h2>)에서는 끊지 않는다 — 헤딩 글자는 헤딩 닫힘에서 한 줄로 낸다.
+        if self._heading:
+            return
         text = "".join(self.inline).strip()
         self.inline = []
         if not text:
             return
+        # 헤딩 앞에 쓰이지 않은 숫자 배지(예: 단계 목록의 1·2)는 번호를 잃지 않게 문단 앞에 붙인다. 글자·기호 배지는 버린다.
+        if self._badge_prefix is not None and not self._in_badge:
+            if NUMERIC_BADGE.match(self._badge_prefix):
+                text = f"{self._badge_prefix}. {text}"
+            self._badge_prefix = None
         # Stat Card 안이면 조각을 모아 뒀다가 카드 닫힘에서 한 줄로
         if self._card_depth is not None:
             self._card_parts.append(text)
