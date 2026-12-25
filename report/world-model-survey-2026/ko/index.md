@@ -168,6 +168,11 @@ Sora류 생성 모델은 보기에 사실적이지만, 중력·충돌·물체의
 **페블러스 데이터 커뮤니케이션팀**  
 2026년 6월 7일
 
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 월드 모델이 기업 현장에서 어떤 손실을 막는지는 데이터클리닉 블로그에서 따로 다룬다. [「월드 모델이란 무엇일까? 20억 원 손실을 막는 AI의 조건」](https://dataclinic.ai/blog/world-model?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=world-model-survey-2026)
+
 ## 월드 모델 시리즈
 
 이 총정리는 페블러스 블로그의 월드 모델 시리즈를 하나의 지도로 묶는 허브 글이다. 각 편은 이 지형의 한 구역을 더 깊게 파고든다.

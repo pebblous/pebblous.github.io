@@ -133,6 +133,11 @@ KOLAS는 국제시험기관인정협력체(ILAC)의 상호인정협정(MRA)에 �
 
 시험 항목 수, 데이터 규모, 시험 장소에 따라 달라진다. 제출 기한이 있으면 신청서의 문의 내용에 적으면 일정에 반영한다.
 
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 공인시험성적서를 정부 과제, 해외 제출, 입찰에 쓰는 방법은 데이터클리닉 블로그에 따로 정리돼 있다. [「공인 시험성적서를 활용하는 3가지 방법」](https://dataclinic.ai/blog/kolas-accreditation-test-report?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=pebblous-ai-test-center-kolas)
+
 ## 상담 신청
 
 시험 범위와 견적 상담은 [페블러스 AI 시험평가센터](https://pebblous.ai/ai-test-center)에서 신청할 수 있다. 문의는 contact@pebblous.ai 로 받는다.

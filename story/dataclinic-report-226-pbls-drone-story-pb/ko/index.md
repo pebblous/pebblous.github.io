@@ -205,3 +205,9 @@ DataClinic 종합 점수
 ## 결론 — 87점 드론 데이터셋이 열어주는 가능성
 
 ### PBLS_Drone 핵심 요약 카드
+
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 이 글에서 진단한 드론 합성 이미지 데이터셋을 안티드론 기술과 함께 다시 읽은 글이 있다. 드론을 놓치는 이유를 데이터에서 찾는다. [「드론이 진화할수록, 안티드론의 답은 데이터에 있다」](https://dataclinic.ai/blog/anti-drone?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=dataclinic-report-226-pbls-drone-story-pb)
+

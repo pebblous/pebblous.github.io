@@ -72,3 +72,9 @@ Dynamic
 ## 💡 상호작용 모델: 선형 vs. 순환
 
 ### 전통 온톨로지 (Read)
+
+> [!callout]
+> **함께 읽기: 데이터클리닉 블로그**
+>
+> 온톨로지를 실제로 쌓는 일곱 단계를 외교부와 팔란티어 사례로 설명한 글이 데이터클리닉 블로그에 있다. [「온톨로지 구축 방법, 데이터 사이언티스트의 실제 업무 과정 모두 공개」](https://dataclinic.ai/blog/ontology-construction-methods?utm_source=pebblous-blog&utm_medium=referral&utm_campaign=case-crosslink&utm_content=palantir-vs-classic-ontology)
+
