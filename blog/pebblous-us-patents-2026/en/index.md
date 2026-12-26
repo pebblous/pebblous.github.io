@@ -139,6 +139,19 @@ The two patents granted on December 22, 2026, add two steps on top of that. One 
 
 There is a correction to make. The 2025 report, and several posts that cited it, listed US 11,967,308 as the targeted synthetic data patent. That number is not a Pebblous patent; it belongs to Samsung Electronics. At the time, this Pebblous technology was at the published-application stage (US 2024/0086493 A1), and it was granted as US 12,839,154 on December 22, 2026. Correction notices have been added to the affected posts.
 
+### The five U.S. patents within the full Korean and overseas portfolio
+
+In the portfolio chart dated December 26, 2026, all five overseas grants are the U.S. patents covered in this article. Three are in data diagnosis and two in synthetic data. Taking applications and grants in Korea and abroad together, Pebblous's technology spans eight fields, from image processing and data visualization to AI agents and physical AI.
+
+Of 46 Korean filings, 27 are granted and 19 are pending. Of 18 overseas filings, the 13 other than the five U.S. grants are pending, including seven PCT international applications.
+
+[Open the full 4K chart (new tab)](../ko/image/patents-20261226.png)
+
+![Pebblous patent portfolio chart by eight technology fields. In Korea, 19 pending and 27 granted; overseas, 13 pending and five granted U.S. patents. Labels are in Korean.](../ko/image/patents-20261226.png)
+*Pebblous patents in Korea and abroad by technology field. The top half shows Korea and the bottom half other countries; light cells are pending applications and dark cells are grants. Orange dots mark the seven Korean applications and three Korean grants that acknowledge support from the 2026 AADS project. Chart labels are in Korean.*
+
+The total of 64 counts national filings and PCT international applications by application or grant status. The same invention filed in several countries is counted once per filing, so the total can differ from the number of inventions. Provisional applications that later became regular applications are not counted twice.
+
 ## Patents, products and standards are different layers
 
 What a patent protects is the arrangement written in each claim. The full set of a product's features is not the same as the scope of the rights.
