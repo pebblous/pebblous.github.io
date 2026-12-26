@@ -6,7 +6,7 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 ## Executive Summary
 
 > [!callout]
-> Alibaba's QwenPaw-Data 2.0 is an attempt to manage the quality of an AI agent the way we manage data. Suppose a company decides that revenue should exclude cancelled orders, but its analytics agent keeps using the old formula. Because the numbers still look plausible, the error is hard to spot. A bigger model will not necessarily fix this. The agent has to know the company's business rules, apply them, and check whether the result holds up.
+> Alibaba's QwenPaw-Data 2.0 is a case study in managing the quality of an enterprise data analytics agent and letting it improve itself. Suppose a company decides that revenue should exclude cancelled orders, but its analytics agent keeps using the old formula. Because the numbers still look plausible, the error is hard to spot. A bigger model will not necessarily fix this. The agent has to know the company's business rules, apply them, and check whether the result holds up.
 
 > Researchers at Alibaba Group and the Hong Kong University of Science and Technology (Guangzhou) do not treat agent performance as the ability of a single model. They improve the knowledge the agent consults, the analytical methods it reuses, its execution environment and a separate review step together. With the Qwen3.7-Max model unchanged, turning on experience reuse raised the KramaBench score from 68.32 to 76.82 points. That figure measures experience reuse. The full self-improvement loop the paper describes is, in the authors' own words, still a development target.
 
