@@ -1,15 +1,15 @@
 ---
-title: GPT-6.3 Astra, 데이터 품질관리 시험에서 첫 시도 성공 1위
-subtitle: 페블러스 데이터 품질관리 시험 57건 중 둘 다 55건 완수, 고치지 않고 한 번에 끝낸 일은 Astra 54건·Sol 50건
+title: GPT-6.3 Astra, 데이터 품질관리 벤치마크에서 1위
+subtitle: 페블러스 AADS-DQ-Bench v2.16에서 최초 성공률 94.7%로 단독 1위, 완수율 96.5%로 공동 1위
 date: 2026-12-26
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# GPT-6.3 Astra, 데이터 품질관리 시험에서 첫 시도 성공 1위
+# GPT-6.3 Astra, 데이터 품질관리 벤치마크에서 1위
 
-_페블러스 데이터 품질관리 시험 57건 중 둘 다 55건 완수, 고치지 않고 한 번에 끝낸 일은 Astra 54건·Sol 50건_
+_페블러스 AADS-DQ-Bench v2.16에서 최초 성공률 94.7%로 단독 1위, 완수율 96.5%로 공동 1위_
 
 ## Executive Summary
 

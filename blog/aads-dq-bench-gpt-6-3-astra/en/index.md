@@ -1,15 +1,15 @@
 ---
-title: GPT-6.3 Astra Tops First-Try Passes on a Data Quality Benchmark
-subtitle: Both finish 55 of 57 data quality tasks; Astra passes 54 first time, Sol 50
+title: GPT-6.3 Astra Ranks First in Data Quality Management Benchmark
+subtitle: Astra led AADS-DQ-Bench v2.16 with a 94.7% first-pass rate and tied for first with a 96.5% completion rate
 date: 2026-12-26
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# GPT-6.3 Astra Tops First-Try Passes on a Data Quality Benchmark
+# GPT-6.3 Astra Ranks First in Data Quality Management Benchmark
 
-_Both finish 55 of 57 data quality tasks; Astra passes 54 first time, Sol 50_
+_Astra led AADS-DQ-Bench v2.16 with a 94.7% first-pass rate and tied for first with a 96.5% completion rate_
 
 ## Executive Summary
 

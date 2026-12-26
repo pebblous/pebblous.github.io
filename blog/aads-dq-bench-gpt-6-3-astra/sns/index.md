@@ -1,4 +1,4 @@
-# SNS 홍보 글: GPT-6.3 Astra, 데이터 품질관리 시험에서 첫 시도 성공 1위
+# SNS 홍보 글: GPT-6.3 Astra, 데이터 품질관리 벤치마크에서 1위
 
 > 소스: blog/aads-dq-bench-gpt-6-3-astra/
 > 생성일: 2026-12-26
