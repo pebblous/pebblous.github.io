@@ -1,4 +1,4 @@
-# SNS 홍보 글: GPT-6.3 Astra, 완수율은 Sol과 동률… 첫 시도 성공은 우위
+# SNS 홍보 글: GPT-6.3 Astra, 데이터 품질관리 시험에서 첫 시도 성공 1위
 
 > 소스: blog/aads-dq-bench-gpt-6-3-astra/
 > 생성일: 2026-12-26
@@ -10,7 +10,7 @@
 
 ## LinkedIn · Facebook (KO)
 
-GPT-6.3 Astra가 페블러스의 데이터 품질관리 벤치마크 AADS-DQ-Bench에서 GPT-6.1 Sol과 완수율 동률을 기록했고, 첫 시도에 끝낸 일은 네 건 더 많았다.
+GPT-6.3 Astra는 페블러스 데이터 품질관리 시험 AADS-DQ-Bench에서 첫 시도 성공 1위다. 57건 중 54건을 고치지 않고 한 번에 끝냈고, 완수율이 같은 GPT-6.1 Sol보다 네 건 많다.
 
 v2.16 성적표에서 두 모델의 완수율은 96.5%로, Muse Glimmer 1.5 30B와 Claude Opus 5.5까지 넷이 공동 1위다. Sol이 실행 도중 오류를 고치거나 후보를 다시 내서 마친 다섯 건 가운데 네 건을 Astra는 첫 시도에 끝냈다. 다만 세트당 평균 수행 시간은 Astra가 더 길었다.
 
@@ -25,7 +25,7 @@ v2.16 성적표에서 두 모델의 완수율은 96.5%로, Muse Glimmer 1.5 30B�
 
 ## LinkedIn · Facebook (EN)
 
-GPT-6.3 Astra matched GPT-6.1 Sol's completion rate on Pebblous AADS-DQ-Bench, a data quality benchmark for AI agents, and passed more of its tasks on the first try.
+GPT-6.3 Astra tops first-try passes on Pebblous AADS-DQ-Bench, a data quality benchmark for AI agents. It finished 54 of 57 tasks in one go, four more than GPT-6.1 Sol, which matched its completion rate.
 
 In the v2.16 scorecard both models completed 55 of 57 cases, tying for first with Muse Glimmer 1.5 30B and Claude Opus 5.5. Astra passed 54 cases on the first try and Sol 50. Of the 5 cases Sol finished only after fixing an error or resubmitting a candidate mid-run, Astra finished 4 at the first attempt. Astra was slower, though, taking longer on average to get through each set of 19 tasks.
 

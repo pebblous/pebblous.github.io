@@ -1,5 +1,5 @@
 ---
-title: GPT-6.3 Astra Ties Sol on Completion, Leads on First-Try Passes
+title: GPT-6.3 Astra Tops First-Try Passes on a Data Quality Benchmark
 subtitle: Both finish 55 of 57 data quality tasks; Astra passes 54 first time, Sol 50
 date: 2026-12-26
 category: tech
@@ -7,34 +7,22 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# GPT-6.3 Astra Ties Sol on Completion, Leads on First-Try Passes
+# GPT-6.3 Astra Tops First-Try Passes on a Data Quality Benchmark
 
 _Both finish 55 of 57 data quality tasks; Astra passes 54 first time, Sol 50_
 
 ## Executive Summary
 
 > [!callout]
-> GPT-6.3 Astra completed the same 55 tasks as GPT-6.1 Sol on Pebblous AADS-DQ-Bench v2.16, and it finished 54 of them on the first try without recovery. Sol finished 50 on the first try. Both models reached a 96.5% completion rate, tying for first with Muse Glimmer 1.5 30B and Claude Opus 5.5.
+> GPT-6.3 Astra finished 54 of 57 tasks on the first try, without recovery, on Pebblous AADS-DQ-Bench v2.16, a data quality benchmark. That is the most of any of the 22 configurations. It completed 55, the same as GPT-6.1 Sol, which finished 50 on the first try. Both models reached a 96.5% completion rate, tying for first with Muse Glimmer 1.5 30B and Claude Opus 5.5.
 
 > The gap in first-try success is 7.0 percentage points, or 4 of 57 tasks. Sol passed 5 tasks only after fixing an error or resubmitting a candidate during the run. Astra did so once. These counts record how often a model got stuck; they cannot be used to compare how good each model is at recovering. Astra was also slower, averaging 110.19 minutes per set of 19 tasks against Sol's 106.99.
 
 > The four models failed the same two tasks, DIE01-C and E2E01-C, which both ask the agent to reduce a set of training images. All 22 configurations failed them, so we rechecked both conditions. Every reduction plan that could be submitted under the task constraints, four in all, fell short of the quality bar. We did not confirm that the tasks were passable when we designed them. The v2.16 score of 55/57 stands as originally judged.
 
-<!-- stat-card -->
-**54 : 50** — First-try passes — Astra : Sol, out of 57 cases
-
-<!-- stat-card -->
-**1 : 5** — Passes after recovery — Astra : Sol, fixed during the run
-
-<!-- stat-card -->
-**110.19 min** — Astra, average per set — 3.20 min longer than Sol's 106.99
-
-<!-- stat-card -->
-**0 / 22** — Passed DIE01-C or E2E01-C — All 4 valid reduction plans missed the bar
-
 In [our Muse Glimmer 1.5 article](https://blog.pebblous.ai/blog/aads-dq-bench-muse-glimmer-1-5/en/), the local model Muse Glimmer 1.5 30B, running on a Mac, completed 55 of the 57 AADS-DQ-Bench cases. That tied it for first with the cloud models Codex Sol and Claude Opus 5.5. The three shared a completion rate, but they passed 50, 49 and 46 cases on the first try. If completion rates are equal, what else should we compare models on?
 
-The v2.16 scorecard adds **GPT-6.3 Astra**. Astra also completed 55 cases, so four models now share first place. Set it beside GPT-6.1 Sol, which completed the same 55, and the difference lies in how the work got done. Of the 5 cases Sol finished only after fixing a problem mid-run, Astra finished 4 on the first try. When two models end with the same completion rate, how often each passes on the first attempt deserves its own look.
+The v2.16 scorecard adds **GPT-6.3 Astra**. Astra also completed 55 cases, so four models now share first place. With completion rates equal, the difference lies in how the work got done: in one clean pass, or after fixing something mid-run.
 
 We sorted the 57 run records for each model into first-try passes, passes after recovery and failures. For the two cases both models failed, we also rechecked the task conditions themselves.
 
@@ -61,15 +49,15 @@ A first-try pass means the run succeeded without an execution error or a candida
 
 ### 1.2. GPT-6.3 Astra's First-Try Rate Is 7.0 Points Higher Than GPT-6.1 Sol's
 
-We applied three task-performance metrics from AADS-AQ-Bench, our benchmark for agent quality, to the two models' records. All three rates use 57 cases as the denominator.
+We counted the two models' records with three task-performance metrics. All three rates use 57 cases as the denominator.
 
 | Task-performance metric | GPT-6.3 Astra | GPT-6.1 Sol |
 | --- | --- | --- |
-| First-try success rate (QM01) | 54 · 94.7% | 50 · 87.7% |
-| Share passed after recovery (QM02) | 1 · 1.8% | 5 · 8.8% |
-| Overall completion rate (QM03) | 55 · 96.5% | 55 · 96.5% |
+| First-try success rate | 54 · 94.7% | 50 · 87.7% |
+| Share passed after recovery | 1 · 1.8% | 5 · 8.8% |
+| Overall completion rate | 55 · 96.5% | 55 · 96.5% |
 
-Table 2. Results for three AADS-AQ-Bench task-performance metrics, in cases out of 57. No overall AQ score was calculated.
+Table 2. Results for three task-performance metrics, in cases out of 57.
 
 Astra's first-try success rate is 94.7%, 7.0 percentage points above Sol's 87.7%. Out of 57 cases, that is 4. Because both models completed 55, the 4 extra cases Astra finished on the first try mean it has 4 fewer passes after recovery. The drop from 5 recovered passes to 1 is those same 4 cases moving into the first-try column.
 
@@ -160,7 +148,7 @@ The models from the first two articles in the series are in this table too. K-EX
 [Download the 22-configuration scorecard (CSV, Korean column headers)](../ko/scorecard.csv)
 
 <!-- stat-card -->
-****Scoring note** v2.16 is the valid basis for independent judging. One Astra case ended before judging because of a simulator connection drop, and it was rerun. Even if that case were classed as a recovery, Astra would still rank first with 53 first-try passes. We applied only the AQ task-performance metrics and did not calculate an overall AQ score. In the previous article's v2.15 scorecard, the Codex Sol row has the same verdicts and times as this edition's GPT-6.1 Sol row.**
+****Scoring note** v2.16 is the valid basis for independent judging. One Astra case ended before judging because of a simulator connection drop, and it was rerun. Even if that case were classed as a recovery, Astra would still rank first with 53 first-try passes. In the previous article's v2.15 scorecard, the Codex Sol row has the same verdicts and times as this edition's GPT-6.1 Sol row.**
 
 ## 5. The AADS-DQ-Bench Series: K-EXAONE and Muse Glimmer 1.5
 
