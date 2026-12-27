@@ -29,11 +29,12 @@ const THEMES_DARK = {
     art:      { gradient: '#171719', accent: ACCENT, badge: 'Data Art Lab',     titleColor: '#FFFFFF', subtitleColor: '#A9A9AD', logoTextColor: '#FFFFFF', urlColor: '#808080', decorationOpacity: '20' }
 };
 
+// 밝은 배경 = 미색 #FBF6F0 (형님 결정 2026-12-28). 기존 발행 이미지는 일괄 재생성하지 않는다 — 새 글·제목 수정 글부터.
 const THEMES_LIGHT = {
-    tech:     { gradient: '#FFFFFF', accent: ACCENT, badge: 'Tech Insight',     titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' },
-    business: { gradient: '#FFFFFF', accent: ACCENT, badge: 'Business Insight', titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '12' },
-    story:    { gradient: '#FFFFFF', accent: ACCENT, badge: 'Data Story',       titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' },
-    art:      { gradient: '#FFFFFF', accent: ACCENT, badge: 'Data Art Lab',     titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' }
+    tech:     { gradient: '#FBF6F0', accent: ACCENT, badge: 'Tech Insight',     titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' },
+    business: { gradient: '#FBF6F0', accent: ACCENT, badge: 'Business Insight', titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '12' },
+    story:    { gradient: '#FBF6F0', accent: ACCENT, badge: 'Data Story',       titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' },
+    art:      { gradient: '#FBF6F0', accent: ACCENT, badge: 'Data Art Lab',     titleColor: '#171719', subtitleColor: '#808080', logoTextColor: '#171719', urlColor: '#808080', decorationOpacity: '15' }
 };
 
 function getTheme(category, light) {
