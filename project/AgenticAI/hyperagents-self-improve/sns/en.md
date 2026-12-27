@@ -1,4 +1,4 @@
-# SNS Post (EN): HyperAgents: An AI Improver That Improves Itself
+# SNS Post (EN): HyperAgents: Improving Other Agents, and Itself
 
 > Source: project/AgenticAI/hyperagents-self-improve/en/index.html
 > Created: 2026-03-28 · Revised: 2026-12-27 (full revision against the paper's v2)
@@ -9,7 +9,7 @@
 
 ## LinkedIn (EN)
 
-HyperAgents is an AI improver that improves itself. Researchers at Meta and UBC tested how far AI self-improvement can go.
+HyperAgents improves other agents, and itself. Researchers at Meta and UBC tested how far AI self-improvement can go.
 
 The team placed a task agent and the meta agent that edits it in one program, and let the meta agent edit itself too. They tested it in four domains: coding, paper-acceptance prediction, robot reward design and grading olympiad math solutions.
 
@@ -27,7 +27,7 @@ We first wrote about this paper in March 2026 and have now fully revised the art
 
 ## Twitter/X (EN)
 
-HyperAgents, from Meta and UBC, is an AI improver that improves itself: moving only the meta agent to a new domain kept nearly all the gain. A lab result, under fixed evaluation.
+HyperAgents, from Meta and UBC, improves other agents and itself: moving only the meta agent to a new domain kept nearly all the gain. A lab result, under fixed evaluation.
 
 https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/en/
 

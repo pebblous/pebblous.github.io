@@ -1,15 +1,15 @@
 ---
-title: HyperAgents: An AI Improver That Improves Itself
-subtitle: A Meta and UBC study that puts a task agent and the meta agent that edits it into one program: what its four-domain experiments show, and what they do not
+title: HyperAgents: Improving Other Agents, and Itself
+subtitle: A Meta and UBC study: a meta agent evolved on paper review and robotics also lifts task agents in math grading, a domain it had never seen
 date: 2026-03-28
 category: tech
 source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# HyperAgents: An AI Improver That Improves Itself
+# HyperAgents: Improving Other Agents, and Itself
 
-_A Meta and UBC study that puts a task agent and the meta agent that edits it into one program: what its four-domain experiments show, and what they do not_
+_A Meta and UBC study: a meta agent evolved on paper review and robotics also lifts task agents in math grading, a domain it had never seen_
 
 ## Executive Summary
 
@@ -141,7 +141,7 @@ Appendix H of the DGM paper (v3) shows why this research line keeps the scoring 
 
 HyperAgents opens up the improvement mechanism but keeps the evaluator and selection fixed for the same reason. What the study shows in the lab is twofold: improvement know-how can carry over to another domain, and the experiment is credible because the scoring was kept apart from what was being improved.
 
-Pebblous's Data Greenhouse and Agent Greenhouse also work with a loop of diagnosing, improving and measuring again. They face the same design problem as this research line: the result of an improvement has to be measured again by an independent judge, not by the side that made it. HyperAgents' results, however, come from fixed tasks and fixed evaluation, and there is no evidence yet that they apply as-is to real business data or business agents. Research on diagnosing agent failures and a case of quality management for an enterprise agent are covered in our [review of AI agent failure research](/blog/ai-agent-failure-iso25059-mast-agentrx/en/) and our [QwenPaw-Data 2.0 case study](/blog/qwenpaw-data-agent-quality-management/en/).
+HyperAgents' split between a task agent and a meta agent that improves it is the same structure Pebblous works with in its Agent Greenhouse. The Data Greenhouse and the Agent Greenhouse both run a loop of diagnosing, improving and measuring again, and they face the same design problem as this research line: the result of an improvement has to be measured again by an independent judge, not by the side that made it. HyperAgents' results, however, come from fixed tasks and fixed evaluation, and there is no evidence yet that they apply as-is to real business data or business agents. Research on diagnosing agent failures and a case of quality management for an enterprise agent are covered in our [review of AI agent failure research](/blog/ai-agent-failure-iso25059-mast-agentrx/en/) and our [QwenPaw-Data 2.0 case study](/blog/qwenpaw-data-agent-quality-management/en/).
 
 ## References
 

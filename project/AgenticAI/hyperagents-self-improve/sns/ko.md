@@ -1,4 +1,4 @@
-# SNS 홍보 글: HyperAgents, AI를 개선하는 AI까지 개선한다
+# SNS 홍보 글: HyperAgents, 다른 에이전트는 물론 스스로도 개선한다
 
 > 소스: project/AgenticAI/hyperagents-self-improve/ko/index.html
 > 생성일: 2026-03-28 · 개정: 2026-12-27 (논문 2판 대조 전면 개정)
@@ -9,7 +9,7 @@
 
 ## LinkedIn (KO)
 
-HyperAgents는 AI를 개선하는 AI까지 개선합니다. 메타와 UBC 연구진이 AI 자기개선이 어디까지 가능한지 실험으로 따져 봤습니다.
+HyperAgents는 다른 에이전트는 물론 스스로도 개선합니다. 메타와 UBC 연구진이 AI 자기개선이 어디까지 가능한지 실험으로 따져 봤습니다.
 
 연구진은 업무 에이전트와 그것을 수정하는 개선 에이전트를 한 프로그램에 넣고, 개선 에이전트가 자기 자신까지 수정하게 했습니다. 실험은 코딩, 논문 채택 예측, 로봇 보상 함수 설계, 수학올림피아드 풀이 채점의 네 영역에서 했습니다.
 
@@ -27,7 +27,7 @@ HyperAgents는 AI를 개선하는 AI까지 개선합니다. 메타와 UBC 연구
 
 ## Twitter/X (KO)
 
-HyperAgents는 AI를 개선하는 AI까지 개선한다. 메타·UBC 연구진은 개선 에이전트만 다른 영역으로 옮겨도 효과가 거의 그대로 남는다는 것을 보였다. 단, 평가 방식은 고정된 실험실 결과다.
+HyperAgents는 다른 에이전트는 물론 스스로도 개선한다. 메타·UBC 연구진은 개선 에이전트만 다른 영역으로 옮겨도 효과가 거의 그대로 남는다는 것을 보였다. 단, 평가 방식은 고정된 실험실 결과다.
 
 https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
 
