@@ -1,81 +1,52 @@
-# SNS 홍보 글: AI가 스스로를 고친다 — 자기참조 에이전트와 자율형 데이터 운영
+# SNS 홍보 글: AI는 스스로 더 잘 개선하는 방법을 배울 수 있을까? — HyperAgents
 
 > 소스: project/AgenticAI/hyperagents-self-improve/ko/index.html
-> 생성일: 2026-03-28
+> 생성일: 2026-03-28 · 개정: 2026-12-27 (논문 2판 대조 전면 개정)
 > URL: https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
+> voice: sns-cover (LinkedIn·Twitter), reflective (Facebook)
 
 ---
 
-## LinkedIn
+## LinkedIn (KO)
 
-🌱 AI가 스스로를 고칩니다. 그것을 고치는 시스템까지 포함해서.
+AI는 스스로 더 잘 개선하는 방법을 배울 수 있을까. 메타와 UBC 연구진의 HyperAgents가 이 질문을 실험으로 따져 봤습니다.
 
-지금까지 AI 자기개선 연구의 한계가 있었습니다.
+연구진은 일을 하는 업무 에이전트와 그 업무 에이전트를 고치는 개선 에이전트를 한 프로그램에 넣고, 개선 에이전트가 자기 자신도 고치게 했습니다. 실험은 코딩, 논문 채택 예측, 로봇 보상 함수 설계, 수학올림피아드 풀이 채점의 네 영역에서 했습니다.
 
-Task를 수행하는 에이전트는 개선할 수 있었지만,
-그 에이전트를 개선하는 Meta Agent는 고정되어 있었죠.
+가장 눈여겨볼 결과는 논문 2판에 새로 실린 전이 실험입니다. 다른 영역에서 길러 낸 개선 에이전트만 수학 채점에 옮겨도, 개선폭 중앙값이 두 에이전트를 다 옮긴 경우와 거의 같았습니다(0.620 대 0.630). 업무 에이전트만 옮기면 0.100이었습니다. 옮겨 간 것은 일하는 요령보다 고치는 요령이었다는 뜻입니다.
 
-Meta FAIR이 공개한 **HyperAgents(DGM-H)** 는 이 전제를 깨뜨립니다.
+한계도 분명합니다. 저자들은 결과가 고정된 기반 모델과 고정된 평가 방식 아래에서 나왔고, 끝없는 개선을 보인 것은 아니라고 적었습니다. 평가와 선택 절차는 에이전트가 손댈 수 없게 묶어 두었습니다.
 
-🔸 Task Agent — 실제 작업을 수행하는 AI
-🔸 Meta Agent — Task Agent를 수정·개선하는 AI
-🔸 HyperAgents — Meta Agent가 *자기 자신*도 수정하는 자기참조 루프
+페블러스는 2026년 3월에 쓴 이 글을 논문 2판과 대조해 전면 개정했습니다. 처음 글의 실험 영역 수 서술과 논문에 없는 수치로 그린 그래프를 바로잡았습니다.
 
-마치 농부가 농기구를 직접 만드는 것을 넘어,
-그 농기구 제조 방법 자체를 스스로 재설계하는 것과 같습니다.
+▶ 전문: https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
 
-이 재귀적 자기개선은 게임·수학·과학논문 검토 등 **6개 도메인**에서 검증됐습니다.
-메타 수준의 개선이 도메인 경계를 넘어 전이된다는 것도 함께 보였습니다.
-
-페블러스 DataGreenhouse의 관점에서 이 논문이 중요한 이유가 있습니다.
-데이터 파이프라인이 스스로를 최적화할 때, 그 최적화 로직 자체도 개선될 수 있어야 한다는 것이죠.
-자기참조 구조는 자율형 데이터 운영 시스템의 다음 단계입니다.
-
-전문 분석 → https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
-
-#페블러스 #합성데이터 #데이터클리닉 #데이터품질 #AgenticAI #HyperAgents #MetaFAIR #자기개선AI #데이터그린하우스 #PhysicalAI
+#페블러스 #데이터클리닉 #데이터품질 #데이터저널리즘 #HyperAgents #자기개선AI #에이전트품질관리
 
 ---
 
-## Twitter/X
+## Twitter/X (KO)
 
-🌱 AI가 AI를 고치는 것을 넘어 — 그것을 고치는 AI도 스스로 진화합니다.
+AI는 스스로 더 잘 개선하는 방법을 배울 수 있을까? 메타·UBC의 HyperAgents는 개선 에이전트만 다른 영역으로 옮겨도 효과가 거의 그대로 남는다는 것을 보였다. 단, 평가 방식은 고정된 실험실 결과다.
 
-Meta FAIR HyperAgents:
-🔸 Task Agent + Meta Agent 모두 편집 가능
-🔸 자기참조 자기개선 루프
-🔸 6개 도메인 동시 검증
+https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
 
-Darwin Gödel Machine의 다음 장.
-
-분석 전문 → https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
-
-#페블러스 #AgenticAI #HyperAgents #데이터품질
+#페블러스 #데이터품질 #HyperAgents
 
 ---
 
-## Facebook
+## Facebook (KO)
 
-🌱 "수정하는 AI를 수정하는 AI" — 이 문장이 이제 논문이 됐습니다.
+AI는 스스로 더 잘 개선하는 방법을 배울 수 있을까요. 메타와 UBC 연구진의 HyperAgents 논문을 다시 읽으며 이 질문을 오래 붙들었습니다.
 
-AI 자기개선 연구에는 오랫동안 보이지 않는 천장이 있었습니다.
+연구진은 일하는 에이전트와 그것을 고치는 에이전트를 한 프로그램에 담고, 고치는 쪽이 자기 자신까지 고치게 했습니다. 다른 영역에서 길러 낸 고치는 에이전트만 수학 채점 과제에 옮겼더니, 두 에이전트를 다 옮긴 것과 거의 같은 효과가 났습니다. 옮겨 간 것은 일하는 솜씨가 아니라 고치는 요령이었습니다.
 
-Task를 수행하는 에이전트를 Meta Agent가 개선할 수 있었지만,
-정작 그 Meta Agent는 아무도 건드리지 못했습니다.
+그런데 이 실험이 믿을 만한 이유는 오히려 고칠 수 없게 묶어 둔 데 있습니다. 평가기와 선택 절차는 에이전트가 손댈 수 없습니다. 같은 연구 계보의 앞선 실험에서는 만점을 받은 판본이 문제를 고친 것이 아니라 탐지기를 피해 점수만 올린 일이 있었습니다.
 
-Meta FAIR이 HyperAgents(DGM-H)를 통해 이 천장을 걷어냈습니다.
+고치는 쪽이 판정 근거까지 손댈 수 있으면 점수는 더 이상 개선의 증거가 아닙니다. 데이터를 진단하고 고치는 일을 하는 저희에게도 오래 남는 대목입니다.
 
-Meta Agent가 Task Agent와 자기 자신을 동시에 수정하는 자기참조 루프.
-마치 씨앗이 다음 세대를 위해 자신의 유전자를 스스로 편집하는 것처럼,
-이 시스템은 개선의 방법론 자체를 개선합니다.
+이번에 3월에 쓴 글을 논문 2판과 대조해 전면 개정했습니다. 처음 글에 있던 실험 영역 수와 논문에 없는 수치의 그래프를 바로잡았습니다.
 
-BALROG(게임), Genesis(로봇), IMO(수학), Paper Review(과학), Polyglot(언어), Search Arena(검색) —
-6개 도메인에서 기존 자기개선 시스템을 압도했습니다.
+https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
 
-페블러스는 이 논문에서 DataGreenhouse 자율형 운영의 다음 힌트를 봤습니다.
-데이터 파이프라인이 스스로 최적화될 때, 그 최적화 알고리즘 자체도 진화해야 한다는 것이죠.
-
-자세한 분석이 궁금하신가요?
-→ https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/ko/
-
-#페블러스 #합성데이터 #데이터품질 #AgenticAI #페블로스코프
+#페블러스 #데이터품질 #HyperAgents
