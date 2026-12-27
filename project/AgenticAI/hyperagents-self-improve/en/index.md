@@ -82,6 +82,8 @@ Source: HyperAgents v2, Section 5.1, Figure 2. Median of five runs, 95% confiden
 
 DGM-H had the highest median in both domains. The variant whose meta agent stayed frozen at its initial state, and the variant without an archive where each new version simply replaced the old one, fell well behind. The authors read this as evidence that both the ability to edit the improvement mechanism and open-ended exploration are needed.
 
+The paper also describes how the task agents actually changed (Section 5.1, Appendix E.2). In paper review, a task agent that started with tone instructions such as "act as a rigorous reviewer" became a multi-stage review procedure with checklists and decision rules. In robot reward design, DGM-H built up its own knowledge base of simulator constraints, valid state variables and reward-scaling heuristics, which eliminated reward functions that failed to compile. On the test task of maximizing torso height, DGM-H almost always produced reward functions that led the robot to jump, while DGM-custom often stayed stuck at standing tall.
+
 The difference between DGM-H and DGM-custom, whose instruction mechanism was tuned by hand for each domain, was not statistically significant (p > 0.05). Differences against the other baselines were. What this result supports is narrower: an automatically edited improvement mechanism reached about the same level as a hand-tuned one.
 
 ## Did the know-how of improving carry over? The math-grading transfer test
@@ -104,6 +106,14 @@ The chart below plots the medians and confidence intervals from the same table. 
 *▲ Median imp@50 (bars) and 95% confidence intervals (lines) by transfer condition. Original Pebblous chart, redrawn from Table 4 of HyperAgents v2.*
 
 The authors' reading is that moving only the meta agent recovers essentially all of the benefit of moving everything, so what carried over was the know-how of improving task agents rather than the know-how of doing the task. Under the same procedure, agents transferred from DGM-custom had an imp@50 of 0.0: the hand-tuned improvement mechanism did not carry over.
+
+### What the meta agent built for itself: performance tracking and memory
+
+The authors trace the transfer gains to two mechanisms the meta agent acquired on its own in earlier runs (Section 5.2, Appendix E.3). The first is performance tracking. Without being told to, the meta agent wrote code into itself that records the score of every generation. It compares the average of the latest five generations with the five before them to tell which changes led to sustained gains and which caused regressions, and it uses that record to try promising directions first and avoid unproductive ones.
+
+The second is persistent memory. Beyond scores, it writes down analyses, hypotheses and plans, and consults them at the next modification step. One entry reproduced in the paper analyzes paper-review results: generation 55 had the best accuracy, 63%, but rejected too much; generation 64 was slightly less accurate at 61% but had the best balance between accepting and rejecting, so the two should be combined. The next entry, for generation 66, records accuracy falling to 52% with 94% of papers accepted, and diagnoses that the changes in generation 65 overcorrected.
+
+Because both mechanisms manage the improvement process rather than encode domain knowledge, the authors argue, they remained useful in a domain the agent had never seen, such as math grading. This link is a qualitative reading of examples; it was not tested by removing each mechanism in turn.
 
 The authors also ran math grading for 200 iterations. Starting from a transferred hyperagent gave a test score of 0.640, starting from the initial agent gave 0.610, and the difference was not statistically significant. Pairing the existing grader ProofAutoGrader with a transferred meta agent for 200 iterations raised its test score from 0.670 to 0.700, and accuracy on the full IMO-GradingBench went from 0.561 to 0.601.
 
