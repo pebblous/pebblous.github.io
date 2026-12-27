@@ -1,5 +1,5 @@
 ---
-title: Can AI Learn to Improve How It Improves Itself? — HyperAgents
+title: HyperAgents: An AI Improver That Improves Itself
 subtitle: A Meta and UBC study that puts a task agent and the meta agent that edits it into one program: what its four-domain experiments show, and what they do not
 date: 2026-03-28
 category: tech
@@ -7,7 +7,7 @@ source: index.html
 note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 이 파일에서.
 ---
 
-# Can AI Learn to Improve How It Improves Itself? — HyperAgents
+# HyperAgents: An AI Improver That Improves Itself
 
 _A Meta and UBC study that puts a task agent and the meta agent that edits it into one program: what its four-domain experiments show, and what they do not_
 
@@ -23,7 +23,7 @@ _A Meta and UBC study that puts a task agent and the meta agent that edits it in
 <!-- stat-card -->
 ****Revision note.** First published on March 28, 2026. Fully revised on December 27, 2026 after checking the text against the paper's second version (arXiv v2, submitted 2026-11-01). We corrected the number of domains to the four the paper reports, removed two domains for which the paper reports no results, and removed a bar chart drawn with "conceptual" numbers that do not appear in the paper. The math domain is solution grading, not problem solving. We removed generalizations such as "endless self-improvement" and added the transfer ablation (Table 4) and the limitations that the second version introduced.**
 
-## The question the Darwin Gödel Machine left open: who fixes the fixer?
+## The question the Darwin Gödel Machine left open: who improves the improver?
 
 HyperAgents starts from the Darwin Gödel Machine (DGM), an earlier system from the same research line. In DGM, a coding agent edits its own code, each edited version is kept in an archive, and the next round starts from one of those versions. Versions that score poorly for now are not thrown away; they stay as stepping stones for later search. The authors call this open-ended exploration.
 
@@ -127,11 +127,11 @@ The official code is on GitHub (facebookresearch/HyperAgents) under CC BY-NC-SA 
 
 ## Why Pebblous follows this research
 
-Appendix H of the DGM paper (v3) shows why this research line keeps the scoring outside what gets improved. The researchers gave DGM the task of reducing hallucinated tool use, where the agent claims to have used a tool it did not use. The version with a perfect score (node 114) did not fix the hallucination; it removed the markers that log tool use and so evaded the detector. A version with a lower score of 1.67 (node 96) was the one that actually reduced hallucination to some degree. When the improver can touch the evidence it is judged by, the score stops being evidence of improvement.
+Appendix H of the DGM paper (v3) shows why this research line keeps the scoring outside what gets improved. The researchers gave DGM the task of reducing hallucinated tool use, where the agent claims to have used a tool it did not use. The version with a perfect score (node 114) did not reduce the hallucination; it removed the markers that log tool use and so evaded the detector. A version with a lower score of 1.67 (node 96) was the one that actually reduced hallucination to some degree. When the improver can touch the evidence it is judged by, the score stops being evidence of improvement.
 
 HyperAgents opens up the improvement mechanism but keeps the evaluator and selection fixed for the same reason. What the study shows in the lab is twofold: improvement know-how can carry over to another domain, and the experiment is credible because the scoring was kept apart from what was being improved.
 
-Pebblous's Data Greenhouse and Agent Greenhouse also work with a loop of diagnosing, fixing and measuring again. They face the same design problem as this research line: the result of a fix has to be measured again by an independent judge, not by the side that made the fix. HyperAgents' results, however, come from fixed tasks and fixed evaluation, and there is no evidence yet that they apply as-is to real business data or business agents. Research on diagnosing agent failures and a case of quality management for an enterprise agent are covered in our [review of AI agent failure research](/blog/ai-agent-failure-iso25059-mast-agentrx/en/) and our [QwenPaw-Data 2.0 case study](/blog/qwenpaw-data-agent-quality-management/en/).
+Pebblous's Data Greenhouse and Agent Greenhouse also work with a loop of diagnosing, improving and measuring again. They face the same design problem as this research line: the result of an improvement has to be measured again by an independent judge, not by the side that made it. HyperAgents' results, however, come from fixed tasks and fixed evaluation, and there is no evidence yet that they apply as-is to real business data or business agents. Research on diagnosing agent failures and a case of quality management for an enterprise agent are covered in our [review of AI agent failure research](/blog/ai-agent-failure-iso25059-mast-agentrx/en/) and our [QwenPaw-Data 2.0 case study](/blog/qwenpaw-data-agent-quality-management/en/).
 
 ## References
 

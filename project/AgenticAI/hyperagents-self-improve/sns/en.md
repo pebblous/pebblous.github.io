@@ -1,4 +1,4 @@
-# SNS Post (EN): Can AI Learn to Improve How It Improves Itself? — HyperAgents
+# SNS Post (EN): HyperAgents: An AI Improver That Improves Itself
 
 > Source: project/AgenticAI/hyperagents-self-improve/en/index.html
 > Created: 2026-03-28 · Revised: 2026-12-27 (full revision against the paper's v2)
@@ -9,7 +9,7 @@
 
 ## LinkedIn (EN)
 
-Can AI learn to improve how it improves itself? HyperAgents, from researchers at Meta and UBC, puts that question to an experiment.
+HyperAgents is an AI improver that improves itself. Researchers at Meta and UBC tested how far AI self-improvement can go.
 
 The team placed a task agent and the meta agent that edits it in one program, and let the meta agent edit itself too. They tested it in four domains: coding, paper-acceptance prediction, robot reward design and grading olympiad math solutions.
 
@@ -27,7 +27,7 @@ We first wrote about this paper in March 2026 and have now fully revised the art
 
 ## Twitter/X (EN)
 
-Can AI learn to improve how it improves itself? In Meta and UBC's HyperAgents, moving only the meta agent to a new domain kept nearly all the gain. A lab result, under fixed evaluation.
+HyperAgents, from Meta and UBC, is an AI improver that improves itself: moving only the meta agent to a new domain kept nearly all the gain. A lab result, under fixed evaluation.
 
 https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/en/
 
@@ -37,13 +37,13 @@ https://blog.pebblous.ai/project/AgenticAI/hyperagents-self-improve/en/
 
 ## Facebook (EN)
 
-Can AI learn to improve how it improves itself? Rereading the HyperAgents paper from Meta and UBC, that question stayed with me.
+Can an AI that improves other AI also improve itself? Rereading the HyperAgents paper from Meta and UBC, that question stayed with me.
 
-The researchers put an agent that does the work and an agent that fixes it into one program, and let the fixer fix itself. When only the fixer, trained in other domains, was moved to a math-grading task, it brought almost the same benefit as moving both. What travelled was not the skill of doing the work but the know-how of fixing it.
+The researchers put an agent that does the work and an agent that improves it into one program, and let the improver modify itself. When only the improver, trained in other domains, was moved to a math-grading task, it brought almost the same benefit as moving both. What travelled was not the skill of doing the work but the know-how of improving it.
 
 Yet the experiment is credible because of what was locked. The evaluator and the selection process are beyond the agent's reach. In an earlier study from the same line, a version that earned a perfect score had not solved the problem at all; it had dodged the detector.
 
-When the fixer can touch the evidence it is judged by, the score stops meaning improvement. For a company that diagnoses and treats data, that is the part worth keeping.
+When the improver can touch the evidence it is judged by, the score stops meaning improvement. For a company that diagnoses and treats data, that is the part worth keeping.
 
 We have fully revised our March article against the paper's second version, correcting the earlier claim about the number of domains and a chart built on numbers the paper never reported.
 
