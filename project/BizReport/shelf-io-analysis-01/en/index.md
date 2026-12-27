@@ -14,7 +14,7 @@ _The Horizontal Platform Dilemma and the Capital Efficiency of Pebblous_
 ## Executive Summary
 
 <!-- stat-card -->
-**"Shelf.io is not a data quality company."** — Gartner cited Pebblous alongside Shelf.io as startups doing data quality management well. But this classification contains a fundamental misreading. **Shelf.io is a Knowledge Management (KM) AI company** — a completely different category from DataClinic. Shelf.io manages "text that humans read" (FAQs, manuals, policies). DataClinic diagnoses the statistical integrity of "data that machines learn from" (images, sensors, tables). — Despite raising **$60.7M total** from Tiger Global and Insight Partners, Shelf.io reached only $32.5M ARR in 2024. The culprit is the **horizontal platform dilemma**: targeting all enterprises with generic KM led to identity confusion, and without the funding firepower of Glean ($920M+) or Microsoft Copilot, growth stalled. This is, paradoxically, the strongest case for Pebblous's vertical focus strategy.
+**"Shelf.io is not a data quality company."** — Because Shelf.io markets "content quality," it is easily grouped with Pebblous as a data quality management startup. But this classification contains a fundamental misreading. **Shelf.io is a Knowledge Management (KM) AI company** — a completely different category from DataClinic. Shelf.io manages "text that humans read" (FAQs, manuals, policies). DataClinic diagnoses the statistical integrity of "data that machines learn from" (images, sensors, tables). — Despite raising **$60.7M total** from Tiger Global and Insight Partners, Shelf.io reached only $32.5M ARR in 2024. The culprit is the **horizontal platform dilemma**: targeting all enterprises with generic KM led to identity confusion, and without the funding firepower of Glean ($920M+) or Microsoft Copilot, growth stalled. This is, paradoxically, the strongest case for Pebblous's vertical focus strategy.
 
 <!-- stat-card -->
 **$60.7M** — Total raised (as of Series B, Aug 2021)
@@ -46,7 +46,7 @@ Shelf.io was founded in 2015 in Stamford, Connecticut by Sedarius Tekara Perrott
 #### ⚠️ Critical Clarification: Shelf.io is NOT a "data quality" company
 
 <!-- stat-card -->
-**Shelf.io appears alongside Pebblous and Anomalo in Gartner's report because its **Content Intelligence module addresses "content quality."** But this refers to managing the freshness, duplication, and accuracy of enterprise documents — knowledge management. It is categorically different from the statistical anomaly detection of ML pipeline data that DataClinic performs. Shelf.io and DataClinic are entirely different product categories.**
+**Shelf.io gets grouped with Pebblous and Anomalo as a data quality company because its **Content Intelligence module addresses "content quality."** But this refers to managing the freshness, duplication, and accuracy of enterprise documents — knowledge management. It is categorically different from the statistical anomaly detection of ML pipeline data that DataClinic performs. Shelf.io and DataClinic are entirely different product categories.**
 
 💡 Chapter Takeaway
 
@@ -158,9 +158,9 @@ Tiger Global portfolio contraction in 2022. Estimated shift to profitability foc
 
 ## 5. Overlap / Gap Analysis
 
-A Gartner co-mention does not mean "competitors in the same market." The actual overlap between Shelf.io and DataClinic is minimal. The real value of this analysis is what the horizontal platform dilemma proves — and what vertical focus delivers.
+Sharing the "data quality" label does not make them "competitors in the same market." The actual overlap between Shelf.io and DataClinic is minimal. The real value of this analysis is what the horizontal platform dilemma proves — and what vertical focus delivers.
 
-- • Gartner co-mention (same starting category)
+- • A "quality" pitch at the start (similar category label)
 - • "AI-driven quality" keyword shared
 - • Both target enterprise B2B
 
@@ -199,7 +199,7 @@ A Gartner co-mention does not mean "competitors in the same market." The actual 
 ## 6. Threats, Opportunities & Lessons
 
 <!-- stat-card -->
-**THREAT 01** — Investor Misperception from Category Confusion — Gartner mentioning Pebblous alongside Shelf.io creates a risk that some investors may misclassify Pebblous as a "KM company" — and misread Shelf.io's growth plateau as a signal about Pebblous's market potential. Proactive category clarification is essential.
+**THREAT 01** — Investor Misperception from Category Confusion — Being grouped with Shelf.io as a "quality" company creates a risk that some investors may misclassify Pebblous as a "KM company" — and misread Shelf.io's growth plateau as a signal about Pebblous's market potential. Proactive category clarification is essential.
 
 <!-- stat-card -->
 **THREAT 02** — GenAI Tool Proliferation — Post-ChatGPT enterprise AI tool proliferation eroded KM differentiation for Shelf.io. A similar dynamic could hit data quality markets — with generic GenAI-based data analysis tools commoditizing parts of the space. DataClinic's defense lines are manufacturing/Physical AI specialization and regulatory evidence automation.
@@ -230,10 +230,10 @@ A Gartner co-mention does not mean "competitors in the same market." The actual 
 <!-- stat-card -->
 **No. Shelf.io is a Knowledge Management AI — it structures FAQs, manuals, and policies so contact center agents can answer customer questions. DataClinic is a data quality diagnostic tool — it checks the statistical integrity of ML input data like images, sensors, and point clouds. Different technology, different users, different industry. Completely separate categories.**
 
-### Why did Gartner mention Shelf.io alongside Pebblous?
+### Why does Shelf.io get grouped with Pebblous as a data quality company?
 
 <!-- stat-card -->
-**Shelf.io's Content Intelligence module addresses "content quality" — freshness, duplication, accuracy of enterprise documents. Gartner appears to have classified this broadly under "data quality management." But this is knowledge curation, fundamentally different from the statistical anomaly detection in ML pipelines that DataClinic performs.**
+**Shelf.io's Content Intelligence module addresses "content quality" — freshness, duplication, accuracy of enterprise documents. That gets it classified broadly under "data quality management." But this is knowledge curation, fundamentally different from the statistical anomaly detection in ML pipelines that DataClinic performs.**
 
 ### Why is Shelf.io's ARR still below $50M despite $60M raised?
 
@@ -243,7 +243,7 @@ A Gartner co-mention does not mean "competitors in the same market." The actual 
 ### How should Pebblous use the comparison with Shelf.io?
 
 <!-- stat-card -->
-**As a category clarification opportunity. "Shelf.io is knowledge management; we are data quality diagnostics — same Gartner mention, entirely different market" is the frame. This resets the investor's mental model and positions Anomalo (not Shelf.io) as the correct peer for market size conversations.**
+**As a category clarification opportunity. "Shelf.io is knowledge management; we are data quality diagnostics — same quality label, entirely different market" is the frame. This resets the investor's mental model and positions Anomalo (not Shelf.io) as the correct peer for market size conversations.**
 
 ### Why is horizontal platform strategy capital-inefficient?
 
@@ -263,5 +263,4 @@ A Gartner co-mention does not mean "competitors in the same market." The actual 
 4. [4] Crunchbase / PitchBook — Shelf.io funding data
 5. [5] Research and Markets — AI-Driven Knowledge Management System Market (2025–2030)
 6. [6] G2 — Knowledge Management, Contact Center Knowledge Base category classification
-7. [7] Gartner — Data Quality Management Startup Report (Pebblous, Anomalo, Shelf.io co-mentioned)
-8. [8] Pebblous Biz Insight Analysis Framework (2026) — 6-chapter company analysis model
+7. [7] Pebblous Biz Insight Analysis Framework (2026) — 6-chapter company analysis model
