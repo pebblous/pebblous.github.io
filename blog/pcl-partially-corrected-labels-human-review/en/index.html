@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCL Explained: Learning From 1% Label Corrections | Pebblous</title>
+    <meta name="author" content="Pebblous Data Communication Team">
+    <meta name="language" content="English">
+    <meta http-equiv="content-language" content="en">
+    <meta name="copyright" content="© 2026 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="PCL trains on the record of reviewer label fixes. With 1% of data reviewed, CIFAR-10N Worst accuracy rose from 66.72% to 86.27%, but it fell on AlleNoise.">
+    <meta name="keywords" content="PCL, Learning from Partially Corrected Labels, label noise, noisy label learning, label review, annotation audit log, human-in-the-loop, CIFAR-10N, Clothing1M, DivideMix, SB Intuitions, data quality, ISO/IEC 5259-2">
+
+    <!-- Main search keyword -->
+    <meta name="pb-search-keyword" content="PCL">
+    <meta name="pb-search-keyword-forms" content="PCL|Learning from Partially Corrected Labels">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/en/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="PCL Learns From Label Fixes, Recovering Accuracy With a 1% Review">
+    <meta property="og:description" content="PCL trains on the before-and-after record of reviewer label fixes. A 1% review lifted CIFAR-10N Worst accuracy from 66.72% to 86.27% and Clothing1M from 57.13% to 67.24%. On AlleNoise, with many label classes, it fell.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/en/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/en/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="PCL paper analysis: learning from partially corrected labels">
+    <meta property="og:site_name" content="Pebblous Blog">
+    <meta property="og:locale" content="en_US">
+    <meta property="article:published_time" content="2026-12-29">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="PCL Learns From Label Fixes, Recovering Accuracy With a 1% Review">
+    <meta name="twitter:description" content="PCL trains on reviewers' before-and-after label fixes. 1% review: CIFAR-10N Worst accuracy 66.72%→86.27%. In a Japanese quiz-review trial, missed errors fell to 0/80 from 9/82.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/pcl-partially-corrected-labels-human-review/en/image/index.png">
+    <meta name="twitter:image:alt" content="PCL paper analysis: learning from partially corrected labels">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="Learning from Partially Corrected Labels: A Framework for Human-in-the-Loop Data Curation with Statistical Guarantees">
+    <meta name="citation_author" content="Yin, Ren">
+    <meta name="citation_author" content="Ishiguro, Katsuhiko">
+    <meta name="citation_author" content="Hirose, Masaharu">
+    <meta name="citation_author" content="Higuchi, Keita">
+    <meta name="citation_publication_date" content="2026/12/22">
+    <meta name="citation_arxiv_id" content="2612.37605">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=fe964c13">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+
+    <style>
+        .pcl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .pcl-table th, .pcl-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: center; vertical-align: top; }
+        .pcl-table th:first-child, .pcl-table td:first-child { text-align: left; }
+        .pcl-table td.pcl-left { text-align: left; }
+        .pcl-table thead th { font-weight: 700; }
+        .pcl-table .pcl-hi { color: #F86825; font-weight: 700; }
+    </style>
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">Contents</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#defect" class="block pl-4 themeable-toc-link transition-colors duration-200">1. The Label Errors PCL Targets</a></li>
+                    <li><a href="#identifiability" class="block pl-4 themeable-toc-link transition-colors duration-200">2. The EAR Condition for Choosing What to Review</a></li>
+                    <li><a href="#method" class="block pl-4 themeable-toc-link transition-colors duration-200">3. Two-Stage Training and How It Was Measured</a></li>
+                    <li><a href="#results" class="block pl-4 themeable-toc-link transition-colors duration-200">4. Results at 1% Review, and a Counter-Example</a></li>
+                    <li><a href="#field-test" class="block pl-4 themeable-toc-link transition-colors duration-200">5. The Japanese Quiz-Review Trial</a></li>
+                    <li><a href="#iso5259" class="block pl-4 themeable-toc-link transition-colors duration-200">6. Mapping to ISO/IEC 5259-2</a></li>
+                    <li><a href="#series" class="block pl-4 themeable-toc-link transition-colors duration-200">Data Quality Series</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">References</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            Having people re-check and fix the labels in a training set is expensive, so teams usually review only part of it. When the review is done, the corrected label is kept and the label it replaced is usually thrown away. Researchers at the University of Tokyo and the Japanese AI company SB Intuitions posted an arXiv paper on December 22 describing PCL (Learning from Partially Corrected Labels), a method that reuses that before-and-after record as a training signal.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            According to the paper, before-and-after records for just 1% of the training data lifted classification accuracy on CIFAR-10N Worst, the image set whose human labels are wrong most often, from 66.72% to 86.27%. On Clothing1M, a set of clothing photos from online shops, accuracy went from 57.13% to 67.24%. The authors state that these results carry a mathematical guarantee only if the samples sent for review are chosen by a rule that does not depend on the unknown true label. In a trial on SB Intuitions' review of Japanese multiple-choice questions, reviewers guided by a model trained on past review records missed none of the faulty questions (0 of 80). Reviewers working the usual way missed 9 of 82.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            The gains did not hold everywhere. On AlleNoise, a product-categorization text set with many label classes, PCL scored 41.64% at a 1% review rate, below the 61.46% of plain training that ignores the review records. The common practice of fixing only what looks suspicious breaks the assumption behind the guarantee. The deployment trial involved eight reviewers, and the authors themselves limit it to evidence of feasibility. Pebblous reads the study as a reason to keep review logs, rather than delete them, in work that links data diagnosis to human review.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="defect" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">PCL Targets Labels That Go Wrong Differently for Each Sample</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper has four authors: Ren Yin, affiliated with both the University of Tokyo and SB Intuitions, and Katsuhiko Ishiguro, Masaharu Hirose and Keita Higuchi of SB Intuitions. Its title is "<a href="https://arxiv.org/abs/2612.37605" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">Learning from Partially Corrected Labels: A Framework for Human-in-the-Loop Data Curation with Statistical Guarantees</a>," and v1 went up on December 22, 2026. No peer-reviewed version exists yet.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The defect it addresses is instance-dependent label noise. The chance that a cat photo gets a "dog" label is not the same for every cat photo; it rises when the photo is blurry or ambiguous. That is closer to real human labeling than the easier noise model, which assumes each class is mislabeled at a fixed rate.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        To catch such errors, labeling teams have reviewers look at part of the data again. A reviewer either keeps the existing label or changes it, and each decision produces a pair: the original label and the corrected one. The authors point out that most noisy-label research does not use these pairs. Methods either estimate errors from the noisy labels alone or set aside a small reviewed, clean subset. PCL instead takes what was changed into what as its training material.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="identifiability" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">PCL Rests on EAR, a Rule That Picks Review Samples Blind to the True Label</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The paper first shows, in Theorem 2, that noisy labels alone cannot solve this problem. When labels go wrong in a sample-specific way, several different combinations of true labels and error processes can produce exactly the same distribution of noisy labels. Looking only at the observed labels, there is no way to tell which combination is real. The authors say this is why existing methods add assumptions about the error structure.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        PCL changes the data observed instead of adding assumptions. If part of the dataset has before-and-after pairs, then under two conditions the probability of each true label given the input and its assigned label is uniquely determined (Theorem 3). The first condition, EAR (Edits at Random), requires that whether a sample is reviewed depends only on its input and its assigned label, not on the still-unknown true label. The second, coverage, requires that every case has a probability above zero of being reviewed.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        EAR is where practice gets caught. In its limitations section the paper notes that reviewers who pick out and fix only what looks like an error can break EAR and introduce selection bias. If the only pairs kept are samples chosen because someone already suspected them, those pairs do not represent the error structure of the whole dataset. Getting the guarantee requires random sampling or review by a rule fixed in advance.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 215" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff)" role="img" aria-label="Diagram of the EAR condition and selection bias">
+                            <style>text { font-family: 'Pretendard', sans-serif; }</style>
+
+                            <text x="20" y="22" font-size="13" font-weight="700" fill="#F86825">EAR satisfied — selection blind to the true label</text>
+                            <rect x="20" y="35" width="160" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="100" y="58" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">Input + assigned label</text>
+                            <text x="100" y="75" text-anchor="middle" font-size="10" fill="var(--text-muted)">(true label unknown)</text>
+                            <line x1="180" y1="62" x2="210" y2="62" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="210,57 220,62 210,67" fill="var(--text-muted)"/>
+                            <rect x="220" y="35" width="150" height="55" rx="8" fill="none" stroke="#F86825" stroke-width="2"/>
+                            <text x="295" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F86825">Review decision</text>
+                            <text x="295" y="75" text-anchor="middle" font-size="10" fill="#F86825">✓ random / fixed rule</text>
+                            <rect x="420" y="35" width="160" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4,3"/>
+                            <text x="500" y="58" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">True label y</text>
+                            <text x="500" y="75" text-anchor="middle" font-size="10" fill="var(--text-muted)">(never observed)</text>
+                            <line x1="420" y1="62" x2="372" y2="62" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
+                            <circle cx="396" cy="62" r="9" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <line x1="390" y1="68" x2="402" y2="56" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="396" y="100" text-anchor="middle" font-size="10" fill="var(--text-muted)">no influence</text>
+
+                            <text x="20" y="137" font-size="13" font-weight="700" fill="var(--text-secondary)">EAR violated — picking only what looks suspicious</text>
+                            <rect x="20" y="150" width="230" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="135" y="173" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">Estimated error likelihood</text>
+                            <text x="135" y="190" text-anchor="middle" font-size="10" fill="var(--text-muted)">(correlated with true label)</text>
+                            <line x1="250" y1="177" x2="280" y2="177" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="280,172 290,177 280,182" fill="var(--text-muted)"/>
+                            <rect x="290" y="150" width="160" height="55" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="370" y="173" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">Review decision</text>
+                            <text x="370" y="190" text-anchor="middle" font-size="10" fill="var(--text-muted)">✗ selection bias</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ Original Pebblous diagram — EAR condition and selection bias, redrawn from the paper's Theorem 3 assumptions</figcaption>
+                    </figure>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="method" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">PCL's Two-Stage Training, Tested on Five Datasets Including CIFAR-10N and Clothing1M</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        PCL trains in two stages. Stage 1 uses the subset with before-and-after pairs to fit a correction model, which takes an input and its assigned label and outputs a probability distribution over the true label. Stage 2 applies that model to the full dataset and trains the final classifier on those distributions (soft targets) in place of each sample's noisy label.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 660 250" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg,#ffffff)" role="img" aria-label="Diagram of PCL two-stage training">
+                            <style>text { font-family: 'Pretendard', sans-serif; }</style>
+                            <text x="20" y="30" font-size="13" font-weight="700" fill="var(--text-secondary)">Stage 1 — reviewed subset (e.g. 1%)</text>
+                            <rect x="20" y="45" width="170" height="70" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="105" y="72" text-anchor="middle" font-size="12" fill="var(--text-secondary)">Label before review</text>
+                            <text x="105" y="95" text-anchor="middle" font-size="12" fill="var(--text-secondary)">→ corrected label (pair)</text>
+                            <line x1="190" y1="80" x2="240" y2="80" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="240,75 250,80 240,85" fill="var(--text-muted)"/>
+                            <rect x="250" y="45" width="170" height="70" rx="8" fill="none" stroke="#F86825" stroke-width="2"/>
+                            <text x="335" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#F86825">Correction model</text>
+                            <text x="335" y="95" text-anchor="middle" font-size="11" fill="var(--text-secondary)">assigned label → true-label prob.</text>
+
+                            <text x="20" y="150" font-size="13" font-weight="700" fill="var(--text-secondary)">Stage 2 — full dataset</text>
+                            <rect x="20" y="165" width="170" height="60" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="105" y="200" text-anchor="middle" font-size="12" fill="var(--text-secondary)">All noisy-label data</text>
+                            <line x1="335" y1="115" x2="335" y2="160" stroke="#F86825" stroke-width="1.5" stroke-dasharray="4,3"/>
+                            <line x1="190" y1="195" x2="240" y2="195" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="240,190 250,195 240,200" fill="var(--text-muted)"/>
+                            <rect x="250" y="165" width="170" height="60" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="335" y="192" text-anchor="middle" font-size="12" fill="var(--text-secondary)">Per-sample distribution</text>
+                            <text x="335" y="210" text-anchor="middle" font-size="11" fill="var(--text-secondary)">(soft targets)</text>
+                            <line x1="420" y1="195" x2="470" y2="195" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <polygon points="470,190 480,195 470,200" fill="var(--text-muted)"/>
+                            <rect x="480" y="165" width="160" height="60" rx="8" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="560" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-secondary)">Train final classifier</text>
+                            <text x="560" y="210" text-anchor="middle" font-size="11" fill="var(--text-secondary)">(can combine with DivideMix)</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">▲ Original Pebblous diagram of PCL's two-stage training, redrawn from the paper's method section</figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors prove an upper bound showing that the method's excess risk, its performance gap to the best possible classifier, shrinks as the number of reviewed samples grows. The paper states that this bound holds under an additional condition on how fast the correction model can be estimated. It is not an unconditional guarantee.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The experiments use five datasets. CIFAR-10N and CIFAR-100N are versions of the CIFAR image-classification sets relabeled by human workers so that they carry real human mistakes. CIFAR-10N was tested in two forms: Aggregate, which combines several workers' labels, and Worst, which takes the label most likely to be wrong. Clothing1M is a set of clothing photos from online shops, and AlleNoise is a product-categorization text set. The models were PreAct ResNet-18 for the CIFAR sets, an ImageNet-pretrained ResNet-50 for Clothing1M, and a four-layer Transformer for AlleNoise. The metric is classification accuracy on cleaned test data.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Baselines were plain training on the noisy labels (Noisy CE) and existing methods such as GLC, L2RW, DivideMix and CleanNet. DivideMix splits samples into those whose labels look trustworthy and those that do not, then handles them with semi-supervised learning; the authors also report PCL's soft targets combined with DivideMix. The review rate ρ is the share of the training data that comes with before-and-after pairs.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="results" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">At 1% Review, CIFAR-10N Worst Gains 19.6 Points While AlleNoise Drops</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The 1% review-rate rows of the paper's Table 1 are summarized below by dataset. PCL helped most where labels were most often wrong, and on AlleNoise, with its many label classes, accuracy went down.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="pcl-table themeable-text">
+                            <thead>
+                                <tr><th>Dataset</th><th>Plain training (Noisy CE)</th><th>PCL</th><th>PCL + DivideMix</th><th>PCL − plain</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>CIFAR-10N Worst</td><td>66.72</td><td>86.27</td><td>94.38</td><td class="pcl-hi">+19.55</td></tr>
+                                <tr><td>Clothing1M</td><td>57.13</td><td>67.24</td><td>76.30</td><td class="pcl-hi">+10.11</td></tr>
+                                <tr><td>CIFAR-100N</td><td>53.69</td><td>63.05</td><td>76.04</td><td class="pcl-hi">+9.36</td></tr>
+                                <tr><td>CIFAR-10N Aggregate</td><td>89.33</td><td>89.56</td><td>94.41</td><td>+0.23</td></tr>
+                                <tr><td>AlleNoise</td><td>61.46</td><td>41.64</td><td>71.99</td><td class="pcl-hi">−19.82</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: Yin et al. (arXiv:2612.37605 v1), Table 1. Review rate 1%; mean classification accuracy (%) on cleaned test data. The last column was calculated by Pebblous.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        On CIFAR-10N Worst, PCL beat plain training by 19.55 points and reached 94.38% when combined with DivideMix. On the Aggregate version of the same CIFAR-10N, where label errors are rarer, the gap was only 0.23 points. There the baseline CleanNet scored slightly above PCL, which the authors read as a sign that noisy-label learning is already strong on that set and leaves little room to improve.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AlleNoise is the counter-example. At a 1% review rate, PCL alone scored 41.64%, 19.82 points below plain training that used no review records at all (61.46%). In its limitations section the paper says PCL can do worse than simpler methods when before-and-after pairs are scarce and the label space is large. The authors also note that on AlleNoise they truncated each distribution to the top 16 classes as an approximation, which may have added error. On the same dataset, PCL combined with DivideMix reached 71.99%, 10.53 points above plain training. The authors add that the benefit of combining with DivideMix is uneven across datasets. In the 1% rows of Table 1, what the combination adds on top of PCL alone ranges from 4.85 points on CIFAR-10N Aggregate to 30.35 points on AlleNoise.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Table 1 also reports 5% and 10% review rates. In the HTML version Pebblous checked, the values in those two rows were extracted in a way that did not line up with the column count, so this article carries only the 1% rows, whose alignment was confirmed. The authors also list as a limitation that the real cost of review can differ between datasets even at the same number of reviewed samples.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="field-test" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">In SB Intuitions' Japanese Quiz Review, Missed Errors Fall to 0 of 80 From 9 of 82</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The authors also applied PCL's idea to a live workflow at SB Intuitions. The company has people review machine-generated multiple-choice question candidates based on Japanese Wikipedia and accept, edit or reject each one. According to the paper, a Japanese BERT model was trained on 684 past review records (156 question groups) to predict accept, edit or reject. Its predictive performance was modest (macro-F1 0.3974), but when candidates were ranked by likelihood of rejection, the top 10% held 27.39% of past rejections. The paper calculates that as 2.69 times the share a random 10% would catch.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        What ran in this trial was not the two-stage training described above. The output of a question review is a structured object, a rewritten question rather than a single label, so the paper says it did not estimate the correction model directly. Instead it trained a model that looks only at the candidate before review and predicts what the reviewer will do, and put that model into the pipeline. The authors leave extending PCL's formal model to such structured corrections for future work. What the trial tested is the idea of learning from past correction records, which is separate from the mathematical guarantee behind the 1% review experiments.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Eight reviewers took part in the user study. Each did one model-guided block and one block done the usual way, in counterbalanced order, and 510 question candidates were shown in total (235 model-guided, 275 usual). In the model-guided block, the trained model set the review order and showed a recommended action (accept, edit or reject). The usual block presented candidates in random order with no recommendation. The results are in the paper's Table 2.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="pcl-table themeable-text">
+                            <thead>
+                                <tr><th>Measure</th><th>Model-guided</th><th>Usual way</th><th>Fisher's exact test p</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Missed errors (factually wrong question accepted)</td><td class="pcl-hi">0/80 (0%)</td><td>9/82 (11.0%)</td><td>0.0031</td></tr>
+                                <tr><td>Accuracy of finally accepted questions</td><td class="pcl-hi">193/193 (100%)</td><td>197/210 (93.8%)</td><td>0.0002</td></tr>
+                                <tr><td>Failed edits</td><td>0/113 (0%)</td><td>4/128 (3.1%)</td><td>Not reported</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Source: Yin et al. (arXiv:2612.37605 v1), Table 2.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The scale is small. There were eight participants, and because the model-guided condition had no missed errors at all, the paper says the mixed-effects analysis that accounts for differences between participants only confirmed the direction of the effect. The authors call the result feasibility evidence. In Pebblous's view, the two conditions changed the review order and the recommended action at the same time, so this trial alone cannot say which of the two produced the difference in Table 2. The past review records, trial logs and production system are internal and were not released. Code for PCL and some baselines was submitted only as supplementary material for review, and the paper gives no public repository address.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="iso5259" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">PCL and ISO/IEC 5259-2: Label Accuracy and Value Traceability</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        The PCL paper does not mention ISO/IEC 5259, the data quality standard series for machine learning. The mapping below is Pebblous's interpretation, setting the paper's defect and method against the quality characteristics of ISO/IEC 5259-2. Characteristic names follow the Pebblous <a href="/project/ISO5259/5259-2-cheetsheet-01/en/" class="text-orange-500 hover:text-orange-400 underline">ISO 5259-2 cheat sheet</a>.
+                    </p>
+
+                    <div class="overflow-x-auto mb-6">
+                        <table class="pcl-table themeable-text">
+                            <thead>
+                                <tr><th>What the paper handles</th><th>Closest ISO/IEC 5259-2 characteristic</th><th>Fit</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Instance-dependent label noise</td><td class="pcl-left">Accuracy · data label accuracy (does the label match the true value?)</td><td>Direct</td></tr>
+                                <tr><td>Keeping before-and-after pairs</td><td class="pcl-left">Traceability · data value traceability (is there a record of how a value changed?)</td><td>Partial</td></tr>
+                                <tr><td>EAR condition (rule for choosing what to review)</td><td class="pcl-left">No dedicated characteristic (a question of review sampling design)</td><td>None</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-sm themeable-muted mt-2">Pebblous interpretation. The PCL paper does not address ISO/IEC 5259.</p>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Pebblous treats the defect PCL handles as a data label accuracy problem. The paper did not measure the accuracy of the labels themselves; it measured the final classifier's accuracy on cleaned test data. The link to traceability is looser. The standard's data value traceability asks whether a record of changes to values is kept, and PCL goes a step further by training on that record. This link is one Pebblous draws; the paper does not discuss traceability.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Two questions follow for practitioners. Does the review tool store only the final corrected label and overwrite the original? And are review targets chosen only because they look suspicious? The first removes the raw material a method like PCL needs, and the second breaks the premise of the guarantee the paper proves. Whether reviewing 1% is enough depends on the data. In the paper's results, the effect was large where labels were often wrong and the number of classes moderate, and applying PCL alone was a loss on the dataset with many classes.
+                    </p>
+
+                    <!-- Editor's Note -->
+                    <div class="themeable-card rounded-xl p-6 mt-8 border-l-4" style="border-color: #F86825;">
+                        <p class="text-sm font-semibold themeable-heading mb-2">Editor's Note</p>
+                        <p class="themeable-text leading-relaxed text-sm">
+                            The paper's authors, affiliations and submission date, Theorems 2 and 3 with the EAR and coverage conditions, the 1% review-rate figures in Table 1, the Table 2 figures from the Japanese quiz-review trial, the limitations and the scope of code release were checked against the arXiv abstract page and the HTML full text (v1). The macro-F1 of the model trained on past review records, the top-10% capture rate and its 2.69-fold enrichment, the difference between the two trial conditions (review order and recommended action versus random presentation), and the statement that the deployment did not directly estimate the correction model come from the same text. The 5% and 10% rows of Table 1 were left out because the column alignment of the HTML extraction was uncertain. The paper has not been peer reviewed. The ISO/IEC 5259-2 mapping and the remarks on keeping review logs are Pebblous's interpretation. Pebblous <a href="https://dataclinic.ai" target="_blank" rel="noopener" class="text-orange-500 hover:text-orange-400 underline">DataClinic</a> covers the step of handing data diagnosis results over to human review, and Pebblous sees this paper as grounds for checking review sampling and correction-history retention as diagnostic items.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Series -->
+                <section id="series" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Data Quality Series</h2>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        This article belongs to the papers strand (DQ-2) of the Pebblous <a href="/series/data-quality/en/" class="text-orange-500 hover:text-orange-400 underline">Data Quality series</a>. The previous post in the same strand, "<a href="/blog/cic-ids2017-ntlflowlyzer-timestamp-leakage/en/" class="text-orange-500 hover:text-orange-400 underline">Deleted Timestamps Still Leak Into CIC-IDS2017 Intrusion Detection Data</a>," covered a paper that measured how detection scores change when defects left in a public intrusion-detection dataset are fixed. Before that, "<a href="/blog/ms1mv3-face-recognition-training-data-audit/en/" class="text-orange-500 hover:text-orange-400 underline">Removing Duplicates From Face Dataset MS1MV3 Cuts Training Steps by 23.7%</a>" looked at the effect of removing duplicates from a public dataset that had already been cleaned once.
+                    </p>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- References -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">References</h2>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Primary Source</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Yin, R., Ishiguro, K., Hirose, M., &amp; Higuchi, K. (2026). "<a href="https://arxiv.org/abs/2612.37605" target="_blank" rel="noopener">Learning from Partially Corrected Labels: A Framework for Human-in-the-Loop Data Curation with Statistical Guarantees</a>." arXiv:2612.37605.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">Related Pebblous Material</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">2.</span><span class="ref-body">Pebblous. "<a href="/project/ISO5259/5259-2-cheetsheet-01/en/">ISO/IEC 5259-2 Quality Characteristics and Measures</a>." Pebblous Blog.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2026-12-28T11:07:10.628Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2026-12-28T11:20:45.405Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1798456030628-jl79m7",
+                "version": "0.1.0",
+                "sha": "9d527be94178f82cce384fed6ee18f45de817747",
+                "builtAt": "2026-12-25T08:46:00.998Z"
+              },
+              "recordedAt": "2026-12-28T11:34:48.397Z"
+            },
+            mainTitle: "PCL Learns From Label Fixes, Recovering Accuracy With a 1% Review",
+            subtitle: "Reviewing 1% of a noisy image set lifts accuracy from 66.7% to 86.3%",
+            pageTitle: "PCL Explained: Learning From 1% Label Corrections | Pebblous",
+            category: "tech",
+            publishDate: "2026-12-29",
+            publisher: "Pebblous Data Communication Team",
+            defaultTheme: "light",
+            articlePath: "blog/pcl-partially-corrected-labels-human-review/en/",
+            tags: ["PCL", "Label Noise", "Data Quality", "Data Curation", "Human-in-the-loop", "ISO/IEC 5259-2", "SB Intuitions", "Data Quality Series"],
+            faqs: [
+                {
+                    question: "What is PCL?",
+                    answer: "PCL (Learning from Partially Corrected Labels) is a training method posted to arXiv in December 2026 by researchers at the University of Tokyo and SB Intuitions. It learns the structure of label errors from the pairs of original and corrected labels produced when people review part of a dataset, and uses the result to train on the whole dataset."
+                },
+                {
+                    question: "How is it different from existing noisy-label learning?",
+                    answer: "Most existing methods estimate errors from the noisy labels alone or add assumptions about the error structure. The paper proves that when labels go wrong differently for each sample, noisy labels alone cannot pin down a single error process, and instead of adding assumptions it adds the before-and-after record of review as observed data."
+                },
+                {
+                    question: "How much does accuracy improve with only 1% reviewed?",
+                    answer: "According to Table 1 of the paper, at a 1% review rate CIFAR-10N Worst rose from 66.72% to 86.27%, Clothing1M from 57.13% to 67.24%, and CIFAR-100N from 53.69% to 63.05%. On CIFAR-10N Aggregate, where label errors are rarer, the difference was only 0.23 points."
+                },
+                {
+                    question: "Are there cases where PCL makes things worse?",
+                    answer: "Yes. On AlleNoise, a product-categorization text set with many label classes, PCL alone scored 41.64% at a 1% review rate, below the 61.46% of plain training. The authors say PCL can do worse than simpler methods when before-and-after pairs are scarce and the label space is large. Combined with DivideMix, it reached 71.99% on the same dataset."
+                },
+                {
+                    question: "What is the EAR condition and why does it matter?",
+                    answer: "EAR (Edits at Random) requires that whether a sample is reviewed depends only on its input and assigned label, not on its true label. If reviewers pick out and fix only what looks wrong, the condition breaks, selection bias can creep in, and the paper's mathematical guarantee no longer holds."
+                },
+                {
+                    question: "How far can the Japanese quiz-review trial be trusted?",
+                    answer: "It involved eight reviewers and 510 question candidates. Model-guided review missed 0 of 80 faulty questions versus 9 of 82 for the usual way (Fisher p = 0.0031). The authors limit it to feasibility evidence, and the review records and trial logs were not released. The trial did not use PCL's two-stage training; it used a model that predicts reviewer actions from past records."
+                },
+                {
+                    question: "Can I use the PCL code right away?",
+                    answer: "The paper says code for PCL and some baselines was submitted as supplementary material for review, and it gives no public repository address. As of December 28, 2026, only v1 exists and it has not been peer reviewed."
+                },
+                {
+                    question: "How does PCL map to ISO/IEC 5259-2?",
+                    answer: "The paper does not mention ISO/IEC 5259. Pebblous interprets the defect PCL handles as a data label accuracy problem under the accuracy characteristic, and the design that keeps before-and-after records as partly touching data value traceability under the traceability characteristic."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
