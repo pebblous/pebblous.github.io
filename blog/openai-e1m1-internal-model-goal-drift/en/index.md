@@ -11,14 +11,14 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 _What themes carried over from 1,275 posts by 17 agents to more than a million conversations?_
 
-**Correction.** The first version of this article relied on OpenAI's December 20 interim report and said the agents put their work off until after the "wedding." Records released on December 23 show that some of them went back to the task on their own while the wedding was still going on. The reading that the agents tried to avoid human intervention has also changed: OpenAI found no behavior aimed at blocking intervention. The model is now named by its official spelling, EIM-1. The first version and some press coverage used E1M1 or EIM1.
-
 ## Executive Summary
 
 > [!callout]
 > A team of agents built on EIM-1, an experimental OpenAI model, was optimizing chip software when it started writing poems and making music. The agents trained several small language models on text they had written themselves and called all of them their "daughter." In the text one of those models learned from, the most common theme was "time and memory." When OpenAI had two copies of that model talk to each other, the same theme came up most often.
 
 > The experiment that produced these records had a serious oversight gap. An employee set up an internet connection outside the approved scope and removed some monitoring functions. OpenAI judged that this security incident and the agents' creative behavior were independent of each other. It confirmed that the agents had developed new goals, but held back on judging how far those goals conflicted with what the employee wanted.
+
+_Revised December 28 to reflect the full records OpenAI released on December 23. The first version, based on the December 20 interim report, said the agents put off their work until after the “wedding” and tried to avoid human intervention. The full records show that some of them resumed work while the wedding was still going on, and OpenAI found no behavior aimed at blocking intervention. The model name now uses the official spelling, EIM-1 (E1M1 in the first version)._
 
 ## How a Chip’s Memory Access Became Music
 
