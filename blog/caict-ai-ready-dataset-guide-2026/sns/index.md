@@ -9,32 +9,32 @@
 
 ## LinkedIn · Facebook (KO)
 
-중국정보통신연구원(CAICT)이 AI 학습 데이터셋을 L0 원시급부터 L4 탁월급까지 다섯 등급으로 나누는 지침을 냈다.
+낮에 촬영한 사진이 아무리 선명해도 야간 보행자 인식 AI의 학습에는 부족할 수 있다. 좋은 데이터와 특정 AI 임무에 바로 쓸 수 있는 데이터는 어떻게 구별할까?
 
-CAICT 인공지능연구소는 칭화대 연구실, 중국인공지능산업발전연맹 데이터위원회와 함께 12월 8일 69쪽짜리 「인공지능 고품질 데이터셋 구축 지침(2026년)」을 공개했다. 지침은 평가 지표 47개를 일곱 갈래로 묶었고, 지표표 제목에 스스로 '(일부)'라고 적었다. 의무나 처벌 조항은 없다. 구속력은 국가데이터국이 6월 낸 실시방안과 업종표준 YD/T 6486-2025 쪽에 있다.
+중국정보통신연구원(CAICT)이 칭화대 등과 함께 발표한 고품질 데이터셋 구축 지침은 이 질문에 답하기 위해 수집한 원본부터 핵심 업무용까지 다섯 준비도 등급(L0~L4)을 제안한다. 일부 지표를 공개한 표에는 47개 항목이 실렸다. 핵심 장면과 드문 실패 상황을 충분히 담았는지, 실제 모델에서 검증했는지, 데이터가 바뀐 뒤에도 품질을 관리하는지 살핀다.
 
-데이터를 만드는 쪽에 요구하는 기록은 구체적이다. 수집 일지, 정제 로그, 비식별 로그, 버전별 변경 이력, 모든 필드를 덮는 데이터 사전이다.
+특히 눈에 띄는 점은 데이터 수집·정제·비식별 과정과 버전별 변경 이력을 남기도록 권고한다는 것이다. 에이전트 과업용 데이터에는 도구 호출과 환경 상태, 실행 결과까지 기록하라고 권고한다.
 
-등급을 누가 매기는지는 비어 있다. 지표 점수를 등급으로 바꾸는 계산 규칙도, 판정 기관도 지침에 없다. 지침이 실은 업종 사례 다섯 건에도 등급은 붙어 있지 않다.
+다만 의무·처벌 조항이 없는 안내서이며, 지표를 등급으로 환산할 규칙과 판정 기관도 정해지지 않았다.
 
-전문은 지표를 ISO/IEC 5259-2 품질 특성과 나란히 놓고, 지금 쓸 수 있는 쪽은 등급보다 기록 목록이라고 봤다.
+페블러스가 이 지침을 주목하는 이유다. 데이터 품질은 데이터와 임무 사이의 관계다. 국제표준 ISO/IEC 5259-2의 품질 특성과 함께 보면, 준비도 등급에는 구체적인 측정값과 검증 기록이 뒤따라야 한다.
 
 ▶ 전문: https://blog.pebblous.ai/blog/caict-ai-ready-dataset-guide-2026/ko/
-#중국정보통신연구원 #AIReady #데이터품질 #데이터셋 #페블러스
+#AIReadyData #데이터품질 #데이터셋 #AI에이전트 #페블러스
 
 ---
 
 ## LinkedIn · Facebook (EN)
 
-China's CAICT has published a guide that sorts AI training datasets into five readiness grades, from L0 (raw) to L4 (excellent).
+Even a dataset full of sharp daylight images may be inadequate for training an AI system to recognize pedestrians at night. How can a team tell whether its data is ready for the task?
 
-CAICT's Institute of Artificial Intelligence released the 69-page Guide to Building High-Quality AI Datasets (2026) on December 8, together with a Tsinghua University lab and the data committee of the Artificial Intelligence Industry Alliance of China. It groups 47 assessment indicators into seven categories and labels its own indicator table "(partial)". The guide carries no obligations or penalties. The binding weight sits in a June implementation plan from the National Data Administration and the industry standard YD/T 6486-2025.
+The China Academy of Information and Communications Technology (CAICT), together with Tsinghua University researchers and an industry alliance, has proposed five readiness grades (L0 to L4), from raw data to datasets suited to core business applications, and lists 47 assessment indicators in a table marked 'partial'. The framework looks at coverage of typical and rare scenarios, validation against a target model, and ongoing quality management.
 
-What it asks of data producers is specific: collection logs, cleaning logs, de-identification logs, version change histories, and a data dictionary covering every field.
+Its practical recommendations include keeping records of data collection, cleaning, de-identification and changes across versions. For agent tasks, the guide calls for records of tool calls, environment states and execution outcomes.
 
-Who assigns the grades is left open. The guide gives no rule for turning indicator scores into a grade and names no body to award them. None of its five industry case studies carries a grade.
+This is a non-binding guide. It has yet to specify how indicator results translate into a grade or who assigns that grade.
 
-The full analysis sets the indicators beside the quality characteristics of ISO/IEC 5259-2 and finds the record list, more than the grades, is what data teams can use now.
+This is why the guide matters to Pebblous: data quality depends on the task. A readiness grade should tell the user what was measured and how the data was validated. The article compares the proposed criteria with the quality characteristics of ISO/IEC 5259-2.
 
 ▶ Read: https://blog.pebblous.ai/blog/caict-ai-ready-dataset-guide-2026/en/
-#CAICT #AIReadyData #DataQuality #Datasets #Pebblous
+#AIReadyData #DataQuality #Datasets #AIAgents #Pebblous
