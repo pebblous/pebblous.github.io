@@ -30,25 +30,3 @@ The updated IR Hub brings together the company's funding announcement, granted U
 ▶ IR Hub: https://blog.pebblous.ai/project/IR/en/
 
 #Pebblous #PhysicalAI #DataQuality #Investment #SyntheticData
-
----
-
-## Twitter/X (KO)
-
-페블러스, 32억 원 브리지 투자 유치. 누적 투자 약 63억 원.
-데이터 품질에서 피지컬 AI 합성데이터, 에이전트 품질까지. 미국 등록특허와 KOLAS 공인시험기관, 산업 현장 성과를 IR Hub에 모았다.
-
-https://blog.pebblous.ai/project/IR/ko/
-
-#페블러스 #피지컬AI #데이터품질
-
----
-
-## Twitter/X (EN)
-
-Pebblous closed a KRW 3.2B bridge round, reaching approx. KRW 6.3B in cumulative funding.
-Explore the updated IR Hub: data quality, Physical AI, granted US patents and accredited testing.
-
-https://blog.pebblous.ai/project/IR/en/
-
-#Pebblous #PhysicalAI #DataQuality
