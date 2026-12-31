@@ -21,12 +21,12 @@
 
 ## LinkedIn · Facebook (EN)
 
-Pebblous has closed a KRW 3.2 billion bridge round, bringing cumulative funding to approximately KRW 6.3 billion. Bluepoint Partners led the round, joined by Hyundai Motor Group's ZER01NE, Korea Venture Investment's Open Innovation Venture Fund, Korea Credit Guarantee Fund and ROWE Partners.
+AI models need training data that covers the situations they will encounter in the real world. For robotics and industrial AI, rare or difficult scenarios can be expensive to collect. Data Clinic identifies gaps and repetition; Data Greenhouse connects diagnosis and improvement with targeted synthetic data and revalidation.
 
-A robot needs training data that covers the situations it will encounter. Data Clinic identifies gaps and quality issues. Data Greenhouse connects diagnosis, improvement and re-validation, while PebbloSim uses simulation to develop ways to generate the data that is missing.
+Pebblous announced a KRW 3.2 billion bridge round (approximately US$2.4 million), led by Bluepoint Partners. Total funding reached approximately KRW 6.3 billion. The investment supports the development of Physical AI data quality and synthetic data technologies, simulation and robotics research, and international growth.
 
-The updated IR Hub brings together the company's funding announcement, granted US patents, KOLAS-accredited data quality testing, industrial projects and access to public procurement and global marketplaces. It also outlines the direction toward assessing and improving the quality of AI agents and their work. Earlier investor materials remain available as dated records.
+The Investor Overview brings together industrial applications, cloud and enterprise deployment options, granted U.S. patents, accredited data quality testing, and research into the quality of AI agents. Explore the business, evidence and investor resources in one place.
 
-▶ IR Hub: https://blog.pebblous.ai/project/IR/en/
+▶ Investor Overview: https://blog.pebblous.ai/project/IR/en/
 
 #Pebblous #PhysicalAI #DataQuality #Investment #SyntheticData
