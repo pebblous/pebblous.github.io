@@ -11,6 +11,9 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 _A PitchBook _
 
+> **Update as of December 31, 2026**
+> This article preserves the market and policy analysis as of December 2025. The original government R&D project budget is distinct from funding confirmed at each stage. Data Clinic diagnosis and improvement reports are not certificates; KOLAS laboratory accreditation (KT1362) applies to accredited test reports within the recognized scope. Technology and market forecasts reflect the original analysis and do not guarantee quality or performance in individual applications. See the [IR Hub](https://blog.pebblous.ai/project/IR/en/) for current funding and business information and the [AI Test & Evaluation Center](https://blog.pebblous.ai/project/AITestCenter/en/) for testing scope.
+
 ## Executive Summary
 
 > [!callout]
