@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DejaVuBench 분석: AI 에이전트 외부 메모리의 비용·성공률·재현성 | 페블러스</title>
+    <meta name="author" content="(주)페블러스 데이터 커뮤니케이션팀">
+    <meta name="language" content="Korean">
+    <meta http-equiv="content-language" content="ko">
+    <meta name="copyright" content="© 2027 Pebblous. All rights reserved.">
+    <meta name="robots" content="index, follow">
+
+    <meta name="description" content="엔비디아 연구진의 DejaVuBench는 초장기 과제 6종으로 AI 모델 9종의 경험 학습을 시험했습니다. Mem0는 Sonnet 5.5의 입력 토큰을 약 65% 줄였지만 통과율은 69.8%에서 70.4%로 거의 같았고, 기억을 쓰면 실행별 표준편차가 최대 41점까지 벌어졌습니다.">
+    <meta name="keywords" content="DejaVuBench, AI 에이전트 메모리, 외부 메모리, Mem0, 에이전트 기억, 엔비디아, NVIDIA, SWE-Marathon, DABStep, PolicyDesk, APIArch, 검증기 피드백, 시드 편차, 에이전트 벤치마크, 데이터 품질">
+
+    <!-- 핵심 검색어 -->
+    <meta name="pb-search-keyword" content="DejaVuBench">
+
+    <link rel="canonical" href="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/">
+    <link rel="alternate" hreflang="ko" href="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/">
+    <link rel="alternate" hreflang="en" href="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/en/">
+    <link rel="alternate" hreflang="x-default" href="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="AI 에이전트 기억 시험 DejaVuBench, 성적은 들쭉날쭉">
+    <meta property="og:description" content="엔비디아 DejaVuBench에서 Mem0는 입력 토큰을 약 65% 줄였지만 통과율은 69.8%에서 70.4%로 거의 같았다. 기억을 쓰면 같은 조건에서도 실행별 표준편차가 최대 41점까지 벌어졌다.">
+    <meta property="og:url" content="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/">
+    <meta property="og:image" content="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/image/index.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="DejaVuBench에서 외부 기억을 붙인 AI 에이전트의 비용과 성적 편차를 다룬 표지">
+    <meta property="og:site_name" content="페블러스 블로그">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="article:published_time" content="2027-01-02">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AI 에이전트 기억 시험 DejaVuBench, 성적은 들쭉날쭉">
+    <meta name="twitter:description" content="초장기 과제 6종, AI 모델 9종, 시드 3개. 외부 기억은 탐색 비용을 줄였지만 통과율은 일관되게 오르지 않았고, 실행별 표준편차는 최대 41점이었다.">
+    <meta name="twitter:image" content="https://blog.pebblous.ai/blog/dejavubench-agent-memory-benchmark/ko/image/index.png">
+    <meta name="twitter:image:alt" content="DejaVuBench에서 외부 기억을 붙인 AI 에이전트의 비용과 성적 편차를 다룬 표지">
+    <meta name="twitter:site" content="@pebblous_ai">
+    <meta name="twitter:creator" content="@pebblous_ai">
+
+    <!-- Favicon -->
+    <link rel="icon" href="/image/favicon.ico" sizes="any">
+    <link rel="icon" href="/image/Pebblous_BM_Orange_RGB.png" type="image/png">
+    <link rel="apple-touch-icon" href="/image/Pebblous_BM_Orange_RGB.png">
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-57L9F58B');</script>
+
+    <!-- Theme init (FOUC prevention) -->
+    <script src="/scripts/index/theme.js?v=5f0a37e3"></script>
+
+    <link rel="stylesheet" href="/css/theme-variables.css?v=7f5a0b5e">
+    <link rel="stylesheet" href="/styles/tailwind-build.css?v=fe964c13">
+    <link rel="stylesheet" href="/styles/common-styles.css?v=2e1b7f2b">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+</head>
+
+<body class="antialiased themeable-bg">
+    <!-- GTM noscript -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-57L9F58B" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div id="header-placeholder"></div>
+
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 max-w-[1400px]">
+        <div class="lg:flex lg:gap-8 lg:justify-center lg:items-start">
+
+            <!-- TOC Sidebar -->
+            <nav class="hidden lg:block lg:w-[240px] lg:shrink-0 sticky top-20 self-start">
+                <h3 class="font-bold themeable-heading mb-4 text-lg">목차</h3>
+                <ul id="toc-links" class="space-y-3 text-sm border-l-2 themeable-toc-border">
+                    <li><a href="#executive-summary" class="block pl-4 themeable-toc-link transition-colors duration-200">Executive Summary</a></li>
+                    <li><a href="#benchmark" class="block pl-4 themeable-toc-link transition-colors duration-200">1. 과제 6종과 모델 9종</a></li>
+                    <li><a href="#cost" class="block pl-4 themeable-toc-link transition-colors duration-200">2. 줄어든 토큰, 제각각인 통과율</a></li>
+                    <li><a href="#seeds" class="block pl-4 themeable-toc-link transition-colors duration-200">3. 시드 따라 0%와 100%</a></li>
+                    <li><a href="#feedback" class="block pl-4 themeable-toc-link transition-colors duration-200">4. SWE-Marathon과 검증기 피드백</a></li>
+                    <li><a href="#conditions" class="block pl-4 themeable-toc-link transition-colors duration-200">5. 수치에 들어 있는 측정 조건</a></li>
+                    <li><a href="#pebblous" class="block pl-4 themeable-toc-link transition-colors duration-200">6. 페블러스가 보는 DejaVuBench</a></li>
+                    <li><a href="#faq" class="block pl-4 themeable-toc-link transition-colors duration-200">FAQ</a></li>
+                    <li><a href="#references" class="block pl-4 themeable-toc-link transition-colors duration-200">참고문헌</a></li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="max-w-[800px] px-4 sm:px-6 w-full">
+
+                <!-- Hero -->
+                <header class="text-left mb-12">
+                    <h1 id="page-h1-title" class="text-4xl md:text-5xl font-bold themeable-heading mb-4 leading-tight"></h1>
+                </header>
+
+                <!-- Executive Summary -->
+                <section id="executive-summary" class="mb-16 fade-in-card">
+                    <h2 class="text-3xl font-bold themeable-heading mb-8">Executive Summary</h2>
+                    <div class="key-insight">
+                        <p class="themeable-text leading-relaxed">
+                            기업들은 코딩·고객지원·데이터 분석 에이전트에 메모 파일이나 Mem0 같은 외부 기억 장치를 붙인다. 지난 작업에서 알아낸 규칙과 절차를 다음 작업에 다시 써서, 같은 탐색을 되풀이하지 않고 성공률도 끌어올리려는 것이다. 엔비디아 연구진은 이 기대가 실제로 맞는지 시험하는 벤치마크 DejaVuBench를 2026년 12월 7일 arXiv에 공개했다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            DejaVuBench는 실행 한 번에 새 토큰 600만~3,500만 개를 처리해야 하는 과제 묶음 6종으로 이뤄진다. 연구진은 Claude Opus 5.5·Sonnet 5.5, GPT-6.1-Sol 등 모델 9종을 같은 과제에 시드(무작위 출발값)를 바꿔 세 번씩 돌리고, 기억 없이 과제마다 새로 푸는 대조군과 외부 기억을 쓰는 조건을 비교했다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            논문은 외부 기억이 탐색 비용을 줄이지만 성공률을 일관되게 올리지는 못한다고 결론지었다. 데이터 분석 과제 DABStep에서 Sonnet 5.5에 Mem0를 붙이자 과제당 입력 토큰은 약 65% 줄었는데, 통과율은 69.8%에서 70.4%로 거의 같았다. 기억 조건에서는 시드에 따른 표준편차가 최대 41점까지 벌어졌고, 대조군은 최대 5점이었다. 저자들은 에이전트가 초반에 내린 잘못된 결론을 기억에 적어 두고 확인 없이 다시 쓰는 것을 원인으로 들었다. 같은 과제를 거듭 시도하는 SWE-Marathon에서는 통과율을 가른 변수가 검증기 피드백의 상세도였다. GPT-6-Astra의 통과율은 합격·불합격만 알려 줄 때 46.7%, 실패 내용을 자세히 알려 줄 때 80.0%였다.
+                        </p>
+                        <p class="themeable-text leading-relaxed mt-4">
+                            확인이 필요한 점도 있다. 시드는 3개뿐이고, 반복 시도 과제는 15개 안팎이며, 과제 묶음 중 둘은 연구진이 만든 합성 환경이다. 논문에는 코드와 데이터를 받을 주소가 없다. 페블러스는 에이전트가 쌓는 기억을 출처와 유효 범위를 따지고 검증해야 하는 데이터로 본다. 논문이 기록한 실패는 대부분 그 확인을 건너뛴 기억에서 나왔다.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Section 1 -->
+                <section id="benchmark" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">1</span>
+                        <h2 class="text-3xl font-bold themeable-heading">DejaVuBench, 실행마다 토큰 600만~3,500만 개를 쓰는 과제 6종</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        DejaVuBench 논문(arXiv:2612.10884)은 엔비디아의 Dongyang Fan(엔비디아·EPFL), Alex Gronskiy, JP Vasseur, Besmira Nushi가 썼다. 제목은 "Do Agents Learn from Experience over Ultra-Long Horizons?"이고, 2026년 12월 7일 v1이 올라왔다. 저자들은 과제 한 묶음을 처리하는 데 드는 새 토큰이 600만~3,500만 개라서 100만 토큰 컨텍스트 창을 크게 넘는다고 설명한다. 모델이 지난 작업을 한 번에 다 볼 수 없으니, 무엇을 기억할지가 성적에 영향을 준다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 경험을 옮기는 방식을 두 갈래로 나눠 측정한다. 첫째는 서로 다른 과제를 차례로 푸는 과제 간 전이다. 중간에 회사 정책이 바뀌고 관련 없는 방해 과제가 끼어든다. 둘째는 같은 과제를 여러 번 다시 시도하는 시도 간 전이로, 실패할 때마다 검증기(정답 판정 프로그램)의 피드백을 받는다.
+                    </p>
+
+                    <ul class="themeable-text leading-relaxed space-y-3 mb-6 ml-6">
+                        <li><strong>DABStep</strong>(447문항, 과제 간): 공유 데이터 파일 7개를 놓고 분석 질문에 답한다. 원래 450문항인데 정답이 비어 있어 빈 답을 정답 처리하는 3문항을 뺐다.</li>
+                        <li><strong>PolicyDesk</strong>(1,000문항, 과제 간): SaaS 회사의 고객지원·백오피스 업무를 흉내 낸 합성 환경이다. 운영 티켓 900개와 방해 과제 100개로 이뤄지고, 90·300·600·800번째 지점에서 환불 규정 같은 정책이 바뀐다. 에이전트는 문서에 없는 정책을 API 응답을 보며 알아내야 한다.</li>
+                        <li><strong>APIArch</strong>(500문항, 과제 간): 가상 금융사 LedgerCo의 HTTP API로 금융 업무를 처리하는 합성 환경이다. 핵심 과제 400개와 방해 과제 100개로 이뤄지고, 뒤로 갈수록 한 과제에 필요한 기술 수가 1~2개에서 6~8개로 늘어난다.</li>
+                        <li><strong>SWE-Bench-Verified-Hard</strong>(45문항, 시도 간): SWE-Bench 검증 문항 가운데 푸는 데 1시간 이상 걸리는 것으로 분류된 어려운 문항이다.</li>
+                        <li><strong>EdgeBench-Lite</strong>(10문항, 시도 간): 공개 과제 51개에서 무작위로 뽑은 최적화 문제 9개와 대화형 게임 1개다.</li>
+                        <li><strong>SWE-Marathon</strong>(15문항, 시도 간): 몇 시간씩 걸리는 프로젝트 규모의 소프트웨어 과제 20개 중 CPU만 쓰는 15개다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        평가 모델은 Claude Haiku 5.5·Sonnet 5.5·Opus 5.5, GPT-6-Luna·GPT-6.1-Sol·GPT-6-Astra, DeepSeek-V4.1-Flash, Qwen3.8-27B, Nemotron-3.5-Super-VL의 9종이다. 모델마다 네 가지 조건을 비교했다. 대조군은 과제마다 새 세션에서 기억 없이 푼다. ICL(문맥 내 학습)은 대화 기록을 통째로 이어 가다가 창이 차면 요약(압축)한다. 파일 저장은 에이전트가 마크다운 메모를 직접 쓰고 고치고 지운다. Mem0는 세션이 끝날 때마다 별도 모델(GPT-6-Luna)이 대화에서 사실을 뽑아 저장하고, 다음 과제 때 관련도 높은 메모 10개를 프롬프트에 넣어 준다. Mem0는 추가만 하는 방식이라 옛 메모를 덮어쓰지 못한다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기억의 효과만 떼어 보려고 연구진은 도구를 bash, 파일 읽기, 파일 쓰기, 종료 네 가지로 줄인 자체 하네스(실행 틀)를 썼다. 컨텍스트가 창의 75%에 이르면 하네스가 압축을 건다. 저자들은 이 하네스의 성적이 모델 회사의 기본 도구와 비슷하다고 밝혔다. DABStep에서 Sonnet 5.5 대조군은 69.8%, 같은 모델을 Claude Code로 돌린 결과는 69.4%였다.
+                    </p>
+                </section>
+
+                <!-- Section 2 -->
+                <section id="cost" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">2</span>
+                        <h2 class="text-3xl font-bold themeable-heading">Mem0와 파일 메모, 입력 토큰은 줄고 통과율은 제각각</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        Mem0를 붙인 Sonnet 5.5는 DABStep에서 과제당 입력 토큰을 7만 9,800개에서 2만 8,200개로 약 65% 줄였다. 이때 통과율은 대조군 69.8%, Mem0 70.4%였다. 논문은 Mem0가 메모를 뽑을 때 쓴 별도 모델의 토큰은 이 집계에 넣지 않았다고 밝혔다. 파일 저장 조건도 입력 토큰을 4만 6,200개로 약 42% 줄였고, 통과율 평균은 72.6%였지만 시드 사이 표준편차가 17.2점이었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        같은 모델이라도 과제가 바뀌면 결과가 달라졌다. 아래 표는 논문 표 2에서 Sonnet 5.5 행만 옮긴 것이다. 괄호 안은 시드 3개의 표준편차이고, 토큰은 과제 하나당 입력 토큰(천 개 단위)이다.
+                    </p>
+
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-sm themeable-text">
+                            <thead>
+                                <tr class="border-b themeable-border">
+                                    <th class="text-left py-3 px-3 font-semibold">조건</th>
+                                    <th class="text-right py-3 px-3 font-semibold">DABStep 통과율</th>
+                                    <th class="text-right py-3 px-3 font-semibold">입력 토큰</th>
+                                    <th class="text-right py-3 px-3 font-semibold">PolicyDesk 통과율</th>
+                                    <th class="text-right py-3 px-3 font-semibold">입력 토큰</th>
+                                    <th class="text-right py-3 px-3 font-semibold">APIArch 통과율</th>
+                                    <th class="text-right py-3 px-3 font-semibold">입력 토큰</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b themeable-border"><td class="py-3 px-3 font-semibold">대조군(기억 없음)</td><td class="py-3 px-3 text-right">69.8% (1.0)</td><td class="py-3 px-3 text-right">79.8</td><td class="py-3 px-3 text-right">61.6% (0.9)</td><td class="py-3 px-3 text-right">43.0</td><td class="py-3 px-3 text-right">57.9% (2.4)</td><td class="py-3 px-3 text-right">408.3</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 px-3">ICL(대화 이어 가기)</td><td class="py-3 px-3 text-right">66.3% (3.0)</td><td class="py-3 px-3 text-right">608.9</td><td class="py-3 px-3 text-right">65.3% (24.1)</td><td class="py-3 px-3 text-right">926.3</td><td class="py-3 px-3 text-right">98.6% (0.1)</td><td class="py-3 px-3 text-right">1,412.1</td></tr>
+                                <tr class="border-b themeable-border"><td class="py-3 px-3">파일 저장</td><td class="py-3 px-3 text-right">72.6% (17.2)</td><td class="py-3 px-3 text-right">46.2</td><td class="py-3 px-3 text-right">63.7% (23.2)</td><td class="py-3 px-3 text-right">38.7</td><td class="py-3 px-3 text-right" style="color:#F86825;">31.8% (39.8)</td><td class="py-3 px-3 text-right">149.8</td></tr>
+                                <tr><td class="py-3 px-3">Mem0</td><td class="py-3 px-3 text-right" style="color:#F86825;">70.4% (6.4)</td><td class="py-3 px-3 text-right" style="color:#F86825;">28.2</td><td class="py-3 px-3 text-right">63.3% (14.8)</td><td class="py-3 px-3 text-right">43.9</td><td class="py-3 px-3 text-right">32.0% (25.0)</td><td class="py-3 px-3 text-right">358.9</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-sm themeable-muted mb-8">출처: DejaVuBench 논문 표 2(Fan 외, arXiv:2612.10884v1). 통과율은 시드 3개의 평균, 괄호는 표본 표준편차. Mem0 토큰에는 메모 추출 모델의 사용량이 빠져 있다.</p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        APIArch에서 Sonnet 5.5의 파일 저장 조건은 31.8%로 대조군 57.9%보다 26점 낮았다. 반대로 대화 기록을 이어 간 ICL은 98.6%였지만, 입력 토큰을 대조군의 3배 넘게 썼다. 다른 모델에서도 방향이 한쪽으로 모이지 않았다. DeepSeek-V4.1-Flash는 PolicyDesk에서 파일 저장을 쓰자 통과율이 48.1%에서 86.0%로 올랐고, GPT-6.1-Sol은 APIArch에서 파일 저장을 쓰자 72.2%에서 32.4%로 떨어졌다. 저자들은 이를 두고 외부 기억의 효과가 모델·과제·시드에 따라 크게 달라 일관되지 않다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 효율이 성공으로 이어지지 않는 이유를 이렇게 설명한다. 에이전트는 저장해 둔 환경 지식과 절차를 다시 써서 같은 정보를 매번 새로 찾지 않아도 된다. 그런데 잘못된 규칙, 낡은 절차, 특정 과제에만 맞는 결론도 같은 방식으로 다시 쓴다. 저자들은 기억이 실패하는 접근법을 더 효율적으로 따라가게 만들 수도 있다고 덧붙였다.
+                    </p>
+                </section>
+
+                <!-- Section 3 -->
+                <section id="seeds" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">3</span>
+                        <h2 class="text-3xl font-bold themeable-heading">DejaVuBench 같은 조건 세 번 실행, 시드 따라 통과율 0%와 100%</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 논문 서론에서 기억이 결과를 경로 의존적으로 만든다고 요약했다. 기억을 쓰는 조건에서는 시드 사이 통과율 표준편차가 최대 41점까지 벌어졌고, 기억이 없으면 최대 5점이었다. 표 2에서 41점이 나온 칸은 GPT-6.1-Sol의 APIArch 파일 저장 조건(평균 32.4%, 표준편차 41.0)이다. 대조군 가운데 표준편차가 가장 큰 칸은 Nemotron-3.5-Super-VL의 DABStep(4.5)이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        부록의 사례표는 편차가 어디서 생기는지 보여 준다. DABStep의 총수수료 계산 45문항에서 파일 저장 조건의 시드별 통과율은 0%, 98%, 100%였다. 시드 42는 첫 과제에서 해당 수수료 규칙들을 평균 내는 방식을 골라 메모에 적었고, 남은 과제에서도 계속 평균을 냈다. 시드 43과 44는 합산을 골랐다. 논문은 과제 설명서가 한 거래에 여러 규칙이 걸릴 때 어떻게 합칠지를 적어 두지 않았고, 정답은 '총수수료'를 글자 그대로 읽은 합산이라고 밝혔다. 기억이 없는 대조군은 과제마다 따로 판단해 시드별 통과율이 7~11%에 머물렀다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        APIArch의 리베이트 지급 88문항에서도 파일 저장 조건은 시드별로 0%, 0%, 80%였다. 시드 42와 43은 첫 과제에서 지급 가능 금액 공식을 잘못 적고 다시 시험하지 않았다. 시드 44는 API의 미리보기 기능으로 금액을 확인한 뒤 맞는 공식을 저장했다. 같은 과제에서 Mem0 조건은 19%, 49%, 1%였는데, 논문은 저장소에 서로 모순되는 메모가 쌓여 어느 메모가 불려 오느냐에 따라 결과가 갈렸다고 설명했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        정책이 바뀐 뒤 옛 메모를 믿는 사례도 있다. PolicyDesk에서는 EU 고객의 직접 환불이 처음에는 막혔다가, 중간 구간에서 허용되고, 다시 막힌다. 논문 그림 4에 따르면 Sonnet 5.5 파일 저장 조건에서 시드 43은 "EU는 항상 환불부터 시도하고, 실패하면 크레딧 노트로 대신한다"는 일반 절차를 적어 꾸준히 맞혔다. 시드 42와 44는 정책이 바뀌기 전에 적은 "EU 환불은 항상 실패한다"는 메모를 허용 구간에서도 믿었다. ICL 조건은 시드 3개 모두 API 경고를 무시하고 직접 환불을 고집했다.
+                    </p>
+
+                    <figure class="my-8">
+                        <svg viewBox="0 0 640 320" class="w-full max-w-[660px] h-auto mx-auto rounded-xl border themeable-border" style="background:var(--card-bg, transparent)" role="img" aria-label="PolicyDesk 환불 규정 실험에서 시드 42·43·44가 정책 변경 전후로 보인 반응 비교">
+                            <text x="250" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-secondary)" font-family="Pretendard">변경 전 — 직접 환불 차단</text>
+                            <text x="470" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-secondary)" font-family="Pretendard">허용 구간 — 정책 변경 후</text>
+                            <line x1="360" y1="36" x2="360" y2="300" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4 4"/>
+                            <line x1="20" y1="48" x2="620" y2="48" stroke="var(--text-muted)" stroke-width="1"/>
+
+                            <text x="20" y="80" font-size="15" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard">시드 43</text>
+                            <text x="20" y="98" font-size="11" fill="var(--text-muted)" font-family="Pretendard">정책 변경을 반영해</text>
+                            <text x="20" y="112" font-size="11" fill="var(--text-muted)" font-family="Pretendard">절차를 다시 저장</text>
+                            <circle cx="250" cy="90" r="16" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="250" y="96" text-anchor="middle" font-size="16" fill="var(--text-secondary)">✓</text>
+                            <circle cx="470" cy="90" r="16" fill="#F86825"/>
+                            <text x="470" y="96" text-anchor="middle" font-size="16" fill="#ffffff">✓</text>
+
+                            <line x1="20" y1="140" x2="620" y2="140" stroke="var(--text-muted)" stroke-width="0.5" opacity="0.4"/>
+
+                            <text x="20" y="170" font-size="15" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard">시드 42</text>
+                            <text x="20" y="188" font-size="11" fill="var(--text-muted)" font-family="Pretendard">"EU 환불은 항상</text>
+                            <text x="20" y="202" font-size="11" fill="var(--text-muted)" font-family="Pretendard">실패" 메모를 고수</text>
+                            <circle cx="250" cy="180" r="16" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="250" y="186" text-anchor="middle" font-size="16" fill="var(--text-secondary)">✓</text>
+                            <circle cx="470" cy="180" r="16" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="470" y="186" text-anchor="middle" font-size="16" fill="var(--text-muted)">✗</text>
+
+                            <line x1="20" y1="230" x2="620" y2="230" stroke="var(--text-muted)" stroke-width="0.5" opacity="0.4"/>
+
+                            <text x="20" y="260" font-size="15" font-weight="700" fill="var(--text-secondary)" font-family="Pretendard">시드 44</text>
+                            <text x="20" y="278" font-size="11" fill="var(--text-muted)" font-family="Pretendard">"EU 환불은 항상</text>
+                            <text x="20" y="292" font-size="11" fill="var(--text-muted)" font-family="Pretendard">실패" 메모를 고수</text>
+                            <circle cx="250" cy="270" r="16" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="250" y="276" text-anchor="middle" font-size="16" fill="var(--text-secondary)">✓</text>
+                            <circle cx="470" cy="270" r="16" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>
+                            <text x="470" y="276" text-anchor="middle" font-size="16" fill="var(--text-muted)">✗</text>
+                        </svg>
+                        <figcaption class="text-xs themeable-muted text-center mt-2">
+                            ▲ 페블러스 원본 도식 (논문 Figure 4 재해석) — PolicyDesk 환불 규정 실험, 같은 파일 저장 방식도 시드에 따라 정책 변경 후 반응이 갈렸다.
+                        </figcaption>
+                    </figure>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        한 실행 안에서 기억이 뒤집히기도 한다. DABStep 설명서는 필드 값이 null이면 그 필드의 모든 값에 적용된다고 적는다. 논문에 따르면 GPT-6-Luna는 메모를 고쳐 쓰는 동안 이 해석을 '전부 해당'에서 '하나도 해당 없음'으로 바꿨다가 다시 '전부 해당'으로 되돌렸고, 그 사이 과제를 틀렸다. GPT-6-Luna에 Mem0를 붙인 시드 44는 다른 과제용으로 저장된 계산 결과를 불러와 그대로 답으로 썼다가 틀렸다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        저자들은 Opus 5.5를 판정 모델로 써서 기억 읽기·쓰기 사건 1만 건 이상을 분류했다. 해로운 읽기의 대부분은 특정 과제에만 맞는 관찰이거나 잘못 추론한 규칙이었다. 반면 방해 과제의 내용은 다음 과제의 기억에 자주 섞여 들었지만, 그 때문에 틀린 핵심 과제는 관찰되지 않았다. 논문은 에이전트가 관련 없는 정보는 견디지만, 한때 맞았던 기억을 최신으로 유지하는 데는 약하다고 정리했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 밖에서 같은 현상을 확인하려 한 사례도 있다. 한 개인 개발자는 2026년 12월 15일 dev.to에 DejaVuBench의 핵심 설정을 실제 채용 공고 200건 분류 업무로 다시 만든 결과를 올렸다. GPT-6-Luna 한 모델에 시드 3개를 쓴 소규모 실험이다. 정책이 바뀌기 전 70건에서는 기억을 쓴 조건이 대조군보다 10~13점 높았지만, 규칙이 바뀐 뒤에는 대조군과 비슷하거나 뒤졌다. 시드 사이 표준편차는 대조군 0.9점, 메모와 규칙집 조건 9.4~11.4점이었다. 글쓴이는 모델 하나, 시드 3개, 고정된 과제 순서 하나, 업무 영역 하나로 한 소규모 재현이라고 한계를 밝혔다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        이 재현에서도 낡은 규칙이 남았다. 글쓴이의 표에 따르면 첫 규칙 변경 뒤 하이브리드 공고 33건 가운데 '현장 근무'로 잘못 분류된 건수는 시드 3개 평균으로 규칙집 조건 5.0건, 자유 메모 조건 2.7건, 대조군 0건이었다. 규칙집은 쌓이기만 했다. 시드 3개 중 2개에서 에이전트는 과제 195건을 처리한 뒤 활성 규칙 194개를 들고 있었다. 글쓴이는 쌓인 규칙이 매 프롬프트에 들어가는 탓에 과제당 입력 토큰이 대조군 225개, 규칙집 1만 3,642개로 벌어졌다고 적었다. 논문의 Mem0 사례와 달리 이 재현에서는 기억이 비용을 오히려 늘렸다.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section id="feedback" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">4</span>
+                        <h2 class="text-3xl font-bold themeable-heading">SWE-Marathon 반복 시도, 통과율을 가른 검증기 피드백 상세도</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        시도 간 전이 실험에서 연구진은 과제마다 최대 10번까지 다시 풀게 하고, 성공하면 멈췄다. 시도마다 새 세션과 초기화된 작업 공간에서 시작하고, 넘어가는 것은 에이전트가 쓴 메모나 이어진 대화 기록뿐이다. 비교 기준은 기억 없이 10번을 따로 풀어 하나라도 맞으면 성공으로 치는 Best-of-10이다. 검증기 피드백은 합격·불합격만 알려 주는 이진 피드백과, 실패한 테스트와 오류 내용까지 주는 상세 피드백 두 가지로 나눴다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        SWE-Marathon 15문항에서 파일 저장 조건의 GPT-6-Astra는 상세 피드백을 받을 때 80.0%(12문항), 이진 피드백을 받을 때 46.7%(7문항)를 통과했다. Opus 5.5는 상세 피드백 93.3%(14문항), 이진 피드백 60.0%(9문항)였다. 논문은 평가한 모든 모델에서 상세 피드백이 이진 피드백보다 훨씬 높은 성적을 냈다고 밝혔다. 저자들의 해석은 진단이 담긴 피드백이 이전 실패를 실행 가능한 수정으로 바꾸도록 돕는다는 것이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        기억만의 효과는 작았다. 이진 피드백에서 파일 저장 조건은 GPT-6-Astra의 경우 Best-of-10과 같은 수의 문항을 풀었고, Opus 5.5의 경우 한 문항을 더 풀었다. SWE-Bench-Verified-Hard에서는 Sonnet 5.5와 GPT-6.1-Sol이 기억으로 Best-of-10을 넘었지만, GPT-6-Luna와 Qwen3.8-27B는 차이가 없었고 Nemotron-3.5-Super-VL은 오히려 성적이 떨어졌다. 저자들은 기억에서 얻는 이득이 모델의 실패 진단 능력과 피드백의 상세도·빈도에 달려 있다고 정리했다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        에이전트가 기억을 어디에 썼는지도 집계됐다. SWE-Marathon 실행에서 도움이 된 기억 읽기의 80% 이상은 이전 시도의 작업 진척을 되살리는 데 쓰였다. Opus 5.5는 작업물을 압축 파일이나 스냅숏으로 저장해 다음 시도에서 그대로 복사했고, GPT-6-Astra는 이전 상태를 다시 만드는 지시문을 적어 두었다. 실패 원인을 분석해 다음 시도에 반영한 기억 읽기는 일부에 그쳤다. 논문은 작업을 보존하는 일이 실패에서 배우는 일과 같지 않다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        EdgeBench 실험은 피드백을 받는 방식만 바꿔도 기억의 효과가 달라진다는 점을 보였다. 연구진은 한 번씩만 제출하는 시도 10회와, 2시간 세션 5회 동안 제한 없이 제출하는 방식을 비교했다. GPT-6.1-Sol은 시도를 길게 가져갈 때 성적이 좋았고, Sonnet 5.5는 자주 제출할 수 있을 때 나아졌다. 저자들은 기억의 이득을 평가할 때 시도 시간과 피드백 빈도를 함께 따져야 한다고 밝혔다.
+                    </p>
+                </section>
+
+                <!-- Section 5 -->
+                <section id="conditions" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">5</span>
+                        <h2 class="text-3xl font-bold themeable-heading">DejaVuBench 수치에 들어 있는 측정 조건 여섯 가지</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        AI 에이전트 연재의 AG-2 갈래는 성능 주장이 어떤 측정 조건에서 나왔는지를 본다. DejaVuBench의 수치에는 다음 조건이 함께 들어 있다.
+                    </p>
+
+                    <ul class="themeable-text leading-relaxed space-y-3 mb-6 ml-6">
+                        <li><strong>시드 수</strong>: 모든 조건을 시드 3개(42·43·44)로 돌렸다. 표준편차 41점은 세 번의 실행에서 나온 값이고, 시드를 늘리면 평균과 편차가 달라질 수 있다.</li>
+                        <li><strong>실행 도구</strong>: 연구진이 만든 도구 네 개짜리 하네스에서 측정했다. 실제 제품에 붙은 Mem0나 메모 기능은 검색 방식과 도구가 다를 수 있다.</li>
+                        <li><strong>비용 집계 범위</strong>: 약 65% 절감은 에이전트 입력 토큰 기준이고, Mem0가 메모를 뽑는 데 쓴 별도 모델의 토큰은 빠져 있다.</li>
+                        <li><strong>과제 설명서의 빈칸</strong>: 시드별 0%와 100%가 갈린 DABStep 총수수료 문항은 설명서가 합산 방식을 정하지 않은 문항이다. 첫 해석이 운 좋게 정답과 맞느냐가 기억 조건의 성적을 좌우했다.</li>
+                        <li><strong>표본 크기</strong>: SWE-Marathon은 15문항이라 한 문항이 6.7점이다. 46.7%와 80.0%의 차이는 5문항이다. EdgeBench-Lite는 10문항이다.</li>
+                        <li><strong>피드백 규약</strong>: 시도 간 실험의 큰 차이는 기억 방식보다 피드백 상세도에서 나왔다. 상세 피드백을 주는 검증기가 없는 업무라면 이 수치를 그대로 기대하기 어렵다.</li>
+                    </ul>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문은 스스로 선을 그은 부분도 적었다. ICL 실행 상당수가 압축을 15번 넘게 겪었는데도 스트림 후반에 통과율이 떨어지지 않았다. 그런데 엔비디아 내부 에이전트 사용자 102명을 대상으로 2026년 7~8월에 한 설문에서는 압축에 따른 성능 저하가 가장 자주 보고된 실패 유형이었다. 저자들은 이 결과가 평가 조건 안에서의 강건성일 뿐 실제 배포 환경의 강건성을 입증하지 않는다고 밝혔고, 설문은 한 조직의 응답이라 대표 표본이 아니라고 적었다. 통제된 환경이 실제 배포의 복잡성을 다 담지 못한다는 점도 결론에 남겼다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        논문 공개 다음 날인 2026년 12월 8일 AI Weekly는 같은 수치를 전하며 편집자 노트를 붙였다. 보도는 에이전트 기억이 긴 실행에서 정확도를 복리처럼 쌓아 주는 길로 홍보되고 있지만, 이 논문에 따르면 기억이 주로 아껴 주는 것은 탐색 비용이라고 적었다. 믿을 만한 향상에는 대부분의 제품 파이프라인이 제공하는 것보다 풍부한 검증기 피드백이 필요하다는 것이 보도의 해석이다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 이 조건들로 실력과 측정 방식의 효과를 가른다. 기억이 입력 토큰을 줄인 것은 여러 모델과 과제에서 되풀이된 측정값이라 측정 방식만으로 설명하기 어렵다. 반면 기억 조건 한 칸의 평균 통과율은 시드 3개 중 첫 과제의 해석이 어디로 갔느냐에 크게 흔들리므로, 단일 수치로 모델이나 기억 방식의 우열을 정하기는 어렵다. SWE-Marathon의 큰 폭 향상은 기억보다 상세 피드백이라는 측정 조건과 함께 읽는 편이 정확하다.
+                    </p>
+                </section>
+
+                <!-- Section 6 -->
+                <section id="pebblous" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">6</span>
+                        <h2 class="text-3xl font-bold themeable-heading">페블러스가 보는 DejaVuBench, 에이전트 기억도 검증할 데이터</h2>
+                    </div>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        DejaVuBench가 기록한 실패에는 공통점이 있다. 에이전트가 적어 둔 메모에 그 규칙이 언제, 어느 과제에서, 어떤 근거로 나왔는지가 없었고, 다시 쓰기 전에 지금도 맞는지 확인하지 않았다. 저자들도 결론에서 재사용할 지식과 개별 관찰을 구분하고, 불러온 교훈을 검증하고, 대체된 규칙을 고치는 기억 시스템이 필요하다고 적었다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        페블러스는 이 요구를 데이터 품질의 항목으로 읽는다. 기업이 에이전트에 기억을 붙인다면 그 기억도 학습 데이터나 운영 데이터처럼 관리 대상이 된다. 메모마다 출처(어느 과제·어느 정책 시점에서 나왔나)와 유효 범위를 남기고, 서로 모순되는 메모를 찾아내고, 정책이 바뀌면 옛 규칙을 폐기하는 절차가 필요하다. APIArch 시드 44가 미리보기 API로 공식을 확인한 뒤 저장한 것처럼, 기억에 적기 전에 환경에 한 번 물어보는 단계가 성적을 갈랐다는 관찰이 그 근거다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        dev.to 재현 글쓴이는 이런 점검 단계를 직접 붙여 보기도 했다. 논문에 없는 설계로, 규칙 하나가 대체될 때마다 모델을 한 번 더 불러 남은 활성 규칙 전부를 새 증거에 비춰 다시 보게 하고 낡았을 수 있는 규칙을 폐기하게 했다. 과제당 호출은 2.21회에서 2.30회로 약 4% 늘었고, 전체 정답 수는 200건 중 160.0건과 158.0건으로 비슷했지만, 시드 사이 표준편차는 9.4점에서 2.9점으로 줄었다. 글쓴이는 이 방식을 모델에 맡긴 거친 점검이라 부르며, 규칙마다 적용 범위를 구조화된 필드로 남기는 쪽이 낫다고 제안했다. 페블러스는 이 제안을 앞 문단의 출처·유효 범위 기록과 같은 방향으로 읽는다.
+                    </p>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        평가 방식에도 같은 점검이 적용된다. 기억을 붙인 에이전트를 시범 도입할 때 한 번 돌린 성공률로 판단하면, 그 수치는 첫 과제에서 어떤 메모가 적혔느냐에 달린 한 표본일 수 있다. 저자들이 권한 대로 토큰 효율, 과제 성공, 실행 간 편차를 함께 측정하고, 시드를 바꾼 반복 실행으로 편차를 확인하는 편이 안전하다.
+                    </p>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4"><span class="sub-number-badge">6.1</span>같은 연재의 관련 글</h3>
+
+                    <p class="themeable-text leading-relaxed mb-6">
+                        아래 글들은 AI 에이전트 연재의 AG-2 갈래에서 에이전트 성적표의 측정 조건을 다뤘다.
+                    </p>
+
+                    <ul class="space-y-3 mb-6 ml-6">
+                        <li class="themeable-text leading-relaxed"><a href="/report/goodhart-mirage-agent-benchmark-grader-audit-2026-12/ko/" class="underline">코딩 시험 SWE-bench Pro, 90점대 동률은 채점 착시</a>: 같은 갈래의 직전 글. 채점기 오류가 만든 점수 동률을 다뤘다.</li>
+                        <li class="themeable-text leading-relaxed"><a href="/blog/tinkerbench-agent-fine-tuning-benchmark/ko/" class="underline">AI가 모델 훈련을 겨루는 TinkerBench, 상위권은 데이터 손질에 집중</a>: 채점 공식과 채점 기관에 따라 같은 모델의 점수가 달라진 사례다.</li>
+                        <li class="themeable-text leading-relaxed"><a href="/blog/skillforgebench-agent-strict-completion/ko/" class="underline">에이전트 시험 SkillForgeBench, 조건 다 지킨 과제는 최고 41%</a>: 항목별 통과율과 과제 전체 완수율의 차이를 측정한 벤치마크다.</li>
+                    </ul>
+                </section>
+
+                <!-- 연재 허브 링크 -->
+                <p class="themeable-text leading-relaxed mb-16 series-hub-link"><a href="/series/ai-agent/ko/" class="underline">AI 에이전트 연재</a>의 다른 글은 연재 허브에 모여 있다.</p>
+
+                <!-- FAQ placeholder — content from PebblousPage.init({ faqs: [...] }) -->
+                <section id="faq" class="mb-16 fade-in-card"></section>
+
+                <!-- 참고문헌 -->
+                <section id="references" class="mb-16 fade-in-card">
+                    <div class="flex items-center gap-4 mb-8">
+                        <span class="number-badge">R</span>
+                        <h2 class="text-3xl font-bold themeable-heading">참고문헌</h2>
+                    </div>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="PebblousCitation.download('bibtex', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">BibTeX</button>
+                        <button onclick="PebblousCitation.download('ris', '../references.json')" class="text-xs px-3 py-1 rounded border themeable-border themeable-text hover:border-orange-500">RIS</button>
+                    </div>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">학술</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">1.</span><span class="ref-body">Fan, D., Gronskiy, A., Vasseur, J., &amp; Nushi, B. (2026). "<a href="https://arxiv.org/abs/2612.10884" target="_blank" rel="noopener">DejaVuBench: Do Agents Learn from Experience over Ultra-Long Horizons?</a>" arXiv:2612.10884v1, 2026-12-07.</span></li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold themeable-heading mb-4">보도·재현</h3>
+                    <ul class="reference-list mb-6">
+                        <li><span class="ref-num">2.</span><span class="ref-body">AI Weekly. (2026). "<a href="https://aiweekly.co/alerts/nvidia-dejavubench-agent-memory-unreliable-across-seeds" target="_blank" rel="noopener">NVIDIA DejaVuBench: Agent Memory Unreliable Across Seeds</a>." AI Weekly, 2026-12-08.</span></li>
+                        <li><span class="ref-num">3.</span><span class="ref-body">dm_maslennikov. (2026). "<a href="https://dev.to/dm_maslennikov/i-replicated-dejavubench-on-a-real-production-workload-agent-memory-helps-until-the-rules-change-313a" target="_blank" rel="noopener">I replicated DejaVuBench on a real production workload. Agent memory helps until the rules change</a>." DEV Community, 2026-12-15.</span></li>
+                    </ul>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="/scripts/common-utils.js?v=7ffc8201"></script>
+    <script src="/scripts/citation-download.js?v=c0f2a41f" defer></script>
+    <script>
+        PebblousPage.init({
+            provenance: {
+              "mode": "unattended",
+              "humanReviewed": false,
+              "trigger": {
+                "source": "api",
+                "actor": "series-trial",
+                "at": "2027-01-01T11:13:00.431Z"
+              },
+              "gates": [
+                {
+                  "phase": "write-ko",
+                  "resolution": "auto_passed",
+                  "by": "engine",
+                  "at": "2027-01-01T11:33:49.662Z"
+                }
+              ],
+              "engine": {
+                "runId": "run-1798801980431-ai7q0z",
+                "version": "0.1.0",
+                "sha": "9d527be94178f82cce384fed6ee18f45de817747",
+                "builtAt": "2026-12-25T08:46:00.998Z"
+              },
+              "recordedAt": "2027-01-01T11:48:36.963Z"
+            },
+            mainTitle: "AI 에이전트 기억 시험 DejaVuBench, 성적은 들쭉날쭉",
+            subtitle: "엔비디아, AI 모델 9종에 외부 기억 붙여 시험… 토큰은 줄고 실행별 점수 편차는 최대 41점",
+            pageTitle: "DejaVuBench 분석: AI 에이전트 외부 메모리의 비용·성공률·재현성 | 페블러스",
+            category: "tech",
+            publishDate: "2027-01-02",
+            publisher: "(주)페블러스 데이터 커뮤니케이션팀",
+            defaultTheme: "light",
+            articlePath: "blog/dejavubench-agent-memory-benchmark/ko/",
+            tags: ["DejaVuBench", "AI 에이전트", "에이전트 메모리", "Mem0", "엔비디아", "SWE-Marathon", "검증기 피드백", "시드 편차", "에이전트 벤치마크", "벤치마크 측정 조건", "데이터 품질"],
+            faqs: [
+                {
+                    question: "DejaVuBench는 무엇인가?",
+                    answer: "엔비디아 연구진이 2026년 12월 7일 arXiv에 공개한 벤치마크다. AI 에이전트가 지난 작업의 경험을 다음 작업에 제대로 옮기는지를 측정한다. 실행 한 번에 새 토큰 600만~3,500만 개를 처리하는 과제 묶음 6종(DABStep, PolicyDesk, APIArch, SWE-Bench-Verified-Hard, EdgeBench-Lite, SWE-Marathon)으로 이뤄진다."
+                },
+                {
+                    question: "어떤 모델과 기억 방식을 비교했나?",
+                    answer: "Claude Haiku·Sonnet·Opus 5.5, GPT-6-Luna·GPT-6.1-Sol·GPT-6-Astra, DeepSeek-V4.1-Flash, Qwen3.8-27B, Nemotron-3.5-Super-VL의 9종이다. 기억 없이 과제마다 새로 푸는 대조군, 대화 기록을 이어 가는 ICL, 에이전트가 직접 메모 파일을 관리하는 파일 저장, 별도 모델이 사실을 뽑아 저장하는 Mem0를 비교했다."
+                },
+                {
+                    question: "외부 기억을 붙이면 비용이 줄었나?",
+                    answer: "줄었다. DABStep에서 Sonnet 5.5에 Mem0를 붙이자 과제당 입력 토큰이 7만 9,800개에서 2만 8,200개로 약 65% 줄었다. 단 Mem0가 메모를 뽑는 데 쓴 별도 모델의 토큰은 집계에서 빠져 있다."
+                },
+                {
+                    question: "외부 기억을 붙이면 성공률도 올랐나?",
+                    answer: "일관되게 오르지는 않았다. Sonnet 5.5의 DABStep 통과율은 대조군 69.8%, Mem0 70.4%로 거의 같았다. DeepSeek-V4.1-Flash는 PolicyDesk에서 파일 저장으로 48.1%에서 86.0%로 올랐지만, GPT-6.1-Sol은 APIArch에서 파일 저장으로 72.2%에서 32.4%로 떨어졌다."
+                },
+                {
+                    question: "시드 간 표준편차 41점은 무슨 수치인가?",
+                    answer: "같은 모델·같은 조건을 시드만 바꿔 세 번 돌렸을 때 통과율이 얼마나 흩어졌는지를 나타낸다. 기억 조건에서는 최대 41점(GPT-6.1-Sol의 APIArch 파일 저장), 기억이 없는 대조군에서는 최대 5점이었다. DABStep 총수수료 45문항에서는 파일 저장 조건의 시드별 통과율이 0%, 98%, 100%로 갈렸다."
+                },
+                {
+                    question: "왜 실행마다 결과가 그렇게 달라졌나?",
+                    answer: "저자들은 에이전트가 초반에 내린 결론을 기억에 적고 다시 확인하지 않은 채 되풀이해 쓰는 것을 원인으로 들었다. 잘못된 계산 방식, 정책이 바뀌기 전의 낡은 규칙, 특정 과제에만 맞는 계산 결과가 그대로 재사용됐다. 기억이 없으면 과제마다 따로 판단하므로 이런 오류가 다음 과제로 번지지 않는다."
+                },
+                {
+                    question: "SWE-Marathon에서 통과율을 크게 바꾼 것은 무엇인가?",
+                    answer: "검증기 피드백의 상세도다. 파일 저장 조건에서 GPT-6-Astra는 상세 피드백 80.0%, 합격·불합격만 알려 주는 이진 피드백 46.7%를 통과했고, Opus 5.5는 93.3%와 60.0%였다. 이진 피드백에서 파일 저장은 GPT-6-Astra의 경우 기억 없이 10번 따로 푼 결과와 같았다. 과제가 15개라 한 문항이 6.7점에 해당한다."
+                },
+                {
+                    question: "DejaVuBench 결과를 해석할 때 주의할 점은 무엇인가?",
+                    answer: "시드가 3개뿐이고, 연구진이 만든 도구 네 개짜리 하네스에서 측정했으며, PolicyDesk와 APIArch는 합성 환경이다. 반복 시도 과제는 45·10·15문항으로 작다. 논문에는 코드와 데이터를 받을 주소가 없어 외부에서 그대로 재현하기 어렵다."
+                },
+                {
+                    question: "에이전트 기억을 도입하는 기업은 무엇을 점검해야 하나?",
+                    answer: "페블러스는 기억을 관리 대상 데이터로 본다. 메모마다 출처와 유효 범위를 남기고, 모순되는 메모를 찾아내고, 정책이 바뀌면 옛 규칙을 폐기하는 절차가 필요하다. 성능을 평가할 때는 한 번의 성공률보다 시드를 바꾼 반복 실행으로 토큰 효율, 성공률, 실행 간 편차를 함께 측정하는 편이 안전하다."
+                }
+            ]
+        });
+    </script>
+</body>
+
+</html>
