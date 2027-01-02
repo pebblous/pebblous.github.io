@@ -11,8 +11,6 @@ note: HTML-중립 본문 원고(자동 역추출). 출간 후 본문 수정은 �
 
 _A million papers checked against seed 42, with a Nobel lab on the list_
 
-Current as of December 20, 2026. We read the Blacklight Science post, Dan Elton's blog post and the Institute for Protein Design statement directly. The Nature, STAT and Science articles are paywalled, so we relied on their public summaries. Both lists are still being updated, and the figures may change.
-
 ## Executive Summary
 
 > [!callout]
@@ -21,6 +19,10 @@ Current as of December 20, 2026. We read the Blacklight Science post, Dan Elton'
 > One of the flagged papers was a 2026 Nature study from the lab of David Baker, who shared the 2024 Nobel Prize in Chemistry. The lab apologized on December 12. Five days later it said an in-house AI review of more than 200 recent papers had turned up three more papers of concern. Springer Nature, PLOS, Frontiers and Taylor & Francis have opened inquiries. Neither Blacklight nor Elton treats a match as proof of misconduct: the numbers could be placeholder values someone forgot to delete, or simulations the authors never labeled as such.
 
 > The method has clear blind spots. It only sees papers whose source data are posted in a machine-readable form, and it can't catch uncommon seeds or numbers typed in by hand. Even within Nature Communications, Blacklight, which read the raw data files closely, flagged papers at about six times the Observatory's rate. That is why journals with open-data mandates sit at the top of the list. Blacklight expects thousands more cases in other journals. No primary source has yet published an overall false-positive rate, and neither list has been peer reviewed.
+
+_Current as of December 20, 2026. We read the Blacklight Science post, Dan Elton's blog post and the Institute for Protein Design statement directly. The Nature, STAT and Science articles are paywalled, so we relied on their public summaries. Both lists are still being updated, and the figures may change._
+
+### Key Figures
 
 <!-- stat-card -->
 **500** — Papers on Blacklight Science's list — From 1M+ papers with open source data, across 136 journals
